@@ -87,6 +87,9 @@ volunteers: it sends nothing and calls no AI model, and payments, spending or re
 person's OK always fail it. Only then can you submit to the platform reviewer. If the reviewer asks for a
 correction, the same wizard opens again.
 
+Privacy by default: API answers are never cached by the browser, so switching from one NGO's workspace to
+another (or signing out) leaves none of the first NGO's data behind.
+
 Your data belongs to you. As any volunteer, open **Privacy → Your data** to download everything Seva holds
 about you as one file, correct your name, or delete your account. Deletion hides you from NGOs at once and
 gives you 30 days to change your mind; then the worker erases your personal details, cancels future
@@ -123,6 +126,10 @@ make e2e         # UI tests in a real browser (needs `make api` running; first r
 
 `make test` runs the unit, integration and functional suites, a coverage check, the requirements check
 (every test names the requirement it covers) and the frontend checks. Every pull request must pass it.
+
+CI also checks that every database migration can be undone and redone and still matches the code, audits
+the locked Python and npm production dependencies for known vulnerabilities, runs the browser tests and
+builds the Docker image.
 
 ## Project layout
 
