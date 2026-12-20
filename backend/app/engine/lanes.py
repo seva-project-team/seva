@@ -38,7 +38,7 @@ from ..models import (
     VolunteerProfile,
     WorkflowRun,
 )
-from . import ai_config, ai_gateway, broker, lifecycle, skills, steward
+from . import ai_config, ai_gateway, booking, broker, lifecycle, skills, steward
 from .actions import propose, request_decision
 from .timeline import log
 
@@ -364,6 +364,51 @@ def _reconcile_outbox(c: Ctx) -> None:
         c.say("reconciled", f"{len(stuck)} invitation(s) were not delivered; see Needs review or Outgoing messages.")
 
 
+# ------------------------------------------------------------------ NGO: scheduling
+
+
+def lane_schedule(c: Ctx) -> None:
+    """Book the shift on the NGO's calendar. The time counts as confirmed only with booking evidence
+    (an accepted outbox row plus its receipt); until then every screen shows it as proposed."""
+    s = c.s
+    shift = s.get(Shift, uuid.UUID(c.task.input["shift_id"]))
+    opp = s.get(Opportunity, shift.opportunity_id)
+    if c.now >= shift.starts_at or shift.status in ("cancelled", "completed"):
+        c.done("Scheduling window closed.")
+        return
+    c.step("observe")
+    st = booking.status(s, shift)
+    if st["state"] == "confirmed":
+        c.step("validate")
+        c.done("Booked on the calendar; the provider's receipt is the evidence.", validated="booking",
+               provider_ref=st["provider_ref"], verified_by=st["verified_by"])
+        return
+    if st["state"] == "failed":
+        c.step("report")
+        c.wait("waiting_human", None, "The calendar booking failed; see Needs review. The time stays proposed.")
+        return
+    if st["state"] == "proposed":
+        c.wait("waiting_provider", None, "Waiting for the calendar to confirm the booking.")
+        return
+    c.step("plan")
+    payload = {"title": opp.title, "starts_at": shift.starts_at.isoformat(), "ends_at": shift.ends_at.isoformat(),
+               "where": opp.area, "shift_id": str(shift.id), "shift_version": shift.version}
+    c.step("authorize")
+    k = booking.key(shift)
+    p = propose(s, task=c.task, category="calendar", action="create_event", payload=payload, key=k)
+    if p.outcome not in ("queued", "exists"):
+        c.wait("waiting_provider" if p.outcome in ("no_connector", "defer") else "waiting_human", p.defer_until,
+               f"Calendar booking paused: {p.reason}")
+        return
+    if p.outcome == "queued":
+        c.step("execute")
+    lifecycle.record_action_key(c.task, k)
+    _validate_outbox(c, [k])
+    c.step("report")
+    c.say("queued", f"Proposed {fmt_ist(shift.starts_at)} on the calendar; not confirmed until the provider's receipt.")
+    c.wait("waiting_provider", None, "Waiting for the calendar to confirm the booking.")
+
+
 # ------------------------------------------------------------------ NGO: manager oversight
 
 
@@ -455,6 +500,7 @@ def lane_assist(c: Ctx) -> None:
 HANDLERS: dict[str, Callable[[Ctx], None]] = {
     "recruit": lane_recruit,
     "invite": lane_invite,
+    "schedule": lane_schedule,
     "oversee": lane_oversee,
     "assist": lane_assist,
 }
