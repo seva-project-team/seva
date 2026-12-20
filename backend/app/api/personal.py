@@ -19,9 +19,10 @@ from sqlalchemy import select, text
 from ..clock import IST, now
 from ..db import session_scope, set_scope
 from ..domain import placement as P
+from ..domain.checkin import CheckinError
 from ..domain.passport import summarise as passport_summary
 from ..domain.sharing import SharingError
-from ..engine import datarights, invitations, sharing
+from ..engine import checkin, datarights, invitations, sharing
 from ..models import (
     Agency,
     AiAccount,
@@ -459,6 +460,25 @@ def invitation_accept(token: str, request: Request):
         try:
             return invitations.accept(s, token, s.get(User, user.id))
         except invitations.InvitationError as e:
+            raise HTTPException(e.status, str(e)) from e
+
+
+class CheckinIn(BaseModel):
+    lat: float | None = Field(None, ge=-90, le=90)  # optional, used once for "near the venue" and not stored
+    lng: float | None = Field(None, ge=-180, le=180)
+
+
+@public.post("/check-in/{token}")
+def self_checkin(token: str, body: CheckinIn, request: Request):
+    """A confirmed volunteer scans the code at the venue (REQ-PAS-004). This records arrival only; hours are
+    credited when a coordinator verifies attendance."""
+    user = current(request).user
+    if not 16 <= len(token) <= 64:
+        raise HTTPException(404, "This check-in code isn't valid. Scan the code the coordinator is showing now.")
+    with session_scope(bypass_rls=True) as s:  # the code is the NGO's; check_in re-checks the person's own place
+        try:
+            return checkin.check_in(s, user.id, token, body.lat, body.lng)
+        except CheckinError as e:
             raise HTTPException(e.status, str(e)) from e
 
 
