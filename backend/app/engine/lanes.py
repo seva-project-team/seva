@@ -38,7 +38,7 @@ from ..models import (
     VolunteerProfile,
     WorkflowRun,
 )
-from . import ai_config, ai_gateway, booking, broker, lifecycle, skills, steward
+from . import ai_config, ai_gateway, booking, broker, lifecycle, skills, steward, suggestions
 from .actions import propose, request_decision
 from .timeline import log
 
@@ -422,6 +422,10 @@ def lane_oversee(c: Ctx) -> None:
             if t.status not in ("completed", "failed", "cancelled"):
                 t.status, t.next_wake_at = "completed", None
         c.run.status = "completed"
+        # the Manager looks back at this NGO's evidence once per finished run (ADR-021)
+        made = [r for r in suggestions.sweep(s, c.run.agency_id) if r.status == "pending"]
+        if made:
+            c.say("suggested", f"{len(made)} suggestion(s) for the lane owners to review.")
         c.done(f"Objective window closed: {_confirmed(s, shift.id)}/{shift.capacity} confirmed.")
         return
     c.step("reconcile")
