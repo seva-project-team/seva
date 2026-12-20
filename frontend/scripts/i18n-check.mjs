@@ -1,8 +1,17 @@
 // Lists UI strings that have no Kannada translation yet. Run: npm run i18n:check
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { localeFiles } from "./i18n-files.mjs";
 import { sortedJson } from "./i18n-sort.mjs";
-const kn = JSON.parse(readFileSync("src/locales/kn.json", "utf8"));
+// merge the base file and the per-feature files; a key defined in two files is an error (which one wins?)
+const dupes = [];
+const load = (lang) => localeFiles(lang).reduce((acc, f) => {
+  const d = JSON.parse(readFileSync(f, "utf8"));
+  for (const k of Object.keys(d)) if (k in acc && k !== "_review") dupes.push(`${k} (${f})`);
+  return { ...acc, ...d };
+}, {});
+const kn = load("kn");
+load("en");
 const keys = new Set();
 const walk = (d) => readdirSync(d).forEach((f) => {
   const p = join(d, f);
@@ -13,6 +22,7 @@ walk("src");
 const missing = [...keys].filter((k) => !(k in kn));
 console.log(`${keys.size} strings, ${missing.length} without Kannada`);
 missing.forEach((k) => console.log("  - " + k));
-const unsorted = ["src/locales/en.json", "src/locales/kn.json"].filter((f) => readFileSync(f, "utf8") !== sortedJson(readFileSync(f, "utf8")));
+dupes.forEach((k) => console.log("  defined twice: " + k));
+const unsorted = [...localeFiles("en"), ...localeFiles("kn")].filter((f) => readFileSync(f, "utf8") !== sortedJson(readFileSync(f, "utf8")));
 unsorted.forEach((f) => console.log(`  ${f} is not sorted: run npm run i18n:sort`));
-process.exit(missing.length || unsorted.length ? 1 : 0);
+process.exit(missing.length || unsorted.length || dupes.length ? 1 : 0);
