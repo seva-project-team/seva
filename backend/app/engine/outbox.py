@@ -144,5 +144,7 @@ def dispatch_one(lease_seconds: int = 30) -> bool:
         acc.last_ok_at = now(s)
         s.add(ActionReceipt(agency_id=agency_id, outbox_id=ob.id, provider_ref=res.provider_ref,
                             verified_by="response", data={"delivery": res.data.get("delivery", "")}))
-        finish("sent", f"Sent {ob.connector_id}.{ob.action} ({res.provider_ref}).", kind="sent")
+        # REQ-OPS-003: simulated deliveries say so wherever they are shown
+        label = "Simulated: sent" if (connectors.manifest(ob.connector_id) or {}).get("simulated") else "Sent"
+        finish("sent", f"{label} {ob.connector_id}.{ob.action} ({res.provider_ref}).", kind="sent")
         return True
