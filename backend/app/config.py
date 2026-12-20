@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     worker_poll_seconds: float = 1.0
     lease_seconds: int = 30
 
+    def check(self) -> None:
+        """Refuse to start production with development defaults."""
+        if self.env == "production" and (self.secret_key.startswith("dev-only") or len(self.secret_key) < 32):
+            raise RuntimeError("Set SEVA_SECRET_KEY to a random value of at least 32 characters for production.")
+
     @property
     def demo_enabled(self) -> bool:
         """Demo login, seed and simulation controls exist only outside production."""
@@ -30,4 +35,6 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    s = Settings()
+    s.check()
+    return s

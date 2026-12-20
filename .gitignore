@@ -8,3 +8,4 @@ dist/
 .ruff_cache/
 test-results/
 playwright-report/
+.proxy-ca.crt

@@ -65,7 +65,8 @@ BEGIN
     RAISE EXCEPTION 'calendar checks are only available to the broker or the volunteer';
   END IF;
   RETURN NOT EXISTS (SELECT 1 FROM schedule_blocks
-                      WHERE user_id = p_user AND tstzrange(starts_at, ends_at, '[)') && tstzrange(p_start, p_end, '[)'));
+                      WHERE user_id = p_user
+                        AND tstzrange(starts_at, ends_at, '[)') && tstzrange(p_start, p_end, '[)'));
 END $$;
 
 CREATE OR REPLACE FUNCTION my_calendar()

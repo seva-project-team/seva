@@ -9,7 +9,7 @@ offers, commitments, service records) or the restricted functions
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -243,7 +243,8 @@ def my_applications(db=Depends(personal_db)):
         sh = shifts.get(a.shift_id) or {}
         o = offers.get(a.id)
         out.append({"id": str(a.id), "status": a.status, "source": a.source, "shift_id": str(a.shift_id),
-                    "title": sh.get("title"), "organization": sh.get("agency_name"), "starts_at": iso(sh.get("starts_at")),
+                    "title": sh.get("title"), "organization": sh.get("agency_name"),
+                    "starts_at": iso(sh.get("starts_at")),
                     "ends_at": iso(sh.get("ends_at")), "area": sh.get("area"), "match_reason": a.match_reason,
                     "offer": {"id": str(o.id), "status": o.status, "expires_at": iso(o.expires_at)} if o else None,
                     "fits_calendar": bool(s.execute(text("select sched_is_free(:u,:a,:b)"), {
@@ -384,7 +385,3 @@ def my_activity(db=Depends(personal_db)):
                      .order_by(ActivityLog.at.desc()).limit(50)).scalars().all()
     return [{"at": iso(r.at), "lane": r.lane, "kind": r.kind, "message": r.message} for r in rows]
 
-
-def _week(dt: datetime) -> datetime:
-    local = dt.astimezone(IST)
-    return (local - timedelta(days=local.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)

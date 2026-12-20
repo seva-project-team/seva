@@ -4,6 +4,7 @@ import threading
 
 import pytest
 from sqlalchemy import select, text
+from sqlalchemy.exc import ProgrammingError
 
 from app.db import session_scope
 from app.domain import placement as P
@@ -63,7 +64,7 @@ def test_one_account_two_ngos_private_conflict_and_later_slot():
     with acting_on(b, users["farah"]) as s:
         assert s.get(Offer, o_b).status == "open"
         assert s.execute(select(Commitment).where(Commitment.user_id == asha)).scalars().all() == []
-        with pytest.raises(Exception):
+        with pytest.raises(ProgrammingError):  # app role has no access to schedule_blocks at all
             s.execute(text("select * from schedule_blocks")).all()
 
     with personal(asha) as s:

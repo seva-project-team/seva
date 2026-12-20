@@ -223,5 +223,25 @@ def run() -> None:
         print(f"Seeded. Demo Saturday: {sat.date()} (IST). Password for demo identities: {PASSWORD}")
 
 
-if __name__ == "__main__":
+def reset() -> None:
+    """Wipe every table (demo/test only) and reseed, so a demo always starts from the same state."""
+    from sqlalchemy import create_engine, text
+
+    from .db import reset_engine
+
+    if not get_settings().demo_enabled:
+        print("Refusing to reset when SEVA_ENV=production.")
+        sys.exit(1)
+    eng = create_engine(get_settings().migration_database_url)
+    with eng.begin() as c:
+        tables = [r[0] for r in c.execute(text(
+            "select tablename from pg_tables where schemaname='public' and tablename <> 'alembic_version'"))]
+        c.execute(text("TRUNCATE " + ", ".join(tables) + " CASCADE"))
+        c.execute(text("INSERT INTO sim_clock (id, offset_seconds) VALUES (1, 0)"))
+    eng.dispose()
+    reset_engine()
     run()
+
+
+if __name__ == "__main__":
+    reset() if "--reset" in sys.argv else run()

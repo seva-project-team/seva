@@ -1,0 +1,30 @@
+import { createContext, useContext, useState, type ReactNode } from "react";
+import en from "./locales/en.json";
+import kn from "./locales/kn.json";
+
+// Kannada strings are machine-drafted and flagged for native-speaker review (see kn.json "_review").
+type Dict = Record<string, string>;
+const dicts: Record<string, Dict> = { en: en as Dict, kn: kn as Dict };
+
+// Keys are either dotted ids ("nav.discover") or the English sentence itself, so untranslated text
+// still shows in English instead of a raw key.
+const Ctx = createContext<{ lang: string; setLang: (l: string, persist?: boolean) => void; t: (k: string) => string }>({
+  lang: "en",
+  setLang: () => {},
+  t: (k) => k,
+});
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState(() => localStorage.getItem("seva.lang") || "en");
+  const setLang = (l: string, persist = true) => {
+    // persist: also save on the account (ignored when signed out), so the choice follows the person
+    if (persist) fetch("/api/me/language", { method: "PUT", headers: { "Content-Type": "application/json", "X-Seva": "1" }, body: JSON.stringify({ language: l }) }).catch(() => {});
+    localStorage.setItem("seva.lang", l);
+    document.documentElement.lang = l;
+    setLangState(l);
+  };
+  const t = (k: string) => dicts[lang]?.[k] ?? dicts.en[k] ?? k;
+  return <Ctx.Provider value={{ lang, setLang, t }}>{children}</Ctx.Provider>;
+}
+
+export const useT = () => useContext(Ctx);

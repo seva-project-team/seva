@@ -150,7 +150,8 @@ def _try_one(s, agency_id, user_id, run, task, lane, purpose, messages, vars, cf
 def _record(s, agency_id, user_id, run, task, lane, purpose, cfg, request, response, *, ok, error="", acc=None,
             latency=0, usage=None, cost=0.0, applied="", fallback=""):
     call = AiCall(
-        agency_id=agency_id, user_id=None if agency_id else user_id, run_id=run.id if run else None, task_id=task.id if task else None, lane=lane,
+        agency_id=agency_id, user_id=None if agency_id else user_id, run_id=run.id if run else None,
+        task_id=task.id if task else None, lane=lane,
         purpose=purpose, provider_id=cfg.get("provider_id", "?"), account_id=acc.id if acc else None,
         account_label=cfg.get("account_label", ""), model=cfg.get("model", ""),
         requested_effort=cfg.get("effort", "provider_default"), applied_effort=applied or "-",

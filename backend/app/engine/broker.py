@@ -90,7 +90,8 @@ def match(shift_id: uuid.UUID, include_marketplace: bool) -> list[Candidate]:
                 continue
             fit = sorted(set(opp.skills) & set(p.skills)) or ["general"]
             ls = shift.starts_at.astimezone(IST)
-            reason = f"has {', '.join(fit)}; available {DAYS[ls.weekday()].capitalize()} {'morning' if ls.hour < 12 else 'afternoon'}"
+            part = "morning" if ls.hour < 12 else "afternoon"
+            reason = f"has {', '.join(fit)}; available {DAYS[ls.weekday()].capitalize()} {part}"
             reason += "; member" if is_member else "; marketplace volunteer who opted in to discovery"
             out.append(Candidate(p.user_id, is_member, reason))
         # fairness: fewer recent offers first, members before marketplace
