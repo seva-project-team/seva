@@ -55,6 +55,8 @@ def claim_task(lease_seconds: int) -> uuid.UUID | None:
         task = s.execute(q).scalar_one_or_none()
         if not task:
             return None
+        # remember what it was waiting on: a resumed retry, provider wait or crashed pass reconciles first (ADR-009)
+        task.state = {**(task.state or {}), "_resumed_from": task.status}
         task.status, task.lease_owner = "running", WORKER_ID
         task.lease_expires_at = t + timedelta(seconds=lease_seconds)
         return task.id
@@ -71,10 +73,13 @@ def run_task(task_id: uuid.UUID) -> None:
             return
         run = s.get(WorkflowRun, task.run_id) if task.run_id else None
         handler = HANDLERS.get(task.key)
-        ctx = Ctx(s, task, run, now(s))
         try:
             with s.begin_nested():
+                if handler is None:
+                    raise KeyError(f"no lane handler for '{task.key}'")
+                ctx = Ctx(s, task, run, now(s))  # starts a lifecycle pass (ADR-009)
                 handler(ctx)
+                ctx.finish()  # end-of-pass rules: e.g. nothing executed without validation
         except Exception as e:  # noqa: BLE001 - one lane failing must not stop the worker
             LOG.exception("lane %s failed", task.key)
             task.attempt += 1
