@@ -14,19 +14,35 @@ Seva helps NGOs organise volunteers. It is a student project (VTU, Shivamogga).
 
 ## Quick start
 
-You need Docker.
+You need Docker (running), git and make.
 
 ```bash
 git clone https://github.com/vivekbasappa/seva.git
 cd seva
-docker compose up --build
+make up
 ```
+
+`make up` builds the app, creates the database, loads the demo data, starts everything and checks that it works.
+You can run it again at any time, for example after `git pull`: it keeps your data. No make? Use
+`docker compose up --build`.
 
 Open http://localhost:8000 and pick a demo person from the list. The password for everyone is `seva-demo`.
 
 You can also sign in the way real volunteers will: with a mobile number and a one-time code. SMS is
 simulated, so the demo shows the code on screen. Try a new number (for example `98765 43210`) to create
 an account with no NGO, or Asha's fictional number `90000 00001` to sign in as her.
+
+| Command | What it does |
+|---|---|
+| `make up` | Build and deploy in one step |
+| `make build` / `make deploy` | The same two steps, one at a time |
+| `make status` / `make logs` | See what is running / follow the logs |
+| `make smoke` | Check the running app: health, web page, demo sign-in |
+| `make down` | Stop the app and keep its data |
+| `make fresh` | **Delete** the local data and start again from the original demo |
+
+`make` on its own lists every command. Builds are repeatable: base images are pinned by digest and all
+dependencies come from lock files.
 
 ## Try the demo
 
