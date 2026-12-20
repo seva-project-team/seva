@@ -64,3 +64,12 @@ export function hm(minutes: number): string {
   const m = minutes % 60;
   return m ? `${h}h ${m}m` : `${h}h`;
 }
+
+/** True when the input looks like a 10-digit Indian mobile number (the server does the real check). */
+export function looksLikeMobile(raw: string): boolean {
+  let d = raw.replace(/[\s\-().]/g, "");
+  if (d.startsWith("+91")) d = d.slice(3);
+  else if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+  return /^[6-9]\d{9}$/.test(d);
+}

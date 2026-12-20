@@ -8,7 +8,7 @@ const dicts: Record<string, Dict> = { en: en as Dict, kn: kn as Dict };
 
 // Keys are either dotted ids ("nav.discover") or the English sentence itself, so untranslated text
 // still shows in English instead of a raw key.
-const Ctx = createContext<{ lang: string; setLang: (l: string, persist?: boolean) => void; t: (k: string) => string }>({
+const Ctx = createContext<{ lang: string; setLang: (l: string, persist?: boolean) => void; t: (k: string, vars?: Record<string, string>) => string }>({
   lang: "en",
   setLang: () => {},
   t: (k) => k,
@@ -23,8 +23,14 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = l;
     setLangState(l);
   };
-  const t = (k: string) => dicts[lang]?.[k] ?? dicts.en[k] ?? k;
+  // vars fill {placeholders} such as {phone}; translators keep the {phone} part as it is
+  const t = (k: string, vars?: Record<string, string>) =>
+    fill(dicts[lang]?.[k] ?? dicts.en[k] ?? k, vars);
   return <Ctx.Provider value={{ lang, setLang, t }}>{children}</Ctx.Provider>;
+}
+
+export function fill(text: string, vars?: Record<string, string>): string {
+  return vars ? text.replace(/\{(\w+)\}/g, (m, name) => vars[name] ?? m) : text;
 }
 
 export const useT = () => useContext(Ctx);
