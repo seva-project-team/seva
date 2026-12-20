@@ -121,48 +121,83 @@ def _notify(s: Session, user_id, kind: str, title: str, body: str, dedupe: str, 
         s.add(Notification(user_id=user_id, kind=kind, title=title, body=body, data=data or {}, dedupe_key=dedupe))
 
 
-def route_pending(limit: int = 50) -> int:
-    """Deliver pending broker events. Each event is handled once (status flip in the same transaction)."""
+# Event hooks (ADR-029, REQ-SKL-008): each typed event runs its registered handlers, in order. Every handler
+# is idempotent (wakes, dedupe keys), so an event delivered twice still produces one unit of work.
+
+
+def _start_staffing(s: Session, ev: BrokerEvent) -> None:
+    """Start the staffing run for a newly published shift."""
     from .manager import start_run_for_shift  # local import: manager depends on lanes which use the broker
 
+    start_run_for_shift(uuid.UUID(ev.payload["shift_id"]), actor="agent:manager (on publish)")
+
+
+def _wake_recruitment(s: Session, ev: BrokerEvent) -> None:
+    """Wake the shift's recruitment lane to fill or replace a place."""
+    sh = ev.payload.get("shift_id") or ev.correlation_id.split(":")[1]
+    _wake_run_task(s, sh, "recruit")
+
+
+def _notify_agency_cancellation(s: Session, ev: BrokerEvent) -> None:
+    """Tell the volunteer when an organization cancelled their place."""
+    p = ev.payload
+    if ev.actor_scope.startswith("agency:") and p.get("user_id"):
+        _notify(s, uuid.UUID(p["user_id"]), "cancelled", "An organization cancelled one of your places",
+                "See My calendar.", f"cancel:{ev.subject}")
+
+
+def _offer_to_volunteer(s: Session, ev: BrokerEvent) -> None:
+    """Notify the volunteer of an offer and wake their personal assistant."""
+    user_id = uuid.UUID(ev.to_scope.split(":")[1])
+    offer = s.get(Offer, uuid.UUID(ev.payload["offer_id"]))
+    agency = s.get(Agency, offer.agency_id)
+    opp = s.get(Opportunity, s.get(Shift, offer.shift_id).opportunity_id)
+    _notify(s, user_id, "offer", f"{agency.name} offered you a place: {opp.title}",
+            "Open My applications to accept or decline.", f"offer:{offer.id}", {"offer_id": str(offer.id)})
+    # the volunteer's personal assistant runs in its own scope, memory and budget
+    if not s.execute(select(LaneTask.id).where(LaneTask.dedupe_key == f"assist:{offer.id}")).first():
+        s.add(LaneTask(scope="personal", user_id=user_id, key="assist", dedupe_key=f"assist:{offer.id}",
+                       lane="personal_assistant", objective="Help the volunteer decide on a new offer",
+                       input={"offer_id": str(offer.id)}, status="pending", next_wake_at=now(s)))
+
+
+def _confirm_to_volunteer(s: Session, ev: BrokerEvent) -> None:
+    """Tell the volunteer their place is confirmed."""
+    uid = uuid.UUID(ev.actor_scope.split(":")[1])
+    _notify(s, uid, "confirmed", "Your place is confirmed", "See My calendar for venue details.",
+            f"confirmed:{ev.payload['commitment_id']}")
+
+
+def _credit_to_volunteer(s: Session, ev: BrokerEvent) -> None:
+    """Tell the volunteer their hours were verified."""
+    uid = uuid.UUID(ev.to_scope.split(":")[1])
+    m = ev.payload["minutes"]
+    _notify(s, uid, "credit", f"{m // 60}h {m % 60}m of service verified", "Added to your Passport.", ev.dedupe_key)
+
+
+EVENT_HOOKS: dict[str, tuple] = {
+    "OpportunityPublished": (_start_staffing,),
+    "ApplicationSubmitted": (_wake_recruitment,),
+    "OfferDeclined": (_wake_recruitment,),
+    "OfferExpired": (_wake_recruitment,),
+    "CommitmentCancelled": (_wake_recruitment, _notify_agency_cancellation),
+    "InvitationOffered": (_offer_to_volunteer,),
+    "CommitmentConfirmed": (_wake_recruitment, _confirm_to_volunteer),
+    "CreditVerified": (_credit_to_volunteer,),
+}
+
+
+def route_pending(limit: int = 50) -> int:
+    """Deliver pending broker events through their event hooks. Each event is handled once (status flip in
+    the same transaction); the hooks themselves are idempotent, so a redelivery adds no work."""
     handled = 0
     with session_scope(bypass_rls=True) as s:
         events = s.execute(select(BrokerEvent).where(BrokerEvent.status == "pending")
                            .order_by(BrokerEvent.created_at).limit(limit).with_for_update(skip_locked=True)
                            ).scalars().all()
         for ev in events:
-            p = ev.payload
-            if ev.type == "OpportunityPublished":
-                start_run_for_shift(uuid.UUID(p["shift_id"]), actor="agent:manager (on publish)")
-            elif ev.type in ("ApplicationSubmitted", "OfferDeclined", "CommitmentCancelled", "OfferExpired"):
-                sh = p.get("shift_id") or ev.correlation_id.split(":")[1]
-                _wake_run_task(s, sh, "recruit")
-                if ev.type == "CommitmentCancelled" and ev.actor_scope.startswith("agency:") and p.get("user_id"):
-                    _notify(s, uuid.UUID(p["user_id"]), "cancelled", "An organization cancelled one of your places",
-                            "See My calendar.", f"cancel:{ev.subject}")
-            elif ev.type == "InvitationOffered":
-                user_id = uuid.UUID(ev.to_scope.split(":")[1])
-                offer = s.get(Offer, uuid.UUID(p["offer_id"]))
-                agency = s.get(Agency, offer.agency_id)
-                opp = s.get(Opportunity, s.get(Shift, offer.shift_id).opportunity_id)
-                _notify(s, user_id, "offer", f"{agency.name} offered you a place: {opp.title}",
-                        "Open My applications to accept or decline.", f"offer:{offer.id}",
-                        {"offer_id": str(offer.id)})
-                # wake the volunteer's personal assistant (its own scope, memory and budget)
-                if not s.execute(select(LaneTask.id).where(LaneTask.dedupe_key == f"assist:{offer.id}")).first():
-                    s.add(LaneTask(scope="personal", user_id=user_id, key="assist", dedupe_key=f"assist:{offer.id}",
-                                   lane="personal_assistant", objective="Help the volunteer decide on a new offer",
-                                   input={"offer_id": str(offer.id)}, status="pending", next_wake_at=now(s)))
-            elif ev.type == "CommitmentConfirmed":
-                sh = p["shift_id"]
-                _wake_run_task(s, sh, "recruit")
-                uid = uuid.UUID(ev.actor_scope.split(":")[1])
-                _notify(s, uid, "confirmed", "Your place is confirmed", "See My calendar for venue details.",
-                        f"confirmed:{p['commitment_id']}")
-            elif ev.type == "CreditVerified":
-                uid = uuid.UUID(ev.to_scope.split(":")[1])
-                _notify(s, uid, "credit", f"{p['minutes'] // 60}h {p['minutes'] % 60}m of service verified",
-                        "Added to your Passport.", ev.dedupe_key)
+            for hook in EVENT_HOOKS.get(ev.type, ()):
+                hook(s, ev)
             ev.status, ev.delivered_at = "delivered", now(s)
             handled += 1
     return handled

@@ -1,4 +1,4 @@
-"""Settings → AI providers, Models & effort, Connectors, Agent permissions, Audit, Usage.
+"""Settings → AI providers, Models & effort, Connectors, Agent permissions, Message skills, Audit, Usage.
 
 Reading is open to staff; changing is for the NGO's administrators only.
 Secrets are write-only: the API never returns them, only a masked identity.
@@ -18,7 +18,7 @@ from ..config import get_settings
 from ..connectors import registry as connectors
 from ..connectors.base import ConnectorContext, ConnectorError
 from ..connectors.mcp import McpClient, transport_for
-from ..engine import ai_config, ai_gateway, steward
+from ..engine import ai_config, ai_gateway, hooks, skills, steward
 from ..models import AiAccount, AiCall, AiSettingsVersion, AuditEvent, ConnectorAccount, Outbox, PolicyVersion
 from ..providers import custom as custom_providers
 from ..providers import registry as providers
@@ -463,6 +463,41 @@ def put_policy(body: PolicyIn, db=Depends(admin_db)):
     s.add(p)
     _audit(s, ctx, "policy.save", f"v{p.version}", {"changed": list(body.actions)}, )
     return {"version": p.version}
+
+
+# ---------------------------------------------------------------- message skills and hooks (ADR-029)
+
+
+@router.get("/skills")
+def list_skills(db=Depends(staff_db)):
+    return [sk.summary() for sk in skills.SKILLS.values()]
+
+
+class PreviewIn(BaseModel):
+    audience: str
+    language: str
+    channel: str
+
+
+@router.post("/skills/{skill_id}/preview")
+def preview_skill(skill_id: str, body: PreviewIn, db=Depends(staff_db)):
+    """The model-free template with fictional sample facts, and the result of the output check."""
+    try:
+        sk = skills.get(skill_id)
+        text = skills.render(sk, body.audience, body.language, body.channel, sk.sample)
+    except skills.SkillError as e:
+        raise HTTPException(400, str(e)) from e
+    text = skills.fill(text, {"name": "Priya", "role": "volunteer"})
+    problems = skills.check_output(sk, text, channel=body.channel, language=body.language, facts=sk.sample)
+    return {"skill": sk.id, "version": sk.version, "text": text, "length": len(text),
+            "limit": skills.CHANNEL_LIMITS[body.channel], "bilingual": skills.needs_bilingual(body.language,
+                                                                                            body.channel),
+            "problems": problems}
+
+
+@router.get("/hooks")
+def list_hooks(db=Depends(staff_db)):
+    return hooks.registry()
 
 
 @router.get("/audit")

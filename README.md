@@ -47,6 +47,14 @@ simulated providers work, and real ones (OpenRouter, Indian providers such as Sa
 self-hosted AI4Bharat IndicTrans2) are listed as *Planned* with their facts. You can also describe a custom
 OpenAI-compatible provider; Seva checks its address but never calls it until a reviewed adapter exists.
 
+Agents write every message with a tested **skill** and pass every action through fixed **checks**. As
+Lakshmi, open **Settings → Message skills** to see the seven skills (invitation, reminder, thank-you,
+partnership note, certificate, coordinator digest, decision explanation), preview any of them for a
+first-time helper, a student, a coordinator or an NSS officer, in English or Kannada, on WhatsApp, SMS or
+email, and see the checks that run before and after every action. When the agent staffs a shift, each
+invitation email is written in the volunteer's language (Kannada email carries an English copy), and the
+activity log names the skill version and every check that ran.
+
 ## Develop without Docker
 
 You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 22 and PostgreSQL 16.

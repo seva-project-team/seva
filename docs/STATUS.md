@@ -26,7 +26,7 @@ The traceability matrix and UI screenshots are attached to each CI run as artifa
 ## Simulated vs implemented
 
 Implemented for real: data model, row-level security, placement and conflict logic, worker, outbox,
-Steward policy engine, AI gateway, settings, UI, i18n.
+Steward policy engine, AI gateway, settings, UI, i18n, message skills and the hook pipeline (ADR-029).
 Simulated (labelled in the UI): AI providers (Lantern, Banyan), mail/calendar/meet/SMS connectors (incl. sign-in codes),
 NGO verification, email verification, MCP server. Real vendors are listed as Planned, including OpenRouter, Sarvam AI,
 Krutrim and AI4Bharat IndicTrans2 (ADR-027); custom providers are address-checked and saved as Requires setup, never called.
@@ -35,15 +35,16 @@ Krutrim and AI4Bharat IndicTrans2 (ADR-027); custom providers are address-checke
 
 The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2 (admin MFA, installable PWA and
 offline check-in, shared lane lifecycle, dead-letter review, Manager suggestions, data export and
-deletion, invitation linking, browser tests, Kannada review). M1 requirements without a test:
+deletion, invitation linking, browser tests for the M1 scenarios, NGO skill customisation, Kannada review). M1 requirements without a test:
 `docs/requirements/untested-m1.txt` (only shrinks; trimmed in cleanup PRs). Full matrix: `make trace` or the CI artifact.
 
 ## Next task
 
-Design approved 2026-12-20; closing the §11.2 gaps one PR at a time. Done: phone + one-time code sign-in
-(simulated SMS, rate limits, RLS on every data table). Next: AI provider catalogue (OpenRouter, Indian providers,
-custom provider), dead-letter review, lane lifecycle, data workflows, invitation linking, PWA shell, Manager
-suggestions; then passport certificates and simple Insights charts.
+Design approved 2026-12-20; closing the §11.2 gaps one PR at a time. Done: phone + one-time code sign-in,
+AI provider catalogue (OpenRouter, Indian providers, custom provider), modern UI, conflict-proof generated files,
+agent skills and hooks (ADR-029). Next: NGO skill customisation (REQ-SKL-004/005), then the self-learning loop
+(ADR-030), dead-letter review, lane lifecycle, data workflows, invitation linking, PWA shell, Manager suggestions;
+then passport certificates and simple Insights charts.
 
 ## Blockers
 
