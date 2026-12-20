@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.exc import ProgrammingError
 
+from app.clock import now
 from app.db import session_scope
 from app.domain import placement as P
 from app.models import Commitment, Offer, VolunteerProfile
@@ -79,11 +80,13 @@ def test_one_account_two_ngos_private_conflict_and_later_slot():
     # Asha sees both commitments in one calendar; each NGO sees only its own
     with personal(asha) as s:
         cal = s.execute(text("select * from my_calendar()")).mappings().all()
-        assert {r["commitment_id"] for r in cal} == {c_a, c_b}
+        c_now = now(s)
+        upcoming = {r["commitment_id"] for r in cal if r["starts_at"] > c_now}
+        assert upcoming == {c_a, c_b}  # the seed's past (completed) service is history, not upcoming
     with acting_on(a, users["lakshmi"]) as s:
-        assert [c.id for c in s.execute(select(Commitment)).scalars()] == [c_a]
+        assert [c.id for c in s.execute(select(Commitment).where(Commitment.status != "completed")).scalars()] == [c_a]
     with acting_on(b, users["farah"]) as s:
-        assert [c.id for c in s.execute(select(Commitment)).scalars()] == [c_b]
+        assert [c.id for c in s.execute(select(Commitment).where(Commitment.status != "completed")).scalars()] == [c_b]
 
 
 # Covers: REQ-SCH-001 REQ-SCH-002

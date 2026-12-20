@@ -11,17 +11,20 @@ from .test_api import H, client_for, staff
 def test_coordinator_sees_own_metrics_funnel_and_daily_series():
     _, ag, _ = ids()
     a, b = ag["malnad-learning"], ag["tunga-digital"]
+    c = staff("lakshmi@seva.demo", a)
+    # the seed holds past demo history for A; count what this test adds on top of it
+    m0 = {x["metric"]: x for x in c.get("/api/agency/insights/learning", headers=H).json()["metrics"]}
+    num0, den0 = m0["acceptance_rate"]["numerator"], m0["acceptance_rate"]["denominator"]
     with session_scope(agency_id=b) as s:  # NGO B's record must not show up for NGO A
         outcomes.record(s, agency_id=b, signal="offer_made", subject="offer:b-only", dedupe_key="fx:b:1")
     with session_scope(agency_id=a) as s:
         for i in range(3):
             outcomes.record(s, agency_id=a, signal="offer_made", subject=f"offer:a{i}", dedupe_key=f"fx:a:{i}")
         outcomes.record(s, agency_id=a, signal="offer_accepted", subject="offer:a0", dedupe_key="fx:a:acc")
-    c = staff("lakshmi@seva.demo", a)
     r = c.get("/api/agency/insights/learning", headers=H).json()
     m = {x["metric"]: x for x in r["metrics"]}
-    assert m["acceptance_rate"]["numerator"] == 1 and m["acceptance_rate"]["denominator"] == 3
-    assert m["acceptance_rate"]["enough"] is False and len(m["acceptance_rate"]["ci"]) == 2
+    assert m["acceptance_rate"]["numerator"] == num0 + 1 and m["acceptance_rate"]["denominator"] == den0 + 3
+    assert len(m["acceptance_rate"]["ci"]) == 2
     assert {d["metric"] for d in r["definitions"]} >= {"no_show_rate", "time_to_fill_hours"}
     assert [f["step"] for f in r["funnel"]] == ["invited", "replied", "accepted", "attended", "verified"]
     daily = c.get("/api/agency/insights/daily?days=7", headers=H).json()
