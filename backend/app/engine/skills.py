@@ -407,7 +407,21 @@ def save_version(s: Session, agency_id: uuid.UUID, skill_id: str, body: dict, ac
                        decided_at=now(s) if status == "active" else None)
     s.add(row)
     s.flush()
+    if source == "admin":
+        from . import outcomes
+
+        outcomes.record(s, agency_id=agency_id, signal="draft_edited", skill_id=skill_id, skill_version=row.version,
+                        subject=f"skill:{skill_id}", dedupe_key=f"skillver:{row.id}")
     return row
+
+
+def _answered(s: Session, row: SkillVersion, choice: str) -> None:
+    from . import outcomes
+
+    signal = {"accept": "suggestion_accepted", "edit": "suggestion_edited", "dismiss": "suggestion_dismissed"}[choice]
+    outcomes.record(s, agency_id=row.agency_id, signal=signal, skill_id=row.skill_id, skill_version=row.version,
+                    subject=f"suggestion:{row.id}", dedupe_key=f"suggestion:{row.id}:{choice}",
+                    data={"evidence": row.evidence})
 
 
 def rollback(s: Session, agency_id: uuid.UUID, skill_id: str, actor: str) -> Skill:
@@ -443,11 +457,13 @@ def decide(s: Session, agency_id: uuid.UUID, version_id: uuid.UUID, choice: str,
         raise SkillError(f"This suggestion is already {row.status}.")
     if choice == "dismiss":
         row.status, row.decided_by, row.decided_at = "dismissed", actor, now(s)
+        _answered(s, row, choice)
         return row
     if choice not in ("accept", "edit"):
         raise SkillError("Choose accept, edit or dismiss.")
     if choice == "edit":
         row.status, row.decided_by, row.decided_at = "dismissed", actor, now(s)
+        _answered(s, row, choice)
         return save_version(s, agency_id, row.skill_id, body or {}, actor,
                             note=f"Edited from suggestion v{row.version}",
                             evidence=row.evidence)
@@ -459,4 +475,5 @@ def decide(s: Session, agency_id: uuid.UUID, version_id: uuid.UUID, choice: str,
         cur.status = "superseded"
     row.status, row.decided_by, row.decided_at = "active", actor, now(s)
     s.flush()
+    _answered(s, row, choice)
     return row

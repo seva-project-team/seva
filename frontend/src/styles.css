@@ -210,3 +210,13 @@ pre { background: var(--n-50); border: 1px solid var(--n-200); padding: var(--s-
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* Insights: single-series funnel bars (one hue, direct-labelled counts, recessive track) */
+.funnel { display: grid; gap: var(--s-2); }
+.funnel-row { display: grid; grid-template-columns: minmax(80px, 8rem) 1fr 3rem; align-items: center; gap: var(--s-3); min-height: 28px; }
+.funnel-label { font-size: var(--fs-body-sm); color: var(--n-700); }
+.funnel-track { height: 12px; background: var(--n-100); border-radius: 4px; overflow: hidden; }
+.funnel-bar { display: block; height: 100%; background: var(--brand-500); border-radius: 0 4px 4px 0; min-width: 2px; }
+.funnel-value { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; color: var(--n-900); }
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s-3); margin-bottom: var(--s-4); }
+.metric-grid .stat-tile { margin-bottom: 0; }
