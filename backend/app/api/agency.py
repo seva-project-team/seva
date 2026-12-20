@@ -234,7 +234,7 @@ STAGE_OF_PERSON = {"applied", "invited", "waitlist", "confirmed", "checked_in", 
 
 
 @router.get("/shifts/{sid}/board")
-def shift_board(sid: uuid.UUID, db=Depends(staff_db)):
+def shift_board(sid: uuid.UUID, db=Depends(staff_db, scope="function")):
     """Staffing board for one shift (REQ-NGO-008): coordinators, people by stage, seats and next steps.
 
     Built only from this NGO's own records. A volunteer held up by a clash elsewhere just stays "invited"."""
