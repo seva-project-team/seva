@@ -68,3 +68,14 @@ Settings shall include Agency, Members and roles, AI providers, Models and effor
 
 - Given a coordinator, when they open AI providers, then fields are read-only.
 
+
+## REQ-UIX-007: Front page explains the helpers in plain words
+
+- **Priority:** M2
+- **Source:** Project lead, 2026-12-20 (landing page update)
+
+The front page shall show what Seva's AI helpers do for an NGO without jargon: a headline, an example activity feed of helper actions labelled as an example, three "How it works" steps (find and invite, sort out clashes, remind and follow up) and a line saying no helper acts without permission and every step is in an audit log, in English and Kannada.
+
+**Acceptance criteria**
+
+- Given a signed-out visitor, when they open the front page, then they see the headline, the labelled example feed, three steps and the trust line, and the page never uses the word "agentic".
