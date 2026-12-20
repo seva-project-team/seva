@@ -60,7 +60,19 @@ function Providers() {
             <div className="card stack" key={p.id}>
               <div className="spread"><h3>{p.name}</h3><Badge status={p.state} label={p.state.replace("_", " ")} /></div>
               <p className="small">{p.description}</p>
-              {p.simulated && <Badge status="warn" label="simulated" />}
+              <div className="row">
+                {p.simulated && <Badge status="warn" label="simulated" />}
+                {p.origin === "india" && <Badge status="info" label={t("Indian provider")} />}
+                {p.origin === "self-hosted" && <Badge status="info" label={t("Self-hosted")} />}
+                {(p.capabilities ?? []).includes("translation") && <Badge status="info" label={t("Translation")} />}
+              </div>
+              {p.kannada && <p className="small"><strong>{t("Kannada")}:</strong> {p.kannada}</p>}
+              {(p.endpoint || p.region) && (
+                <p className="small muted">{p.endpoint && <code>{p.endpoint}</code>}{p.endpoint && p.region && " · "}{p.region}</p>
+              )}
+              {p.needs_outside_setup && <p className="small muted">{t("Needs a server or approval outside Seva before it can be used.")}</p>}
+              {p.docs_url && <a className="small" href={p.docs_url} target="_blank" rel="noopener noreferrer">{t("Official docs")}</a>}
+              {p.id === "custom" && <CustomProviderForm onSaved={reload} />}
               {p.implemented && (adding === p.id ? (
                 <div className="stack">
                   <Field label={t("Label")}><input value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} /></Field>
@@ -77,6 +89,42 @@ function Providers() {
         </div>
       </State>
     </>
+  );
+}
+
+const CAPS = ["chat", "tools", "json", "vision", "translation", "speech"];
+
+/** Describe your own OpenAI-compatible provider. Saved as "Requires setup"; Seva never calls it yet. */
+function CustomProviderForm({ onSaved }: { onSaved: () => void }) {
+  const { t } = useT();
+  const empty = { name: "", base_url: "https://", auth_header: "Authorization", secret: "", models: "", capabilities: ["chat"] as string[] };
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState(empty);
+  if (!open) return <button className="secondary" onClick={() => setOpen(true)}>{t("Describe a custom provider")}</button>;
+  const toggle = (c: string) => setF({ ...f, capabilities: f.capabilities.includes(c) ? f.capabilities.filter((x) => x !== c) : [...f.capabilities, c] });
+  return (
+    <div className="stack">
+      <Field label={t("Name")}><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+      <Field label={t("Base address (https)")} hint={t("Must be on the platform's approved list of AI hosts and reach the public internet.")}>
+        <input type="url" value={f.base_url} onChange={(e) => setF({ ...f, base_url: e.target.value })} />
+      </Field>
+      <Field label={t("Key header")}><input value={f.auth_header} onChange={(e) => setF({ ...f, auth_header: e.target.value })} /></Field>
+      <Field label={t("API key")}><input type="password" value={f.secret} onChange={(e) => setF({ ...f, secret: e.target.value })} autoComplete="off" /></Field>
+      <Field label={t("Model IDs")} hint={t("One per line.")}><textarea value={f.models} onChange={(e) => setF({ ...f, models: e.target.value })} rows={3} /></Field>
+      <fieldset className="row">
+        <legend className="small">{t("What the models can do")}</legend>
+        {CAPS.map((c) => (
+          <label className="inline" key={c}><input type="checkbox" checked={f.capabilities.includes(c)} onChange={() => toggle(c)} />{c}</label>
+        ))}
+      </fieldset>
+      <div className="row">
+        <Action onRun={async () => {
+          await api.post(`${BASE}/ai/custom-providers`, { ...f, models: f.models.split("\n").map((m) => m.trim()).filter(Boolean) });
+          setF(empty); setOpen(false); onSaved();
+        }}>{t("Check and save")}</Action>
+        <button className="secondary" onClick={() => setOpen(false)}>{t("Back")}</button>
+      </div>
+    </div>
   );
 }
 
