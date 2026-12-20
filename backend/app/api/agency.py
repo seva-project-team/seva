@@ -14,8 +14,8 @@ from sqlalchemy import func, select
 
 from ..clock import now
 from ..domain import placement as P
+from ..engine import deadletter, lifecycle
 from ..engine import decisions as D
-from ..engine import lifecycle
 from ..engine.manager import start_run_for_shift
 from ..models import (
     ActivityLog,
@@ -34,7 +34,7 @@ from ..models import (
     Shift,
     WorkflowRun,
 )
-from .deps import require_csrf, staff_db
+from .deps import admin_db, require_csrf, staff_db
 
 router = APIRouter(prefix="/api/agency", dependencies=[Depends(require_csrf)])
 
@@ -67,7 +67,8 @@ def overview(db=Depends(staff_db)):
     return {"agency": {"id": str(a.id), "name": a.name, "state": a.state, "verification": a.verification},
             "upcoming": upcoming,
             "needs_input": {"decisions": [{"id": str(d.id), "title": d.title} for d in pending],
-                            "membership_requests": requests, "blocked_actions": attention},
+                            "membership_requests": requests, "blocked_actions": attention,
+                            "dead_letter": len(deadletter.items(s))},
             "verified_minutes": P.verified_minutes_total(s)}
 
 
@@ -344,6 +345,38 @@ def outbox(db=Depends(staff_db)):
     return [{"id": str(o.id), "connector": o.connector_id, "action": o.action, "status": o.status,
              "attempts": o.attempts, "provider_ref": o.provider_ref, "last_error": o.last_error,
              "key": o.idempotency_key, "created_at": iso(o.created_at)} for o in rows]
+
+
+# ---------------------------------------------------------------- dead-letter review (REQ-REL-002)
+
+
+@router.get("/dead-letter")
+def dead_letter(db=Depends(staff_db)):
+    ctx, s = db
+    return deadletter.items(s)
+
+
+class DiscardIn(BaseModel):
+    reason: str = ""
+
+
+def _dl(fn):
+    try:
+        return fn()
+    except deadletter.DeadLetterError as e:
+        raise HTTPException(409, str(e)) from e
+
+
+@router.post("/dead-letter/{kind}/{item_id}/replay")
+def dead_letter_replay(kind: str, item_id: uuid.UUID, db=Depends(admin_db)):
+    ctx, s = db
+    return _dl(lambda: deadletter.replay(s, kind, item_id, ctx.user.name))
+
+
+@router.post("/dead-letter/{kind}/{item_id}/discard")
+def dead_letter_discard(kind: str, item_id: uuid.UUID, body: DiscardIn, db=Depends(admin_db)):
+    ctx, s = db
+    return _dl(lambda: deadletter.discard(s, kind, item_id, ctx.user.name, body.reason))
 
 
 @router.get("/hours")
