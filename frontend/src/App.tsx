@@ -3,7 +3,7 @@ import { BrowserRouter, Navigate, NavLink, Route, Routes, useNavigate } from "re
 import { api } from "./api";
 import { useT } from "./i18n";
 import { OfflineBar } from "./components/OfflineBar";
-import { Login, Signup } from "./pages/Auth";
+import { Login, MfaChallenge, Signup } from "./pages/Auth";
 import * as Personal from "./pages/Personal";
 import * as Org from "./pages/Org";
 import { SettingsPage } from "./pages/Settings";
@@ -20,13 +20,14 @@ import { useToast } from "./components/toast";
 
 export type Me = {
   user: { id: string; name: string; email: string; is_platform_reviewer: boolean; is_demo: boolean; language?: string };
+  mfa?: { enabled: boolean; setup_started: boolean; recovery_codes_left: number; is_admin: boolean; required: boolean; pending: boolean };
   workspace: string;
   memberships: { agency_id: string; agency_name: string; roles: string[]; status: string; agency_state: string }[];
   staff_workspaces: { agency_id: string; agency_name: string; roles: string[] }[];
   demo: boolean;
 };
 
-const MeCtx = createContext<{ me: Me | null; refresh: () => Promise<void> }>({ me: null, refresh: async () => {} });
+export const MeCtx = createContext<{ me: Me | null; refresh: () => Promise<void> }>({ me: null, refresh: async () => {} });
 export const useMe = () => useContext(MeCtx);
 
 export default function App() {
@@ -50,7 +51,9 @@ export default function App() {
   return (
     <MeCtx.Provider value={{ me, refresh }}>
       <BrowserRouter>
-        {!me ? (
+        {me?.mfa?.pending ? (
+          <MfaChallenge />
+        ) : !me ? (
           <Routes>
             <Route path="/signup" element={<Signup />} />
             <Route path="/join/:token" element={<Join standalone />} />
@@ -197,6 +200,12 @@ function Shell({ me, children }: { me: Me; children: ReactNode }) {
       </div>
       {lang === "kn" && <div className="band neutral" role="note">{t("Kannada text is machine-drafted and awaiting review.")}</div>}
       <OfflineBar />
+      {me.mfa?.is_admin && !me.mfa.enabled && (
+        <div className={`band ${me.mfa.required ? "warn" : "neutral"}`} role="note" data-testid="mfa-nudge">
+          {me.mfa.required ? t("Turn on two-step sign-in to use admin tools.") : t("Administrators: protect your account with two-step sign-in.")}{" "}
+          <NavLink to={personal ? "/privacy" : "/settings#security"}>{t("Set it up")}</NavLink>
+        </div>
+      )}
       <div className="body">
         <nav className="side" aria-label={t("Main")}>
           <div className="eyebrow">{personal ? t("mode.personal") : org?.agency_name}</div>

@@ -99,6 +99,13 @@ only a masked hint of the contact. The link adds the person to your organization
 verified that same number or email; anyone else who opens it gets nothing. Try it: invite 9000000001, then
 open the link signed in as Asha (her number is verified) and as Nikhil (it is not).
 
+Admins can protect their accounts with two-step sign-in. Open **Privacy → Two-step sign-in** (or, in an NGO,
+**Settings → Two-step sign-in**), add the key to any authenticator app, and enter its 6-digit code. You get eight
+recovery codes, shown once. From then on, every new sign-in also asks for a code. The demo has a simulated
+authenticator: a "Show the current code" link. Five wrong codes end that sign-in. In production
+(`SEVA_ENV=production`), admin tools stay closed until the admin turns it on; set `SEVA_ADMIN_MFA_REQUIRED` to
+change that.
+
 **Install it on a phone.** Seva is an installable web app: open it in Chrome on Android and choose *Install
 app* (on iPhone, Safari → Share → *Add to Home Screen*). It opens without signal. At a venue with no
 connection a coordinator can still tap **Present** or **No-show**: the check-in is kept on the phone (only
