@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, hm, range, when } from "../api";
 import { StaffingBoard } from "../components/StaffingBoard";
+import { SuggestedVolunteers } from "../components/SuggestedVolunteers";
 import { useT } from "../i18n";
 import { Action, Badge, csv, Field, StatTile, State, Tabs, useApi } from "../components/ui";
 import { usePendingCheckIns } from "../components/OfflineBar";
@@ -251,6 +252,7 @@ export function ShiftDetail() {
                 </table>
               </div>
             )}
+            {!data.shift.started && data.shift.status === "open" && <SuggestedVolunteers shiftId={data.shift.id} />}
             {!data.shift.started && <p className="small muted">{t("Attendance can be recorded once the shift starts (use +1 week in the demo bar to jump ahead).")}</p>}
           </>
         );
