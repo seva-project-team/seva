@@ -45,7 +45,9 @@ def resolve(s: Session, decision_id: uuid.UUID, choice: str, actor: str) -> Deci
           details={"kind": d.kind, "scope": d.scope})
     if d.task_id:
         t = s.get(LaneTask, d.task_id)
-        if t and t.status not in ("completed", "cancelled", "failed"):
+        if t and d.kind == "hook_review" and choice == "refuse":
+            log(s, "paused", f"{actor} kept the lane paused after a failed message check.", task=t)
+        elif t and t.status not in ("completed", "cancelled", "failed"):
             t.status, t.next_wake_at = "pending", now(s)
             log(s, "resumed", f"Decision '{choice}' recorded by {actor}; work resumes automatically.", task=t)
     return d
