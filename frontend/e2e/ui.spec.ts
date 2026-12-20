@@ -233,6 +233,10 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
   });
 }
 
+// Covers: REQ-INS-001 REQ-INS-002
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`activity and impact with drill-down, ${label}, ${lang}`, async ({ page }) => {
+
 // Covers: REQ-UIX-001
 test("installable: manifest, icons and a service worker that opens the app offline", async ({ page, context }) => {
   const m = await page.request.get("/manifest.webmanifest").then((r) => r.json());
@@ -291,6 +295,21 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
     await setLang(page, lang);
     const ws = await page.request.get("/api/me").then((r) => r.json());
     await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    await page.goto("/insights");
+    const tiles = page.getByTestId("impact-tiles");
+    await expect(tiles).toBeVisible();
+    const sm = await page.request.get("/api/agency/insights/impact").then((r) => r.json());
+    await tiles.getByRole("button").first().click();
+    const panel = page.getByTestId("drilldown");
+    if (sm.fill.filled > 0) await expect(panel).toContainText(String(sm.fill.filled));
+    else await expect(panel).toContainText(lang === "kn" ? "ದಾಖಲೆಗಳಿಲ್ಲ" : "No records"); // count 0 = empty list
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `impact-${label}-${lang}`);
+  });
+}
+
+
     await page.goto("/");
     await expect(page.locator("main")).toBeVisible();
     await context.setOffline(true);
