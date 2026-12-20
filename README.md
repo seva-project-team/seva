@@ -55,6 +55,18 @@ email, and see the checks that run before and after every action. When the agent
 invitation email is written in the volunteer's language (Kannada email carries an English copy), and the
 activity log names the skill version and every check that ran.
 
+As an admin you can also give a skill your own wording, in English and Kannada. Seva checks it in every
+variant before saving (required details present, no contact details, links or promises, the right
+language) and it applies only to your organization. **Roll back** returns to the previous version.
+Suggested changes from the agents wait in the same place until you accept, edit or dismiss them.
+
+**Insights** (staff menu) shows what actually happened, measured from stored records and never by AI: the
+volunteer funnel (invited → replied → accepted → attended → verified), reply, acceptance, attendance,
+no-show and cancellation rates with 95% ranges, time to fill, Steward refusals, duplicate effects (always
+0) and model cost per filled place. Rates based on fewer than 30 people say "not enough data". You can
+compare two versions of a skill: Seva reports whether B is better, worse or not clearly different, with the
+p-value and the chance B is better. This is the evidence the self-learning loop will use later.
+
 ## Develop without Docker
 
 You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 22 and PostgreSQL 16.

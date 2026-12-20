@@ -161,4 +161,11 @@ def _record(s, agency_id, user_id, run, task, lane, purpose, cfg, request, respo
     )
     s.add(call)
     s.flush()
+    if agency_id:  # personal-assistant calls stay in the person's own scope, outside the NGO outcome store
+        from . import outcomes
+
+        common = {"agency_id": agency_id, "run_id": call.run_id, "task_id": call.task_id, "lane": lane,
+                  "data": {"provider": call.provider_id, "model": call.model, "ok": ok}}
+        outcomes.record(s, signal="latency_ms", value=latency, dedupe_key=f"aicall:{call.id}:latency", **common)
+        outcomes.record(s, signal="cost_inr", value=cost, dedupe_key=f"aicall:{call.id}:cost", **common)
     return call

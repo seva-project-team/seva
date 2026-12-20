@@ -76,7 +76,7 @@ The main functional requirements, by milestone:
 | F13 | Real AI and connector adapters, MCP discovery | M3 (stretch) |
 | F14 | Marketplace map, NGO-to-NGO network, social share cards, NGO discovery agent | Parked until after a pilot |
 
-This table is the headline view. The full, testable list is in the repository under [`docs/requirements/`](../requirements/README.md): 113 requirements in 16 area files (identity, NGO workspace, marketplace, scheduling, agents, AI providers, connectors, privacy, reliability, passport, UI, Insights, operations, verification, skills and hooks, self-learning). Each has a stable ID such as `REQ-SCH-003`, one “shall” statement, a priority and Given/When/Then acceptance criteria. These files replace the V2 master prompt as the source of truth, and every ADR in section 9 names the requirements it serves.
+This table is the headline view. The full, testable list is in the repository under [`docs/requirements/`](../requirements/README.md): 115 requirements in 16 area files (identity, NGO workspace, marketplace, scheduling, agents, AI providers, connectors, privacy, reliability, passport, UI, Insights, operations, verification, skills and hooks, self-learning). Each has a stable ID such as `REQ-SCH-003`, one “shall” statement, a priority and Given/When/Then acceptance criteria. These files replace the V2 master prompt as the source of truth, and every ADR in section 9 names the requirements it serves.
 
 ### 1.3 Quality goals
 
@@ -907,9 +907,9 @@ suites. What still differs from the accepted ADRs:
 | Passport shows verified totals; no certificates or share links | ADR-018, REQ-PAS-001 | First after M1 |
 | No export, correction or deletion workflows; no 30-day purge job | ADR-019, REQ-PRV-007 | Build the M1 workflows and the purge job |
 | No verified invitation linking (NGO invites a person by phone or email) | REQ-IDN-003 | Add invitation tokens that link to an existing account |
-| No Insights charts | ADR-024 | First after M1 |
+| Insights shows learning metrics (funnel, rates with 95% ranges, A/B comparison of skill versions, daily counts) from the append-only outcome store; activity and impact charts are not built, and the learning loop itself (proposals, replay, staged rollout) is M3 | ADR-024, ADR-030, REQ-LRN-002 to 007 | Add activity and impact charts; then the Learning lane on top of the outcome store, statistics and hard limits |
 | Browser tests cover the design system and the message skills screen, not yet the M1 demo scenarios | REQ-QA-001 | Add Playwright tests for the M1 demo scenarios |
-| Skills and hooks are built (seven skills, the before/after/event hook pipeline, the invitation lane uses them); NGO wording changes and Manager-suggested skill changes are not | ADR-029, REQ-SKL-004, REQ-SKL-005 | Add agency-scoped skill versions (RLS) checked by the same hooks, with rollback, and route skill changes through Manager suggestions |
+| Skills and hooks are built, including NGO wording with rollback and suggested skill changes that wait for an admin; suggestions are made by hand in the demo because the Manager suggestions flow and the Learning lane are not built | ADR-021, ADR-030, REQ-SKL-005 | Let the Manager (and later the Learning lane) create skill suggestions from observed reply rates |
 | Kannada text is machine-drafted | REQ-UIX-002 | Native-speaker review |
 
 The full list of M1 requirements that have no test yet is `docs/requirements/untested-m1.txt`; CI keeps it from
