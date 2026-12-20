@@ -122,6 +122,15 @@ authenticator: a "Show the current code" link. Five wrong codes end that sign-in
 (`SEVA_ENV=production`), admin tools stay closed until the admin turns it on; set `SEVA_ADMIN_MFA_REQUIRED` to
 change that.
 
+The Manager suggests improvements from your NGO's own results, and you stay in charge. As Farah, open
+**Decisions → Manager suggestions** and press **Ask the Manager now**. A fresh demo has no reply history yet, so
+first add some simulated, labelled reply data with `POST /api/demo/reply-evidence` while signed in as an NGO admin
+(the browser test does this). When your own invitation wording gets clearly fewer replies than Seva's standard
+wording, or a lane's AI model keeps failing, you get a suggestion with its evidence. Accept, edit or dismiss it;
+accepted changes become a new version the lane uses from its next run, and **Roll back** undoes them. The Steward
+screens every suggestion first, so one that would widen permissions, budgets or audiences is logged and never shown.
+The accept rate per lane is shown under the list.
+
 **Install it on a phone.** Seva is an installable web app: open it in Chrome on Android and choose *Install
 app* (on iPhone, Safari → Share → *Add to Home Screen*). It opens without signal. At a venue with no
 connection a coordinator can still tap **Present** or **No-show**: the check-in is kept on the phone (only
