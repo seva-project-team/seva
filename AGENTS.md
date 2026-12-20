@@ -70,7 +70,7 @@ No feature, fix or behaviour change is merged without tests in the same PR. Each
 - Every test names the requirement IDs it covers in its docstring, e.g. `"""REQ-SCHED-003: overlap refused privately."""`.
   `scripts/trace.py` fails CI if an M1 requirement has no test or a test names an unknown ID.
 - A bug fix starts with a failing test that reproduces the bug.
-- Coverage may only go up. The gate is `fail_under` in `backend/pyproject.toml`; raise it when coverage rises,
+- Coverage may only go up. The gate is `fail_under` in `backend/pyproject.toml`; raise it in a cleanup PR when coverage rises,
   never lower it to make a PR pass. Never skip, delete or weaken a test to get green.
 - Tests are deterministic: fixed seed data, the simulated clock, simulated providers, no sleeps waiting for luck.
 - Run `make test` before opening a PR; use `make test-unit` while iterating.
@@ -121,3 +121,14 @@ Docker image build. A red pipeline blocks merging.
 - **before `git commit`:** ruff, `scripts/trace.py` and the i18n check. The commit is blocked if any fails, or if app code changed with no test changed. There is also a README reminder when user-facing parts change.
 
 `.claude/skills/` holds repeatable playbooks: `add-requirement`, `add-ai-provider`, `add-connector`, `open-pr` and `resolve-generated-conflicts`. Follow the matching skill instead of improvising. The hooks back up these rules; they don't replace `make lint && make test`.
+
+## 11. Generated and shared files (avoid merge conflicts)
+
+Several PRs are usually open at once, so feature PRs never commit generated numbers:
+
+- The traceability matrix is not in git. `make trace` writes a local copy, and CI uploads it as an artifact.
+- `docs/requirements/untested-m1.txt` only shrinks, and only in cleanup PRs (`python3 scripts/trace.py --write-baseline`, or check with `--strict`). Feature PRs just add tests: CI reports covered baseline entries without failing.
+- `docs/STATUS.md` holds no test counts. Update its narrative (what works, gaps, next).
+- The coverage gate (`fail_under`) is raised in cleanup PRs, not in every feature PR.
+- Locale files are kept sorted by key (`npm run i18n:sort`; `i18n:check` fails if they aren't), so new strings from different PRs land in different places.
+- To resolve a conflict anyway, merge `main` into the branch (never rebase) and follow `.claude/skills/resolve-generated-conflicts`.
