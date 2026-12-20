@@ -72,6 +72,12 @@ retrying and puts it in **Agent activity → Needs review**. Staff can see the q
 (Seva first asks the provider whether it already happened, so nothing is sent twice; at most three replays) or
 **Discard** it. Both are written to the audit log. The Overview counts what is waiting.
 
+Every agent lane follows the same seven steps: **observe, plan, authorize, execute, validate, reconcile,
+report**. Open any run under **Agent activity** to see, for each lane, which step it is on, the steps it
+has walked, its retries, when it will wake up next, what it is waiting for and the evidence it recorded. A
+lane that does something must check it against the real records (offers, outbox) before it finishes;
+if it doesn't, Seva undoes that pass and retries it.
+
 ## Develop without Docker
 
 You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 22 and PostgreSQL 16.

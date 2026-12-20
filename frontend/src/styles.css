@@ -220,3 +220,15 @@ pre { background: var(--n-50); border: 1px solid var(--n-200); padding: var(--s-
 .funnel-value { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; color: var(--n-900); }
 .metric-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s-3); margin-bottom: var(--s-4); }
 .metric-grid .stat-tile { margin-bottom: 0; }
+
+/* Lane lifecycle (ADR-009): walked steps tinted, the current one filled; text carries the meaning, not colour */
+.lifecycle { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.lifecycle li { font-size: var(--fs-small, 0.8125rem); padding: 2px var(--s-2); border-radius: 999px; border: 1px solid var(--n-200); color: var(--n-600); background: var(--n-0); }
+.lifecycle li.done { background: var(--brand-50); border-color: var(--brand-100); color: var(--brand-800); }
+.lifecycle li.current { background: var(--brand-700); border-color: var(--brand-700); color: var(--n-0); font-weight: 600; }
+.lifecycle li.current::before { content: "● "; }
+/* evidence and wire requests wrap instead of scrolling sideways (no hidden scroll regions) */
+td pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+.evidence { min-width: 200px; max-width: 320px; }
+.evidence ul { margin: 0; padding-left: var(--s-4); }
+.evidence summary { cursor: pointer; color: var(--brand-700); margin-top: var(--s-1); }
