@@ -76,7 +76,7 @@ The main functional requirements, by milestone:
 | F13 | Real AI and connector adapters, MCP discovery | M3 (stretch) |
 | F14 | Marketplace map, NGO-to-NGO network, social share cards, NGO discovery agent | Parked until after a pilot |
 
-This table is the headline view. The full, testable list is in the repository under [`docs/requirements/`](../requirements/README.md): 92 requirements in 14 area files (identity, NGO workspace, marketplace, scheduling, agents, AI providers, connectors, privacy, reliability, passport, UI, Insights, operations, verification). Each has a stable ID such as `REQ-SCH-003`, one “shall” statement, a priority and Given/When/Then acceptance criteria. These files replace the V2 master prompt as the source of truth, and every ADR in section 9 names the requirements it serves.
+This table is the headline view. The full, testable list is in the repository under [`docs/requirements/`](../requirements/README.md): 113 requirements in 16 area files (identity, NGO workspace, marketplace, scheduling, agents, AI providers, connectors, privacy, reliability, passport, UI, Insights, operations, verification, skills and hooks, self-learning). Each has a stable ID such as `REQ-SCH-003`, one “shall” statement, a priority and Given/When/Then acceptance criteria. These files replace the V2 master prompt as the source of truth, and every ADR in section 9 names the requirements it serves.
 
 ### 1.3 Quality goals
 
@@ -316,13 +316,13 @@ The green Scheduling service is the only code allowed to look across a volunteer
 | Component | Responsibility | Code today |
 | --- | --- | --- |
 | Auth and tenant context | Session cookie, phone OTP sign-in (email optional), admin MFA, demo role switcher only outside production; sets user and agency for row-level security | `app/security.py`, `app/db.py` |
-| Personal space | Volunteer profile, availability, combined calendar, consent grants, passport, share links; readable only by the owner | To build (V2) |
-| Marketplace | Public search over allowlisted opportunity fields from active, verified NGOs | To build (V2) |
-| Agency workspace | Activities, people, Decisions inbox, Insights, Settings (AI, connectors, permissions), audit log | Partly drafted (V1 shape) |
+| Personal space | Volunteer profile, availability, combined calendar, consent grants, passport, share links; readable only by the owner | `app/api/personal.py`, `VolunteerProfile`, `ConsentGrant`, `ScheduleBlock` (share links to build) |
+| Marketplace | Public search over allowlisted opportunity fields from active, verified NGOs | `GET /personal/discover` in `app/api/personal.py` |
+| Agency workspace | Activities, people, Decisions inbox, Insights, Settings (AI, connectors, permissions), audit log | `app/api/agency.py`, `app/engine/decisions.py` (Insights to build) |
 | Platform admin | NGO verification queue, suspension, service health, limits; no default access to volunteer records | `Agency`, `AgencyTransition` models |
-| Commitments | Application, offer, acceptance, cancellation; atomic capacity check and single use of each offer | `app/domain/staffing.py` (V1 shape) |
-| Scheduling service | Restricted overlap check across agencies with half-open time intervals and travel buffers | To build (V2) |
-| Job enqueuer | Turns a goal or command into Run and LaneTask rows for the worker | `app/domain/intents.py` (goal parsing) |
+| Commitments | Application, offer, acceptance, cancellation; atomic capacity check and single use of each offer | `app/domain/placement.py` |
+| Scheduling service | Restricted overlap check across agencies with half-open time intervals and travel buffers | SECURITY DEFINER functions over `schedule_blocks` (`migrations/security.py`) |
+| Job enqueuer | Turns a goal or command into Run and LaneTask rows for the worker | `app/engine/manager.py` |
 
 ### 5.3 Level 3: components of the worker
 
@@ -397,6 +397,18 @@ We do not draw level 4 as a diagram. Instead, this table lists every main table,
 | AuditEvent | Scope of the event | Scope admins; append-only | Nobody edits; the system appends |
 
 Every table that relates two NGO rows has a composite foreign key that includes the agency ID, so a row in NGO A can never point at a row in NGO B.
+
+### 5.5 Skills, hooks and the learning loop
+
+Three more worker components, added on 20 December 2026 (ADR-029 and ADR-030), sit beside the lanes. Skills tell a lane how to do a task well, hooks make sure every action is checked, and the learning loop improves skills and settings from evidence.
+
+| Component | Responsibility | Requirements |
+| --- | --- | --- |
+| Skill library | Versioned playbooks per task (invitation, reminder, thank-you, NGO partnership note, certificate message, coordinator digest, Decision explanation), each adapted to an audience (student volunteer, first-time helper, coordinator, NSS officer), language and channel, with a model-free template fallback. NGOs can customise wording as their own version. | REQ-SKL-001 to 005 |
+| Hook pipeline | Plain-code checkpoints in a fixed order: before an action (Steward, consent and quiet hours, frequency, redaction, both languages), after an action (output matches skill, evidence, activity log) and on events (start the right lane). Models cannot skip them. | REQ-SKL-006 to 009 |
+| Learning lane and outcome store | Records outcomes per agency, proposes new versions of data-only artefacts, replays them against evaluations, stages winners on a slice, and learns which kinds of proposal work | REQ-LRN-001 to 010 |
+
+The Steward stays the authority on permission: the first before-hook calls it, and the other hooks add checks around it. The development team uses the same idea for building Seva: Claude Code hooks and project skills in the repository’s `.claude/` folder (REQ-SKL-010, REQ-SKL-011).
 
 ## 6. Runtime view
 
@@ -527,6 +539,51 @@ Every problem climbs the same four-step ladder and stops at the lowest step that
 2. **Work around.** The Manager tries an alternative already inside authority: promote a standby, offer a later slot, switch channel.
 3. **Ask the coordinator.** A Decision card, as in 6.3.
 4. **Escalate to the platform admin.** Only platform matters: a suspected fake NGO, abuse reports, a provider outage across many NGOs, a budget cap.
+
+### 6.7 A message through skills and hooks
+
+When a lead cancels, an event hook starts the Recruitment lane, which picks the invitation skill for the right audience, drafts the message, and sends it only if every before-hook passes.
+
+```mermaid
+flowchart LR
+  EV[Event hook: typed event arrives, e.g. a cancellation] --> SK[Lane picks a skill by task, audience, language and channel]
+  SK --> DR[Draft: AI gateway with the skill, or its template fallback]
+  DR --> BH{Before hooks, fixed order: 1 Steward, 2 consent and quiet hours, 3 frequency, 4 redaction, 5 both languages}
+  BH -- any check fails --> BL[Blocked or deferred; reason logged; nothing sent]
+  BH -- all pass --> SD[Send via outbox, once per key]
+  SD --> AH{After hooks: output matches skill, evidence recorded, activity log updated}
+  AH -- check fails --> PZ[Lane paused; review item raised]
+```
+
+Source: [diagrams/dynamic-hook-pipeline.md](diagrams/dynamic-hook-pipeline.md)
+
+A failing before-hook stops the action without sending anything, for example a reminder that would arrive in quiet hours is deferred. A failing after-hook, such as a private meeting link in a public message, pauses that lane and raises a review item, so one bad draft cannot repeat.
+
+### 6.8 How Seva improves itself
+
+The Learning lane runs a loop that is recursive (it also learns which kinds of improvement work) but bounded (it changes only versioned data, after testing, inside limits written in code).
+
+```mermaid
+flowchart LR
+  O[1 Observe outcomes per agency] --> P[2 Propose a new version of a data-only artefact]
+  P --> R[3 Replay: 30+ evaluation cases and past runs; must win with 0 violations]
+  R --> S[4 Stage on a slice with guard metrics and auto rollback]
+  P -- sensitive change --> M[Owner decides as a Manager suggestion]
+  R -- fails --> X[Rejected or rolled back, logged]
+  S -- rollback --> X
+  S -- wins --> A[Adopted: versioned, reversible]
+  X --> L[5 Learn to improve: the recursive step]
+  A --> L
+  L -- ranks next ideas --> P
+  A -. new runs .-> O
+  subgraph Limits[Hard limits in code under every step]
+    H[Never expands authority, budget or audience; never changes code, policy or hooks; never mixes NGO data; every change reversible; pausable per scope]
+  end
+```
+
+Source: [diagrams/dynamic-self-learning.md](diagrams/dynamic-self-learning.md)
+
+An example: in NGO A, Kannada-first reminders sent at 6 pm get more replies. The loop proposes a new reminder-timing version, replays it against the evaluation cases with zero violations, tries it on a slice of NGO A’s next activity, and adopts it if replies rise without more no-shows. If the proposal had touched an audience or a budget, it would have gone to the coordinator as a Manager suggestion instead.
 
 ## 7. Deployment view
 
@@ -689,9 +746,25 @@ An append-only AuditEvent records who did what, in which scope, under which poli
 
 Unit, database, adapter contract, integration and browser tests cover both allowed and rejected operations. At least 30 agent evaluation cases define expected allowed actions, forbidden actions, evidence and stopping conditions. Release needs zero unauthorized actions and zero duplicate effects in those tests. Deterministic CI is kept separate from optional paid model evaluations.
 
+### 8.16 Skills and hooks
+
+- A lane never writes a message from a bare prompt: it uses a skill with an ID and version, recorded in the activity log with every send.
+- Skills receive only opaque, minimal facts (role, language, channel, event details meant for that audience), never phone numbers or private constraints.
+- Hooks are plain code, versioned and tested for pass and fail cases. Before-hooks fail closed; after-hook failures pause the lane.
+- Event hooks fire exactly once per event, using the event ID, so a duplicate delivery cannot start a lane twice.
+- For development, `.claude/` hooks run formatting, lint, type checks, fast tests and README, STATUS and traceability checks before commits; CI remains the authority.
+
+### 8.17 Self-learning limits
+
+- Learning changes only allowlisted, versioned, data-only artefacts: skills, prompts, matching weights, timings, standby targets and defaults.
+- It never changes code, migrations, Steward policy or hook order, and never expands any authority, budget, audience or consent scope.
+- Each agency’s outcomes stay in that agency. Cross-agency learning uses only anonymised aggregates above a minimum group size.
+- Every adopted change is explained in plain words, visible in Insights and reversible in one step; admins can pause learning for their scope.
+- Learning never trains models on private data; it chooses between tested versions.
+
 ## 9. Architecture decisions
 
-Seva has 26 architecture decision records (ADRs), all accepted on 20 December 2026 when the design was frozen. An ADR is a short note that records one important choice: the situation (context), what we chose (decision), what else we considered (alternatives), and what it costs us (consequences). Each one starts with an “in plain words” summary. To change a decision later, the team writes a new ADR that supersedes the old one, so the history of reasoning is never lost. The repository copies live in `docs/architecture/adr/`, one file per ADR.
+Seva has 26 architecture decision records (ADRs) from the design freeze on 20 December 2026, plus later ADRs added the same day: ADR-027 (AI providers), ADR-028 (UI design tokens and headless components), ADR-029 (skills and hooks) and ADR-030 (self-learning). An ADR is a short note that records one important choice: the situation (context), what we chose (decision), what else we considered (alternatives), and what it costs us (consequences). Each one starts with an “in plain words” summary. To change a decision later, the team writes a new ADR that supersedes the old one, so the history of reasoning is never lost. The repository copies live in `docs/architecture/adr/`, one file per ADR.
 
 | ADR | Decision |
 | --- | --- |
@@ -723,6 +796,8 @@ Seva has 26 architecture decision records (ADRs), all accepted on 20 December 20
 | ADR-026 | Keep requirements, architecture and ADRs as markdown in the repository |
 | ADR-027 | List Indian-language and custom AI providers; guard custom addresses against SSRF |
 | ADR-028 | Build the UI from design tokens, Radix headless primitives and Lucide icons |
+| ADR-029 | Use versioned skills for agent tasks and deterministic hooks around every action |
+| ADR-030 | Improve Seva through a bounded, recursive self-learning loop |
 
 Full records, one file each:
 
@@ -754,6 +829,8 @@ Full records, one file each:
 - [ADR-026: Keep requirements, architecture and ADRs as markdown in the repository](adr/0026-docs-as-code.md)
 - [ADR-027: List Indian-language and custom AI providers; guard custom addresses against SSRF](adr/0027-indian-and-custom-ai-providers.md)
 - [ADR-028: Build the UI from design tokens, Radix headless primitives and Lucide icons](adr/0028-design-system-and-headless-components.md)
+- [ADR-029: Use versioned skills for agent tasks and deterministic hooks around every action](adr/0029-skills-and-hooks.md)
+- [ADR-030: Improve Seva through a bounded, recursive self-learning loop](adr/0030-bounded-self-learning.md)
 
 ## 10. Quality requirements
 
@@ -795,7 +872,7 @@ The detailed acceptance criteria for each requirement live in [`docs/requirement
 
 ## 11. Risks and technical debt
 
-The largest debt is that the drafted code follows the V1 agency-first model, so identity and commitments must be rebuilt for V2 before M1 can pass. The largest risk is that NGO workflows are assumed from desk research, not field interviews.
+The code already follows the V2 model; the remaining gaps (admin MFA, PWA install and offline check-in, the shared lane lifecycle, dead-letter review, data rights workflows) are listed in 11.2. The largest risk is that NGO workflows are assumed from desk research, not field interviews.
 
 ### 11.1 Risks
 
@@ -879,4 +956,4 @@ growing (REQ-QA-005).
 - [How NGOs run volunteer work today, and where Seva’s agents fit](https://claude.ai/artifact/4H1ejFEEUdKa5F3wkz1UUr): research doc.
 - [How Seva works end to end, and how admins run it](https://claude.ai/artifact/NB5UCyfSqWxxANbfffybD9): workflow doc.
 - [Seva navigation mock](https://claude.ai/artifact/DZyUpAiryE4aNajV3KdaJM): approved UI navigation.
-- Drafted code in the project’s `seva/backend/` folder (V1 shape).
+- The code in the [vivekbasappa/seva](https://github.com/vivekbasappa/seva) repository (V2 model).
