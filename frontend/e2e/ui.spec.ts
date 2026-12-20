@@ -270,3 +270,22 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
     await expect(bar).toHaveCount(0);
   });
 }
+
+// Covers: REQ-PRV-007
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`your data: download and guarded deletion, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "asha@seva.demo");
+    await setLang(page, lang);
+    await page.goto("/privacy");
+    const link = page.getByRole("link", { name: lang === "kn" ? "ನನ್ನ ಮಾಹಿತಿಯನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ" : "Download my data" });
+    await expect(link).toHaveAttribute("href", "/api/me/data/export");
+    const exp = await page.request.get("/api/me/data/export");
+    expect(exp.ok()).toBeTruthy();
+    expect((await exp.json()).account.name).toBe("Asha Naik");
+    await expect(page.getByRole("button", { name: lang === "kn" ? "ನನ್ನ ಖಾತೆಯನ್ನು ಅಳಿಸಿ" : "Delete my account" })).toBeDisabled();
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `your-data-${label}-${lang}`);
+  });
+}

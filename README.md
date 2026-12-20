@@ -85,6 +85,12 @@ which placement, the answer, the minutes and the time; never names or sign-in to
 when the connection returns. If someone else recorded that person meanwhile, their record is kept and the
 phone says so. Seva's data from the server is never stored by the browser.
 
+Your data belongs to you. As any volunteer, open **Privacy → Your data** to download everything Seva holds
+about you as one file, correct your name, or delete your account. Deletion hides you from NGOs at once and
+gives you 30 days to change your mind; then the worker erases your personal details, cancels future
+commitments (the NGO only learns a place opened) and keeps the hours NGOs verified in their totals without
+your name.
+
 ## Develop without Docker
 
 You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 22 and PostgreSQL 16.
