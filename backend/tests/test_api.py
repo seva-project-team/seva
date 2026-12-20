@@ -119,3 +119,11 @@ def test_attendance_and_cross_ngo_hours():
     assert asha.get("/api/me/passport").json()["total_minutes"] == 240  # 2h at A + 2h at B
     assert lakshmi.get("/api/agency/hours").json()["total_minutes"] == 120
     assert farah.get("/api/agency/hours").json()["total_minutes"] == 120
+
+
+def test_language_preference_follows_the_account():
+    c = client_for("nikhil@seva.demo")
+    assert c.put("/api/me/language", json={"language": "kn"}, headers=H).status_code == 200
+    # a fresh session (another device) gets Kannada from the account
+    assert client_for("nikhil@seva.demo").get("/api/me").json()["user"]["language"] == "kn"
+    assert c.put("/api/me/language", json={"language": "fr"}, headers=H).status_code == 422

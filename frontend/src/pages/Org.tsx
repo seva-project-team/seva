@@ -1,0 +1,392 @@
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { api, hm, range, when } from "../api";
+import { useT } from "../i18n";
+import { Action, Badge, csv, Field, State, Tabs, useApi } from "../components/ui";
+
+export function Home() {
+  const { t } = useT();
+  const { data, error, loading } = useApi<any>("/api/agency/overview", 8000);
+  return (
+    <State loading={loading} error={error}>
+      {data && (
+        <>
+          <div className="spread">
+            <h1>{data.agency.name}</h1>
+            <div className="row"><Badge status={data.agency.state} /><Badge status={data.agency.verification === "unverified" ? "pending" : "verified"} label={`verification: ${data.agency.verification}`} /></div>
+          </div>
+          <h2>{t("Needs your input")}</h2>
+          <div className="grid">
+            <div className="card"><div className="small muted">{t("Agent decisions waiting")}</div><div className="kpi">{data.needs_input.decisions.length}</div>
+              {data.needs_input.decisions.map((d: any) => <div key={d.id} className="small"><Link to="/decisions">{d.title}</Link></div>)}</div>
+            <div className="card"><div className="small muted">{t("Membership requests")}</div><div className="kpi">{data.needs_input.membership_requests}</div><Link className="small" to="/members">{t("Review")}</Link></div>
+            <div className="card"><div className="small muted">{t("Blocked messages")}</div><div className="kpi">{data.needs_input.blocked_actions}</div><Link className="small" to="/settings">{t("Connectors")}</Link></div>
+            <div className="card"><div className="small muted">{t("Verified hours issued by you")}</div><div className="kpi">{hm(data.verified_minutes)}</div></div>
+          </div>
+          <h2>{t("Upcoming shifts")}</h2>
+          {data.upcoming.length === 0 ? <p className="muted">{t("No upcoming shifts.")} <Link to="/opportunities">{t("Create one")}</Link>.</p> : (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>{t("Shift")}</th><th>{t("When")}</th><th>{t("Filled")}</th><th>{t("Status")}</th></tr></thead>
+                <tbody>
+                  {data.upcoming.map((u: any) => (
+                    <tr key={u.shift_id}>
+                      <td><Link to={`/shifts/${u.shift_id}`}>{u.title}</Link></td>
+                      <td>{range(u.starts_at, u.ends_at)}</td>
+                      <td>{u.confirmed} / {u.capacity}</td>
+                      <td><Badge status={u.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </State>
+  );
+}
+
+function toIso(local: string) {
+  // the form takes India time; send an explicit +05:30 offset so the server never guesses
+  return local ? `${local}:00+05:30` : "";
+}
+
+function NewOpportunity({ onDone }: { onDone: () => void }) {
+  const { t } = useT();
+  const [f, setF] = useState({ title: "", description: "", cause: "education", skills: "", languages: "kn, en", mode: "onsite",
+    area: "", venue_private: "", visibility: "public", offer_policy: "auto" });
+  const [shifts, setShifts] = useState([{ start: "", end: "", capacity: 3 }]);
+  const [err, setErr] = useState<string | null>(null);
+  const save = async (publish: boolean) => {
+    setErr(null);
+    try {
+      await api.post("/api/agency/opportunities", {
+        ...f, skills: csv(f.skills), languages: csv(f.languages), publish,
+        shifts: shifts.filter((s) => s.start && s.end).map((s) => ({ starts_at: toIso(s.start), ends_at: toIso(s.end), capacity: s.capacity })),
+      });
+      onDone();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+  return (
+    <div className="card stack">
+      <h2 style={{ marginTop: 0 }}>{t("New opportunity")}</h2>
+      <Field label={t("Title")}><input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
+      <Field label={t("Description")}><textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+      <div className="row">
+        <Field label={t("Cause")}><input value={f.cause} onChange={(e) => setF({ ...f, cause: e.target.value })} /></Field>
+        <Field label={t("Skills")}><input value={f.skills} onChange={(e) => setF({ ...f, skills: e.target.value })} placeholder="teaching, maths" /></Field>
+        <Field label={t("Languages")}><input value={f.languages} onChange={(e) => setF({ ...f, languages: e.target.value })} /></Field>
+      </div>
+      <div className="row">
+        <Field label={t("Mode")}><select value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}><option value="onsite">{t("On site")}</option><option value="remote">{t("Remote")}</option></select></Field>
+        <Field label={t("Area (public)")}><input value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} /></Field>
+        <Field label={t("Exact venue")} hint={t("Shown only to confirmed volunteers")}><input value={f.venue_private} onChange={(e) => setF({ ...f, venue_private: e.target.value })} /></Field>
+      </div>
+      <div className="row">
+        <Field label={t("Who can see it")}><select value={f.visibility} onChange={(e) => setF({ ...f, visibility: e.target.value })}><option value="public">{t("Everyone")}</option><option value="members">{t("Members only")}</option><option value="invite">{t("Invite only")}</option></select></Field>
+        <Field label={t("Offers")}><select value={f.offer_policy} onChange={(e) => setF({ ...f, offer_policy: e.target.value })}><option value="auto">{t("Agent offers places automatically")}</option><option value="manual">{t("A coordinator offers each place")}</option></select></Field>
+      </div>
+      <fieldset className="stack">
+        <legend className="small">{t("Shifts (India time)")}</legend>
+        {shifts.map((s, i) => (
+          <div className="row" key={i}>
+            <Field label={t("Starts")}><input type="datetime-local" value={s.start} onChange={(e) => setShifts(shifts.map((x, j) => j === i ? { ...x, start: e.target.value } : x))} /></Field>
+            <Field label={t("Ends")}><input type="datetime-local" value={s.end} onChange={(e) => setShifts(shifts.map((x, j) => j === i ? { ...x, end: e.target.value } : x))} /></Field>
+            <Field label={t("Places")}><input type="number" min={1} value={s.capacity} onChange={(e) => setShifts(shifts.map((x, j) => j === i ? { ...x, capacity: Number(e.target.value) } : x))} /></Field>
+          </div>
+        ))}
+        <div><button className="secondary" onClick={() => setShifts([...shifts, { start: "", end: "", capacity: 3 }])}>{t("Add shift")}</button></div>
+      </fieldset>
+      {err && <div className="notice error" role="alert">{err}</div>}
+      <div className="row">
+        <Action onRun={() => save(true)}>{t("Publish")}</Action>
+        <Action className="secondary" onRun={() => save(false)}>{t("Save draft")}</Action>
+      </div>
+    </div>
+  );
+}
+
+export function Opportunities() {
+  const { t } = useT();
+  const { data, error, loading, reload } = useApi<any[]>("/api/agency/opportunities");
+  const [creating, setCreating] = useState(false);
+  return (
+    <>
+      <div className="spread"><h1>{t("nav.opportunities")}</h1>{!creating && <button onClick={() => setCreating(true)}>{t("New opportunity")}</button>}</div>
+      {creating && <NewOpportunity onDone={() => { setCreating(false); reload(); }} />}
+      <State loading={loading} error={error} empty={data?.length === 0}>
+        {data?.map((o) => (
+          <div className="card stack" key={o.id}>
+            <div className="spread">
+              <div><h3>{o.title}</h3><div className="small muted">{o.mode === "remote" ? "Remote" : o.area} · {o.visibility} · offers: {o.offer_policy}</div></div>
+              <div className="row">
+                <Badge status={o.status} />
+                {o.status === "draft" && <Action onRun={async () => { await api.post(`/api/agency/opportunities/${o.id}/publish`); reload(); }}>{t("Publish")}</Action>}
+                {o.status === "published" && <Action className="secondary" confirm={t("Close this opportunity to new applications?")} onRun={async () => { await api.post(`/api/agency/opportunities/${o.id}/close`); reload(); }}>{t("Close")}</Action>}
+              </div>
+            </div>
+            <div className="table-wrap">
+              <table>
+                <tbody>
+                  {o.shifts.map((s: any) => (
+                    <tr key={s.id}>
+                      <td><Link to={`/shifts/${s.id}`}>{range(s.starts_at, s.ends_at)}</Link></td>
+                      <td>{s.confirmed} / {s.capacity} confirmed</td>
+                      <td><Badge status={s.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))}
+      </State>
+    </>
+  );
+}
+
+function AttendanceForm({ cid, defaultMinutes, onDone }: { cid: string; defaultMinutes: number; onDone: () => void }) {
+  const { t } = useT();
+  const [minutes, setMinutes] = useState(defaultMinutes);
+  return (
+    <span className="row">
+      <input type="number" min={0} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} aria-label={t("Minutes served")} style={{ width: 90 }} />
+      <Action onRun={async () => { await api.post(`/api/agency/commitments/${cid}/attendance`, { present: true, minutes }); onDone(); }}>{t("Present")}</Action>
+      <Action className="secondary" onRun={async () => { await api.post(`/api/agency/commitments/${cid}/attendance`, { present: false }); onDone(); }}>{t("No-show")}</Action>
+    </span>
+  );
+}
+
+export function ShiftDetail() {
+  const { t } = useT();
+  const { id } = useParams();
+  const { data, error, loading, reload } = useApi<any>(`/api/agency/shifts/${id}`, 8000);
+  return (
+    <State loading={loading} error={error}>
+      {data && (() => {
+        const mins = Math.round((new Date(data.shift.ends_at).getTime() - new Date(data.shift.starts_at).getTime()) / 60000);
+        const confirmed = data.people.filter((p: any) => p.commitment_status === "confirmed").length;
+        return (
+          <>
+            <Link to="/opportunities" className="small">← Opportunities</Link>
+            <div className="spread">
+              <div><h1>{data.opportunity.title}</h1><p>{range(data.shift.starts_at, data.shift.ends_at)} · {confirmed} / {data.shift.capacity} confirmed</p></div>
+              <div className="row">
+                <Badge status={data.shift.status} />
+                {data.run_id ? <Link to={`/agents/${data.run_id}`}>{t("See the agent's work")}</Link> : (
+                  <Action onRun={async () => { await api.post(`/api/agency/shifts/${id}/agent`); reload(); }}>{t("Ask the agent to staff this")}</Action>
+                )}
+              </div>
+            </div>
+            <p className="small muted">{t("This roster shows only your organization's own records. You never see a volunteer's other NGOs or why they declined.")}</p>
+            {data.people.length === 0 ? <p className="muted">{t("No applications yet.")}</p> : (
+              <div className="table-wrap">
+                <table>
+                  <thead><tr><th>{t("Volunteer")}</th><th>{t("How")}</th><th>{t("Application")}</th><th>{t("Place")}</th><th>{data.shift.started ? "Attendance" : ""}</th></tr></thead>
+                  <tbody>
+                    {data.people.map((p: any) => (
+                      <tr key={p.application_id}>
+                        <td>{p.name}<div className="small muted">{p.skills.join(", ")}</div></td>
+                        <td className="small">{p.source}{p.match_reason && <div className="muted">{p.match_reason}</div>}</td>
+                        <td><Badge status={p.status} /></td>
+                        <td>
+                          {p.commitment_status ? <Badge status={p.commitment_status} /> : p.offer_status ? <Badge status={p.offer_status} /> :
+                            p.status === "submitted" ? <Action onRun={async () => { await api.post(`/api/agency/applications/${p.application_id}/offer`); reload(); }}>{t("Offer a place")}</Action> : null}
+                          {p.commitment_status === "confirmed" && !data.shift.started && (
+                            <Action className="link" confirm={t("Cancel this volunteer's place? They will be told.")} onRun={async () => { await api.post(`/api/agency/commitments/${p.commitment_id}/cancel`); reload(); }}>{t("Cancel place")}</Action>
+                          )}
+                        </td>
+                        <td>
+                          {p.attendance ? <Badge status={p.attendance.status === "present" ? "verified" : "cancelled"} label={p.attendance.status === "present" ? `present, ${hm(p.attendance.minutes)}` : p.attendance.status} />
+                            : p.commitment_status === "confirmed" && data.shift.started ? <AttendanceForm cid={p.commitment_id} defaultMinutes={mins} onDone={reload} /> : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {!data.shift.started && <p className="small muted">{t("Attendance can be recorded once the shift starts (use +1 week in the demo bar to jump ahead).")}</p>}
+          </>
+        );
+      })()}
+    </State>
+  );
+}
+
+export function Agents() {
+  const { t } = useT();
+  const [tab, setTab] = useState("runs");
+  const runs = useApi<any[]>("/api/agency/runs", 6000);
+  const act = useApi<any[]>(tab === "activity" ? "/api/agency/activity" : null, 6000);
+  const out = useApi<any[]>(tab === "outbox" ? "/api/agency/outbox" : null, 6000);
+  return (
+    <>
+      <h1>{t("nav.agents")}</h1>
+      <p className="muted">{t("Each run has a deterministic Manager plan; the Steward checks every action against your agent permissions.")}</p>
+      <Tabs tabs={[["runs", "Runs"], ["activity", "Activity log"], ["outbox", "Outgoing messages"]]} value={tab} onChange={setTab} />
+      {tab === "runs" && (
+        <State loading={runs.loading} error={runs.error} empty={runs.data?.length === 0}>
+          {runs.data?.map((r) => (
+            <div className="card spread" key={r.id}>
+              <div><h3><Link to={`/agents/${r.id}`}>{r.objective}</Link></h3><div className="small muted">{r.summary}</div><div className="small muted">Started {when(r.created_at)}</div></div>
+              <Badge status={r.status} />
+            </div>
+          ))}
+        </State>
+      )}
+      {tab === "activity" && (
+        <State loading={act.loading} error={act.error} empty={act.data?.length === 0}>
+          <div className="table-wrap"><table><tbody>
+            {act.data?.map((a, i) => <tr key={i}><td className="small">{when(a.at)}</td><td className="small">{a.lane}</td><td>{a.message}</td></tr>)}
+          </tbody></table></div>
+        </State>
+      )}
+      {tab === "outbox" && (
+        <State loading={out.loading} error={out.error} empty={out.data?.length === 0}>
+          <div className="table-wrap"><table>
+            <thead><tr><th>{t("When")}</th><th>{t("Connector")}</th><th>{t("Action")}</th><th>{t("Status")}</th><th>{t("Attempts")}</th><th>{t("Reference")}</th></tr></thead>
+            <tbody>
+              {out.data?.map((o) => <tr key={o.id}><td className="small">{when(o.created_at)}</td><td>{o.connector}</td><td>{o.action}</td><td><Badge status={o.status} /></td><td>{o.attempts}</td><td className="small">{o.provider_ref || o.last_error}</td></tr>)}
+            </tbody>
+          </table></div>
+        </State>
+      )}
+    </>
+  );
+}
+
+export function RunDetail() {
+  const { t } = useT();
+  const { id } = useParams();
+  const { data, error, loading, reload } = useApi<any>(`/api/agency/runs/${id}`, 5000);
+  const control = async (action: string) => { await api.post(`/api/agency/runs/${id}/control`, { action }); reload(); };
+  return (
+    <State loading={loading} error={error}>
+      {data && (
+        <>
+          <Link to="/agents" className="small">← Agent activity</Link>
+          <div className="spread">
+            <div><h1>{data.objective}</h1><p className="muted">{data.summary}</p></div>
+            <div className="row">
+              <Badge status={data.status} />
+              {data.status === "running" && <Action className="secondary" onRun={() => control("pause")}>{t("Pause")}</Action>}
+              {data.status === "paused" && <Action onRun={() => control("resume")}>{t("Resume")}</Action>}
+              {["running", "paused"].includes(data.status) && <Action className="danger" confirm={t("Cancel this run? Queued messages will not be sent.")} onRun={() => control("cancel")}>{t("Cancel run")}</Action>}
+            </div>
+          </div>
+          <p className="small muted">AI settings v{data.ai_settings_version} · permissions v{data.policy_version} · {data.steps_used} steps · ₹{data.cost_inr.toFixed(2)} (simulated)</p>
+          <h2>{t("Lanes")}</h2>
+          <div className="table-wrap"><table>
+            <thead><tr><th>{t("Lane")}</th><th>{t("Objective")}</th><th>{t("Status")}</th><th>{t("Why allowed")}</th><th>{t("Evidence")}</th></tr></thead>
+            <tbody>
+              {data.tasks.map((t: any) => (
+                <tr key={t.id}>
+                  <td>{t.lane}{t.depends_on?.length > 0 && <div className="small muted">after {t.depends_on.join(", ")}</div>}</td>
+                  <td className="small">{t.objective}</td>
+                  <td><Badge status={t.status} />{t.last_error && <div className="small" style={{ color: "var(--red)" }}>{t.last_error}</div>}</td>
+                  <td className="small">{t.policy_basis}</td>
+                  <td className="small"><pre style={{ margin: 0, maxWidth: 320 }}>{JSON.stringify(t.evidence, null, 1)}</pre></td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+          <h2>{t("AI calls")}</h2>
+          {data.ai_calls.length === 0 ? <p className="muted">{t("No model calls (deterministic steps only).")}</p> : (
+            <div className="table-wrap"><table>
+              <thead><tr><th>{t("Lane")}</th><th>{t("Model")}</th><th>{t("Effort asked \u2192 applied")}</th><th>{t("Result")}</th><th>{t("Wire request")}</th></tr></thead>
+              <tbody>
+                {data.ai_calls.map((c: any, i: number) => (
+                  <tr key={i}>
+                    <td>{c.lane}<div className="small muted">{c.purpose}</div></td>
+                    <td>{c.account}<div className="small muted">{c.provider} / {c.model}</div></td>
+                    <td className="small">{c.requested_effort || "default"} → {c.applied_effort || "—"}</td>
+                    <td className="small">{c.ok ? <Badge status="ok" label="ok" /> : <Badge status="failed" label={c.error || "failed"} />}{c.fallback_reason && <div>{c.fallback_reason}</div>}<div className="muted">{c.latency_ms} ms</div></td>
+                    <td><pre style={{ margin: 0, maxWidth: 360 }}>{JSON.stringify(c.request, null, 1)}</pre></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+          )}
+          <h2>{t("Activity")}</h2>
+          <ul>{data.activity.map((a: any, i: number) => <li key={i} className="small">{when(a.at)} · {a.lane}: {a.message}</li>)}</ul>
+        </>
+      )}
+    </State>
+  );
+}
+
+export function Decisions() {
+  const { t } = useT();
+  const { data, error, loading, reload } = useApi<any[]>("/api/agency/decisions", 6000);
+  return (
+    <>
+      <h1>{t("nav.decisions")}</h1>
+      <p className="muted">{t("Agents ask here when an action is outside what you allowed them to do on their own.")}</p>
+      <State loading={loading} error={error} empty={data?.length === 0}>
+        {data?.map((d) => (
+          <div className="card stack" key={d.id}>
+            <div className="spread"><h3>{d.title}</h3><Badge status={d.status} /></div>
+            <p>{d.explanation}</p>
+            {d.tried && <p className="small muted">Already tried: {typeof d.tried === "string" ? d.tried : JSON.stringify(d.tried)}</p>}
+            {d.status === "pending" ? (
+              <div className="row">
+                {d.options.map((o: any) => (
+                  <Action key={o.id} className={o.recommended ? "" : "secondary"} onRun={async () => { await api.post(`/api/agency/decisions/${d.id}/resolve`, { choice: o.id }); reload(); }}>
+                    {o.label}{o.recommended ? " (recommended)" : ""}
+                  </Action>
+                ))}
+              </div>
+            ) : (
+              <p className="small">Chose "{d.options.find((o: any) => o.id === d.choice)?.label ?? d.choice}" ({d.decided_by}){d.used ? ", applied once" : ""}.</p>
+            )}
+          </div>
+        ))}
+      </State>
+    </>
+  );
+}
+
+export function Members() {
+  const { t } = useT();
+  const { data, error, loading, reload } = useApi<any[]>("/api/agency/members");
+  const hours = useApi<any>("/api/agency/hours");
+  return (
+    <>
+      <div className="spread"><h1>{t("nav.members")}</h1><a className="btn" href="/api/agency/hours.csv">{t("Export verified hours (CSV)")}</a></div>
+      <State loading={loading} error={error} empty={data?.length === 0}>
+        <div className="table-wrap"><table>
+          <thead><tr><th>{t("Name")}</th><th>{t("Roles")}</th><th>{t("Skills")}</th><th>{t("Status")}</th><th /></tr></thead>
+          <tbody>
+            {data?.map((m) => (
+              <tr key={m.id}>
+                <td>{m.name}<div className="small muted">since {when(m.since)}</div></td>
+                <td>{m.roles.join(", ")}</td>
+                <td className="small">{m.skills.join(", ")}</td>
+                <td><Badge status={m.status} /></td>
+                <td>{m.status === "requested" && (
+                  <span className="row">
+                    <Action onRun={async () => { await api.post(`/api/agency/members/${m.id}/decide`, { approve: true }); reload(); }}>{t("Approve")}</Action>
+                    <Action className="secondary" onRun={async () => { await api.post(`/api/agency/members/${m.id}/decide`, { approve: false }); reload(); }}>{t("Decline")}</Action>
+                  </span>
+                )}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      </State>
+      <h2>{t("Verified hours issued by this organization")}</h2>
+      <State loading={hours.loading} error={hours.error}>
+        {hours.data && (
+          <div className="card">
+            <div className="kpi">{hm(hours.data.total_minutes)}</div>
+            <ul>{hours.data.people.map((p: any, i: number) => <li key={i}>{p.name}: {hm(p.minutes)}</li>)}</ul>
+          </div>
+        )}
+      </State>
+    </>
+  );
+}

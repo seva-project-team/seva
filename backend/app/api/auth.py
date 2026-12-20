@@ -120,6 +120,18 @@ def switch_workspace(body: WorkspaceIn, ctx: Ctx = Depends(current)):
     return {"workspace": body.workspace}
 
 
+class LanguageIn(BaseModel):
+    language: str = Field(pattern="^(en|kn)$")
+
+
+@router.put("/me/language")
+def set_language(body: LanguageIn, ctx: Ctx = Depends(current)):
+    """Saved on the account so the choice follows the person to every device."""
+    with session_scope(bypass_rls=True) as s:
+        s.get(User, ctx.user.id).preferred_language = body.language
+    return {"language": body.language}
+
+
 # ---------------------------------------------------------------- local-only demo role switcher
 
 
