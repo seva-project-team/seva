@@ -67,6 +67,11 @@ no-show and cancellation rates with 95% ranges, time to fill, Steward refusals, 
 compare two versions of a skill: Seva reports whether B is better, worse or not clearly different, with the
 p-value and the chance B is better. This is the evidence the self-learning loop will use later.
 
+When something keeps failing (a provider is down for every retry, or an agent step keeps erroring), Seva stops
+retrying and puts it in **Agent activity → Needs review**. Staff can see the queue; an admin can **Replay** it
+(Seva first asks the provider whether it already happened, so nothing is sent twice; at most three replays) or
+**Discard** it. Both are written to the audit log. The Overview counts what is waiting.
+
 Every agent lane follows the same seven steps: **observe, plan, authorize, execute, validate, reconcile,
 report**. Open any run under **Agent activity** to see, for each lane, which step it is on, the steps it
 has walked, its retries, when it will wake up next, what it is waiting for and the evidence it recorded. A
