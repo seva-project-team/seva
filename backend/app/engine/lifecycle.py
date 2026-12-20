@@ -33,6 +33,7 @@ LOOP_BACK_TO = ("plan", "authorize")
 LANE_STEPS: dict[str, tuple[str, ...]] = {
     "recruit": ("observe", "plan", "authorize", "execute", "validate", "reconcile", "report"),
     "invite": ("observe", "plan", "authorize", "execute", "validate", "reconcile", "report"),
+    "schedule": ("observe", "plan", "authorize", "execute", "validate", "reconcile", "report"),
     "oversee": ("observe", "reconcile", "report"),
     "assist": ("observe", "plan", "report"),
 }

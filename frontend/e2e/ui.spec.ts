@@ -236,6 +236,10 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
 // Covers: REQ-INS-001 REQ-INS-002
 for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
   test(`activity and impact with drill-down, ${label}, ${lang}`, async ({ page }) => {
+
+// Covers: REQ-AGT-011
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`calendar booking shows evidence, ${label}, ${lang}`, async ({ page }) => {
     await page.setViewportSize(size);
     await signInAs(page, "lakshmi@seva.demo");
     await setLang(page, lang);
@@ -252,6 +256,20 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
     await noHorizontalScroll(page);
     await noSeriousA11yIssues(page);
     await shot(page, `impact-${label}-${lang}`);
+  });
+}
+
+    const ov = await page.request.get("/api/agency/overview").then((r) => r.json());
+    const sid = ov.upcoming[0].shift_id;
+    await page.request.post(`/api/agency/shifts/${sid}/agent`, { headers: H });
+    for (let i = 0; i < 3; i++) await page.request.post("/api/demo/tick", { headers: H });
+    await page.goto(`/shifts/${sid}`);
+    const box = page.getByTestId("booking");
+    await expect(box).toBeVisible();
+    await expect(box).toContainText(lang === "kn" ? "ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ" : "Booked");
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `shift-booking-${label}-${lang}`);
   });
 }
 

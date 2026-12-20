@@ -23,6 +23,8 @@ PLAN_STAFF_SHIFT = [
      "depends_on": []},
     {"key": "invite", "lane": "communications", "objective": "Send opt-in invitations for new offers",
      "depends_on": []},
+    {"key": "schedule", "lane": "scheduling",
+     "objective": "Book the activity on the calendar; confirmed only with the provider's receipt", "depends_on": []},
     {"key": "oversee", "lane": "manager", "objective": "Watch progress, escalate stalls, close the run",
      "depends_on": []},
 ]
