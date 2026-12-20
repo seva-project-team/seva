@@ -253,6 +253,10 @@ test("installable: manifest, icons and a service worker that opens the app offli
 // Covers: REQ-UIX-001 REQ-UIX-003
 for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
   test(`offline band, ${label}, ${lang}`, async ({ page, context }) => {
+
+// Covers: REQ-AGT-011
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`calendar booking shows evidence, ${label}, ${lang}`, async ({ page }) => {
     await page.setViewportSize(size);
     await signInAs(page, "lakshmi@seva.demo");
     await setLang(page, lang);
@@ -272,6 +276,21 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
 }
 
 
+
+
+    const ov = await page.request.get("/api/agency/overview").then((r) => r.json());
+    const sid = ov.upcoming[0].shift_id;
+    await page.request.post(`/api/agency/shifts/${sid}/agent`, { headers: H });
+    for (let i = 0; i < 3; i++) await page.request.post("/api/demo/tick", { headers: H });
+    await page.goto(`/shifts/${sid}`);
+    const box = page.getByTestId("booking");
+    await expect(box).toBeVisible();
+    await expect(box).toContainText(lang === "kn" ? "ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ" : "Booked");
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `shift-booking-${label}-${lang}`);
+  });
+}
 
 // Covers: REQ-NGO-001
 for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
