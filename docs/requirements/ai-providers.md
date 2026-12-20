@@ -68,3 +68,16 @@ Each model call shall record provider, account label, model, requested and appli
 
 - Given a call, when its trace is viewed, then no credential appears.
 
+
+## REQ-AIP-007: Indian-language providers and custom providers
+
+- **Priority:** M3 (catalogue entries and safety checks built in M1)
+- **Source:** Vivek, 2026-12-20; ADR-027
+
+The catalogue shall list OpenRouter, Indian providers (Sarvam AI chat and translation, Krutrim Cloud) and self-hosted AI4Bharat IndicTrans2, each with its endpoint, region when stated, capabilities, fit for the Kannada translation lane and an official docs link, and shall let an agency admin describe a custom OpenAI-compatible provider (name, https base URL, key header, model IDs, capabilities). A custom base URL shall be accepted only if it uses https on the default port, carries no credentials, names a host on the platform's approved-host list and resolves only to public internet addresses. No catalogue entry or custom provider shall be callable until a reviewed adapter is installed.
+
+**Acceptance criteria**
+
+- Given the catalogue, when an admin opens it, then Sarvam, Sarvam Translate, Krutrim, AI4Bharat IndicTrans2, OpenRouter and Custom provider show as Planned (or Requires setup) with their facts, never as Available.
+- Given a custom provider whose host resolves to a private, loopback or cloud-metadata address, or is not on the approved-host list, when an admin saves it, then it is refused with a reason.
+- Given a saved custom provider, when an admin tests it or picks it for a lane, then Seva contacts nothing and the account stays Requires setup.
