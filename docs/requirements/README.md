@@ -34,7 +34,7 @@ These files are the source of truth for what Seva must do. They replace SEVA_MAS
 | File | Area | Requirements |
 | --- | --- | --- |
 | [identity.md](identity.md) | Identity, accounts and roles | 8 (REQ-IDN-001 to REQ-IDN-008) |
-| [ngo-workspace.md](ngo-workspace.md) | Agency workspace and lifecycle | 7 (REQ-NGO-001 to REQ-NGO-007) |
+| [ngo-workspace.md](ngo-workspace.md) | Agency workspace and lifecycle | 8 (REQ-NGO-001 to REQ-NGO-008) |
 | [marketplace.md](marketplace.md) | Marketplace and matching | 6 (REQ-MKT-001 to REQ-MKT-006) |
 | [scheduling.md](scheduling.md) | Scheduling and commitments | 7 (REQ-SCH-001 to REQ-SCH-007) |
 | [agents.md](agents.md) | Agents: Manager, lanes, Steward, personal agents | 12 (REQ-AGT-001 to REQ-AGT-012) |
@@ -50,4 +50,4 @@ These files are the source of truth for what Seva must do. They replace SEVA_MAS
 | [skills-hooks.md](skills-hooks.md) | Agent skills and hooks | 11 (REQ-SKL-001 to REQ-SKL-011) |
 | [learning.md](learning.md) | Self-learning loop | 12 (REQ-LRN-001 to REQ-LRN-012) |
 
-Total: 116 requirements.
+Total: 117 requirements.
