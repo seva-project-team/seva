@@ -776,6 +776,40 @@ class AgencyInvitation(Base):
     created_at: Mapped[datetime] = created()
 
 
+class CheckinCode(Base):
+    """A short-lived code an NGO shows at the venue so confirmed volunteers can check themselves in (REQ-PAS-004).
+    Only a hash of the code is stored. A check-in is a claim of arrival, never verified hours."""
+
+    __tablename__ = "checkin_codes"
+    id: Mapped[uuid.UUID] = uid()
+    agency_id: Mapped[uuid.UUID] = agency_fk()
+    shift_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("shifts.id"), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = ts(False)
+    # optional anchor for the one-time proximity check: where the coordinator's phone was when the code was made
+    anchor_lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    anchor_lng: Mapped[float | None] = mapped_column(Float, nullable=True)
+    created_by: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = created()
+
+
+class Checkin(Base):
+    """A volunteer's own check-in at a shift. One per commitment. The volunteer's location is never stored: only
+    whether they were near the code's anchor (true/false), or null when they didn't share it."""
+
+    __tablename__ = "checkins"
+    __table_args__ = (UniqueConstraint("commitment_id"),)
+    id: Mapped[uuid.UUID] = uid()
+    agency_id: Mapped[uuid.UUID] = agency_fk()
+    user_id: Mapped[uuid.UUID] = user_fk()
+    shift_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("shifts.id"), index=True)
+    commitment_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("commitments.id"))
+    code_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("checkin_codes.id"))
+    method: Mapped[str] = mapped_column(String(20), default="qr")
+    near_venue: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    at: Mapped[datetime] = ts(False)
+
+
 class ShareLink(Base):
     """A volunteer's expiring, revocable link to part of their passport (ADR-018, REQ-PAS-003). Only a hash of the
     link token is stored; the link shows name, organization, activity, date, hours and status, never contact details."""
@@ -832,6 +866,8 @@ DUAL_TABLES = [  # agency rows that the person they are about may also read (per
 LATER_AGENCY_TABLES = ["skill_versions", "outcome_signals", "agency_invitations",  # 0003, 0004, 0006
                        "manager_suggestions"]  # 0008
 LATER_PERSONAL_TABLES = ["share_links"]  # 0009
+LATER_AGENCY_TABLES += ["checkin_codes"]  # 0010
+LATER_DUAL_TABLES = ["checkins"]  # 0010
 MIXED_SCOPE_TABLES = [  # rows are either agency-scoped or personal-scoped
     "lane_tasks", "activity_log", "ai_calls", "audit_events",
 ]
