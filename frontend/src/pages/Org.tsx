@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, hm, range, when } from "../api";
+import { StaffingBoard } from "../components/StaffingBoard";
 import { SuggestedVolunteers } from "../components/SuggestedVolunteers";
 import { useT } from "../i18n";
 import { Action, Badge, csv, Field, StatTile, State, Tabs, useApi } from "../components/ui";
@@ -222,6 +223,7 @@ export function ShiftDetail() {
               </div>
             </div>
             <Booking booking={data.shift.booking} />
+            <StaffingBoard shiftId={data.shift.id} onChanged={reload} />
             <p className="small muted">{t("This roster shows only your organization's own records. You never see a volunteer's other NGOs or why they declined.")}</p>
             {data.people.length === 0 ? <p className="muted">{t("No applications yet.")}</p> : (
               <div className="table-wrap" tabIndex={0} role="region" aria-label={t("Roster")}>
