@@ -8,7 +8,7 @@ from app.engine.actions import account_for
 from app.models import ConnectorAccount, Outbox
 
 from ..helpers import ids
-from .test_workflow import publish_reading_club
+from .test_workflow import _no_quiet_hours, publish_reading_club  # noqa: F401  (autouse: runs at any hour)
 
 
 # Covers: REQ-CON-002
