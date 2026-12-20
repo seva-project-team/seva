@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, ApiError, hm, range, when } from "../api";
 import { useT } from "../i18n";
+import { HoursChart } from "../components/ImpactCharts";
 import { TwoStepCard } from "../components/TwoStep";
 import { Action, Badge, csv, Field, State, Tabs, useApi } from "../components/ui";
 
@@ -283,9 +284,39 @@ export function Assistant() {
   );
 }
 
-export function Passport() {
+type PassportRecord = { id: string; organization: string; title: string; cause: string; skills: string[]; date: string; minutes: number; status: string; version: number; corrects: string | null };
+type PassportData = {
+  total_minutes: number; events: number; organizations: number;
+  by_organization: { organization: string; minutes: number }[];
+  by_cause: { name: string; minutes: number }[]; by_skill: { name: string; minutes: number }[];
+  by_month: { month: string; minutes: number }[]; records: PassportRecord[];
+};
+
+/** Ranked horizontal bars, one series: values are written beside each bar, so nothing depends on colour. */
+function BarList({ title, items, testId }: { title: string; items: { name: string; minutes: number }[]; testId: string }) {
   const { t } = useT();
-  const { data, error, loading } = useApi<any>("/api/me/passport");
+  const max = Math.max(1, ...items.map((i) => i.minutes));
+  return (
+    <div className="card stack" data-testid={testId}>
+      <h3>{title}</h3>
+      <ul className="barlist">
+        {items.map((i) => (
+          <li key={i.name}>
+            <span className="barlist-label">{t(i.name)}</span>
+            <span className="barlist-track" aria-hidden="true"><span className="barlist-bar" style={{ width: `${(i.minutes / max) * 100}%` }} /></span>
+            <span className="barlist-value">{hm(i.minutes)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function Passport() {
+  const { t, lang } = useT();
+  const { data, error, loading } = useApi<PassportData>("/api/me/passport");
+  const [month, setMonth] = useState<string | null>(null);
+  const records = (data?.records ?? []).filter((r) => !month || r.date.slice(0, 7) === month);
   return (
     <>
       <h1>{t("nav.passport")}</h1>
@@ -293,20 +324,42 @@ export function Passport() {
       <State loading={loading} error={error}>
         {data && (
           <>
-            <div className="grid">
-              <div className="card"><div className="small muted">{t("Verified across all NGOs")}</div><div className="kpi">{hm(data.total_minutes)}</div></div>
-              {data.by_organization.map((o: any) => (
+            <div className="grid" data-testid="passport-totals">
+              <div className="card"><div className="small muted">{t("Verified across all NGOs")}</div><div className="kpi">{hm(data.total_minutes)}</div>
+                <div className="small muted">{t("{n} activities with {o} organizations", { n: String(data.events), o: String(data.organizations) })}</div></div>
+              {data.by_organization.map((o) => (
                 <div className="card" key={o.organization}><div className="small muted">{o.organization}</div><div className="kpi">{hm(o.minutes)}</div></div>
               ))}
             </div>
-            <h2>{t("Records")}</h2>
+            {data.total_minutes > 0 && (
+              <>
+                <h2>{t("Where your time went")}</h2>
+                <div className="grid">
+                  <BarList title={t("By cause")} items={data.by_cause} testId="passport-causes" />
+                  <BarList title={t("By skill")} items={data.by_skill} testId="passport-skills" />
+                </div>
+                <div className="card stack">
+                  <h3>{t("Verified hours by month")}</h3>
+                  <HoursChart data={data.by_month} lang={lang} onPick={(m) => setMonth(m === month ? null : m)} />
+                </div>
+              </>
+            )}
+            <div className="spread">
+              <h2>{t("Records")}</h2>
+              {month && <button type="button" className="secondary sm" onClick={() => setMonth(null)}>{t("Show all months")}</button>}
+            </div>
             {data.records.length === 0 ? <p className="muted">{t("No verified service yet. Hours appear once a coordinator confirms attendance.")}</p> : (
-              <div className="table-wrap">
-                <table>
+              <div className="table-wrap" tabIndex={0} role="region" aria-label={t("Records")}>
+                <table data-testid="passport-records" className="records-table">
                   <thead><tr><th scope="col">{t("Date")}</th><th scope="col">{t("Activity")}</th><th scope="col">{t("Organization")}</th><th scope="col">{t("Time")}</th><th scope="col">{t("Status")}</th></tr></thead>
                   <tbody>
-                    {data.records.map((r: any) => (
-                      <tr key={r.id}><td>{when(r.date)}</td><td>{r.title}</td><td>{r.organization}</td><td>{hm(r.minutes)}</td><td><Badge status={r.status} /></td></tr>
+                    {records.map((r) => (
+                      <tr key={r.id} className={r.status === "verified" ? undefined : "muted"}>
+                        <td className="rec-date">{when(r.date)}</td>
+                        <td className="rec-title">{r.title}{r.corrects && <div className="small muted">{t("Corrected by the organization (version {v})", { v: String(r.version) })}</div>}</td>
+                        <td className="rec-org">{r.organization}</td><td className="rec-time">{hm(r.minutes)}</td>
+                        <td className="rec-status"><Badge status={r.status} label={r.status === "superseded" ? "Replaced by a correction" : undefined} /></td>
+                      </tr>
                     ))}
                   </tbody>
                 </table>
