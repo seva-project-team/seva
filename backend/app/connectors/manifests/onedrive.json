@@ -1,0 +1,23 @@
+{
+  "id": "onedrive",
+  "version": "0.0.0",
+  "name": "OneDrive",
+  "category": "documents",
+  "provider": "Microsoft",
+  "implemented": false,
+  "simulated": false,
+  "auth": {
+    "type": "oauth2",
+    "instructions": "Not implemented yet (planned)."
+  },
+  "config_schema": {
+    "fields": []
+  },
+  "actions": [],
+  "webhooks": {
+    "supported": false
+  },
+  "rate_limit": {},
+  "health_check": "",
+  "setup": []
+}

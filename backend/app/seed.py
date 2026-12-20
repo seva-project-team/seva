@@ -1,0 +1,223 @@
+"""Idempotent demo seed. Fictional organizations and adult volunteers only.
+
+Run:  uv run python -m app.seed
+Refuses to run when SEVA_ENV=production.
+
+Demo identities (password for all: `seva-demo`), local use only:
+  reviewer@seva.demo   platform reviewer
+  lakshmi@seva.demo    admin + coordinator, Malnad Learning Trust (NGO A)
+  farah@seva.demo      admin, Tunga Digital Seva Foundation (NGO B)
+  ravi@seva.demo       volunteers for A, coordinates B (dual role)
+  asha@seva.demo       volunteer; one account, member of A, can join B (open membership)
+  nikhil@seva.demo     signed up, no NGO membership yet
+  + six discoverable volunteers used by the matching agent
+"""
+
+from __future__ import annotations
+
+import sys
+from datetime import datetime, timedelta
+
+from sqlalchemy import select
+
+from .clock import IST, now
+from .config import get_settings
+from .db import session_scope
+from .domain.placement import share_preview
+from .engine import steward
+from .models import (
+    Agency,
+    AgencyTransition,
+    AiAccount,
+    AiSettingsVersion,
+    ConnectorAccount,
+    Membership,
+    Opportunity,
+    PolicyVersion,
+    Shift,
+    User,
+    VolunteerProfile,
+)
+from .providers import registry as providers
+from .providers.base import Credentials
+from .security import encrypt_secret, hash_password
+
+PASSWORD = "seva-demo"
+SAT_ALL_DAY = [{"day": "sat", "from": "08:00", "to": "18:00"}, {"day": "sun", "from": "08:00", "to": "13:00"}]
+
+
+def next_saturday(base: datetime) -> datetime:
+    local = base.astimezone(IST)
+    days = (5 - local.weekday()) % 7 or 7
+    return (local + timedelta(days=days)).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def _user(s, email, name, reviewer=False):
+    u = s.execute(select(User).where(User.email == email)).scalar_one_or_none()
+    if u:
+        return u, False
+    u = User(email=email, name=name, password_hash=hash_password(PASSWORD), email_verified=True,
+             is_platform_reviewer=reviewer, is_demo=True)
+    s.add(u)
+    s.flush()
+    return u, True
+
+
+def _profile(s, u, **kw):
+    p = s.get(VolunteerProfile, u.id)
+    if not p:
+        p = VolunteerProfile(user_id=u.id, display_name=kw.pop("display_name", u.name.split()[0]), **kw)
+        s.add(p)
+        s.flush()
+    return p
+
+
+def _agency(s, slug, name, causes, membership_policy):
+    a = s.execute(select(Agency).where(Agency.slug == slug)).scalar_one_or_none()
+    if a:
+        return a, False
+    a = Agency(name=name, slug=slug, agency_type="ngo", region="Shivamogga, Karnataka", causes=causes,
+               state="active", verification="simulated", is_demo=True,
+               wizard={"membership_policy": membership_policy, "completed": True})
+    s.add(a)
+    s.flush()
+    for frm, to in [("draft", "submitted"), ("submitted", "verified"), ("verified", "active")]:
+        s.add(AgencyTransition(agency_id=a.id, from_state=frm, to_state=to, actor="seed (simulated verification)",
+                               reason="Demo seed: SIMULATED verification, never valid for a real tenant",
+                               evidence={"simulated": True}, version=1))
+    return a, True
+
+
+def _member(s, u, a, roles, profile=None):
+    m = s.execute(select(Membership).where(Membership.user_id == u.id, Membership.agency_id == a.id)
+                  ).scalar_one_or_none()
+    if not m:
+        s.add(Membership(user_id=u.id, agency_id=a.id, roles=roles, status="active",
+                         shared_profile=share_preview(profile) if profile else {"display_name": u.name}))
+
+
+def _ai(s, a, provider_id, label, model, effort):
+    acc = s.execute(select(AiAccount).where(AiAccount.agency_id == a.id, AiAccount.label == label)
+                    ).scalar_one_or_none()
+    if acc:
+        return acc
+    key = f"sim-{a.slug[:6]}-0001"
+    ad = providers.adapter(provider_id)
+    acc = AiAccount(scope="agency", agency_id=a.id, provider_id=provider_id, label=label,
+                    secret_encrypted=encrypt_secret(key), masked_identity=ad.validate_credentials(Credentials(key)),
+                    status="connected", models_cache=[m.to_dict() for m in ad.discover_models(Credentials(key))])
+    s.add(acc)
+    s.flush()
+    s.add(AiSettingsVersion(agency_id=a.id, version=1, default={"account_id": str(acc.id), "model": model,
+                                                               "effort": effort}, lanes={}, created_by="seed"))
+    return acc
+
+
+def _connectors(s, a, ids):
+    have = {c.connector_id for c in s.execute(select(ConnectorAccount).where(ConnectorAccount.agency_id == a.id))
+            .scalars()}
+    scopes = {"sim-mail": ["mail.send", "mail.read"], "sim-calendar": ["calendar.read", "calendar.write"],
+              "sim-meet": ["meetings.read", "meetings.write"]}
+    for cid in ids:
+        if cid not in have:
+            s.add(ConnectorAccount(agency_id=a.id, connector_id=cid, label=f"{a.name.split()[0]} {cid[4:]} (simulated)",
+                                   secret_encrypted=encrypt_secret("sim-demo-key"), scopes=scopes[cid],
+                                   status="connected", config={"label": "demo"}))
+
+
+def _policy(s, a, overrides=None):
+    if not s.execute(select(PolicyVersion).where(PolicyVersion.agency_id == a.id)).first():
+        actions = dict(steward.DEFAULT_ACTIONS)
+        actions.update(overrides or {})
+        s.add(PolicyVersion(agency_id=a.id, version=1, actions=actions, rules=dict(steward.DEFAULT_RULES),
+                            created_by="seed"))
+
+
+def _opportunity(s, a, title, **kw):
+    o = s.execute(select(Opportunity).where(Opportunity.agency_id == a.id, Opportunity.title == title)
+                  ).scalar_one_or_none()
+    if o:
+        return o, False
+    shifts = kw.pop("shifts")
+    o = Opportunity(agency_id=a.id, title=title, **kw)
+    s.add(o)
+    s.flush()
+    for start, end, cap in shifts:
+        s.add(Shift(agency_id=a.id, opportunity_id=o.id, starts_at=start, ends_at=end, capacity=cap))
+    return o, True
+
+
+def run() -> None:
+    if not get_settings().demo_enabled:
+        print("Refusing to seed demo data when SEVA_ENV=production.")
+        sys.exit(1)
+    with session_scope(bypass_rls=True) as s:
+        sat = next_saturday(now(s))
+        reviewer, _ = _user(s, "reviewer@seva.demo", "Priya (Platform reviewer)", reviewer=True)
+        lakshmi, _ = _user(s, "lakshmi@seva.demo", "Lakshmi Hegde")
+        farah, _ = _user(s, "farah@seva.demo", "Farah Khan")
+        ravi, _ = _user(s, "ravi@seva.demo", "Ravi Kumar")
+        asha, _ = _user(s, "asha@seva.demo", "Asha Naik")
+        nikhil, _ = _user(s, "nikhil@seva.demo", "Nikhil Shetty")
+
+        p_ravi = _profile(s, ravi, skills=["maths", "teaching"], languages=["kn", "en"], causes=["education"],
+                          availability=SAT_ALL_DAY, discoverable=True, locality="Shivamogga")
+        p_asha = _profile(s, asha, skills=["maths", "computers", "teaching"], languages=["kn", "en"],
+                          causes=["education", "digital literacy"], availability=SAT_ALL_DAY, locality="Shivamogga",
+                          discoverable=True, weekly_hour_limit=6)
+        _profile(s, nikhil, skills=["english"], languages=["en", "kn"], availability=SAT_ALL_DAY)
+
+        a, _ = _agency(s, "malnad-learning", "Malnad Learning Trust (fictional)", ["education"], "approval")
+        b, _ = _agency(s, "tunga-digital", "Tunga Digital Seva Foundation (fictional)", ["digital literacy"],
+                       "open")
+        _member(s, lakshmi, a, ["admin", "coordinator"])
+        _member(s, farah, b, ["admin", "coordinator"])
+        _member(s, ravi, a, ["volunteer"], p_ravi)
+        _member(s, ravi, b, ["coordinator"])
+        _member(s, asha, a, ["volunteer"], p_asha)
+
+        # matching pool: fictional discoverable adults; two are members of A, the rest are marketplace-only
+        pool = [("meena@seva.demo", "Meena Gowda", ["maths", "teaching"], True),
+                ("arjun@seva.demo", "Arjun Bhat", ["computers"], True),
+                ("divya@seva.demo", "Divya Rao", ["maths"], False),
+                ("kiran@seva.demo", "Kiran Patil", ["computers", "teaching"], False),
+                ("sana@seva.demo", "Sana Sheikh", ["maths", "teaching"], False),
+                ("tejas@seva.demo", "Tejas M", ["maths"], False)]
+        for email, name, skills, member_a in pool:
+            u, _ = _user(s, email, name)
+            p = _profile(s, u, skills=skills, languages=["kn", "en"], causes=["education"],
+                         availability=SAT_ALL_DAY, discoverable=True, locality="Shivamogga")
+            if member_a:
+                _member(s, u, a, ["volunteer"], p)
+
+        _ai(s, a, "sim-lantern", "Lantern demo account", "lantern-1-thinking", "4096")
+        _ai(s, b, "sim-banyan", "Banyan demo account", "banyan-large", "medium")
+        if not s.execute(select(AiAccount).where(AiAccount.scope == "platform")).first():
+            ad = providers.adapter("sim-banyan")
+            s.add(AiAccount(scope="platform", provider_id="sim-banyan", label="Seva platform assistant (simulated)",
+                            secret_encrypted=encrypt_secret("sim-platform-0001"), masked_identity="sim-…0001",
+                            status="connected", monthly_budget_inr=1000,
+                            models_cache=[m.to_dict() for m in ad.discover_models(Credentials("sim-platform-0001"))]))
+        _connectors(s, a, ["sim-mail", "sim-calendar", "sim-meet"])
+        _connectors(s, b, ["sim-mail", "sim-calendar"])
+        _policy(s, a)
+        _policy(s, b, {"sim-mail.send_message": {"mode": "execute", "max_recipients": 20}})
+
+        def at(h, m=0):
+            return sat.replace(hour=h, minute=m)
+
+        _opportunity(s, a, "Saturday maths tutoring", description="Help Class 7 students with fractions.",
+                     cause="education", skills=["maths"], languages=["kn"], mode="onsite", area="Shivamogga",
+                     venue_private="Community hall, Vinoba Nagar (fictional)", visibility="public",
+                     status="published", published_at=now(s), offer_policy="manual",
+                     shifts=[(at(9), at(11), 3)])
+        _opportunity(s, b, "Computer basics workshop", description="Teach seniors to use a smartphone and email.",
+                     cause="digital literacy", skills=["computers"], languages=["kn", "en"], mode="onsite",
+                     area="Shivamogga", venue_private="B library, Gopala (fictional)", visibility="public",
+                     status="published", published_at=now(s), offer_policy="manual",
+                     shifts=[(at(10), at(12), 4), (at(14), at(16), 4)])
+        print(f"Seeded. Demo Saturday: {sat.date()} (IST). Password for demo identities: {PASSWORD}")
+
+
+if __name__ == "__main__":
+    run()
