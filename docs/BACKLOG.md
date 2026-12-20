@@ -11,7 +11,7 @@ Priority agreed with Siri Sanicum: finish M1 fully, pilot with one NSS unit, the
 
 ## Next (before the pilot)
 1. **Phone polish**: bottom navigation on small screens, larger touch targets, offline banner tested.
-2. **Kannada review**: a native speaker checks `frontend/src/locales/kn.json` (currently machine-drafted).
+2. **Kannada review**: a native speaker checks `frontend/src/locales/kn.json` and `frontend/src/locales/kn/*.json` (currently machine-drafted).
 3. **Passport**: certificates per NGO (each NGO issues and revokes its own), volunteer-owned share links.
 4. **Simple Insights charts** for coordinators: fill rate, no-shows, hours by month.
 5. **Manager suggestions** (approved 2026-12-20), see design below.
