@@ -57,7 +57,7 @@ export function Discover() {
               </div>
               <div className="small">{s.agency_name} <Badge status={s.agency_verification === "unverified" ? "pending" : "verified"} label={s.agency_verification} /></div>
               <div className="small">{range(s.starts_at, s.ends_at)} · {s.mode === "remote" ? "Remote" : s.area}</div>
-              <div className="small muted">{s.remaining} / {s.capacity} {t("places left")}</div>
+              <div className="small muted">{s.remaining === 0 ? t("Full: you can join the waitlist") : `${s.remaining} / ${s.capacity} ${t("places left")}`}</div>
               <div className="row">
                 {s.fits_calendar ? <Badge status="ok" label={t("Fits your calendar")} /> : <Badge status="needs_attention" label={t("Overlaps your calendar")} />}
               </div>
@@ -66,11 +66,11 @@ export function Discover() {
                 <div className="stack">
                   <ShareChooser value={share} onChange={setShare} />
                   <Action onRun={async () => { await api.post(`/api/shifts/${s.shift_id}/apply`, { share_fields: share }); setOpen(null); reload(); }}>
-                    {t("Send application")}
+                    {s.remaining === 0 ? t("Join the waitlist") : t("Send application")}
                   </Action>
                 </div>
               ) : (
-                <button onClick={() => setOpen(s.shift_id)}>{t("action.apply")}</button>
+                <button onClick={() => setOpen(s.shift_id)}>{s.remaining === 0 ? t("Join the waitlist") : t("action.apply")}</button>
               ))}
             </div>
           ))}

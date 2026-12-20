@@ -820,7 +820,7 @@ suites. What still differs from the accepted ADRs:
 
 | Gap | ADR / requirement | What must change |
 | --- | --- | --- |
-| Sign-in is email and password; no phone OTP, rate limiting or admin MFA | ADR-023, REQ-IDN-004 | Add phone + simulated OTP, rate limits and admin MFA; keep email optional |
+| Phone + one-time code sign-in (simulated SMS) and its rate limits are built; admin MFA is not | ADR-023, REQ-IDN-004 | Add MFA for agency and platform admins; connect a real SMS provider only with the owner's approval |
 | Web app is responsive but not an installable PWA: no manifest, service worker, offline check-in or bottom tab bar; touch targets are 40 px | ADR-020, REQ-UIX-001 | Add PWA shell, offline check-in queue, bottom tabs, 44 px targets |
 | Lanes are handler functions with a `step` field, not the full observe → plan → authorize → execute → validate → reconcile → report contract | ADR-009, REQ-AGT-003 | Refactor lanes onto one shared lifecycle; keep the existing tests green |
 | Failed jobs retry with backoff, but there is no dead-letter review screen | ADR-003, REQ-REL-002 | Add dead-letter queue view and replay for admins |
@@ -828,7 +828,6 @@ suites. What still differs from the accepted ADRs:
 | Passport shows verified totals; no certificates or share links | ADR-018, REQ-PAS-001 | First after M1 |
 | No export, correction or deletion workflows; no 30-day purge job | ADR-019, REQ-PRV-007 | Build the M1 workflows and the purge job |
 | No verified invitation linking (NGO invites a person by phone or email) | REQ-IDN-003 | Add invitation tokens that link to an existing account |
-| Waitlist promotion after a cancellation is partial | REQ-SCH-007 | Promote the next waitlisted applicant through the offer flow |
 | No Insights charts | ADR-024 | First after M1 |
 | No browser (end-to-end UI) tests | REQ-QA-001 | Add Playwright tests for the M1 demo scenarios |
 | Kannada text is machine-drafted | REQ-UIX-002 | Native-speaker review |
