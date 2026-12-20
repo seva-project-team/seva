@@ -15,7 +15,8 @@ from sqlalchemy import func, select
 from ..clock import now
 from ..domain import matching, staffing
 from ..domain import placement as P
-from ..engine import booking, broker, deadletter, goal, invitations, lifecycle, offline, suggestions
+from ..domain.sharing import SharingError
+from ..engine import booking, broker, deadletter, goal, invitations, lifecycle, offline, sharing, suggestions
 from ..engine import decisions as D
 from ..engine.manager import start_run_for_shift
 from ..models import (
@@ -512,6 +513,31 @@ def hours_csv(db=Depends(staff_db, scope="function")):
         w.writerow([("'" + c) if isinstance(c, str) and c[:1] in "=+-@" else c for c in cells])
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
                              headers={"Content-Disposition": "attachment; filename=verified-hours.csv"})
+
+
+# ---------------------------------------------------------------- certificates (ADR-018, REQ-PAS-002)
+
+
+@router.get("/certificates")
+def certificates(db=Depends(staff_db, scope="function")):
+    """Certificates THIS NGO issued (a verified service record is the certificate), newest first."""
+    _, s = db
+    return {"certificates": sharing.agency_records(s)}
+
+
+class RevokeIn(BaseModel):
+    reason: str = Field(min_length=1, max_length=300)
+
+
+@router.post("/certificates/{rid}/revoke")
+def revoke_certificate(rid: uuid.UUID, body: RevokeIn, db=Depends(admin_db, scope="function")):
+    """Only this NGO's administrators, and only this NGO's certificates: another NGO's record is not found."""
+    ctx, s = db
+    try:
+        r = sharing.revoke_certificate(s, rid, ctx.user.name, body.reason)
+    except SharingError as e:
+        raise HTTPException(e.status, str(e)) from e
+    return {"id": str(r.id), "status": r.status}
 
 
 # ---------------------------------------------------------------- invitations by phone or email (REQ-IDN-003)

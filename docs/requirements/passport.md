@@ -23,6 +23,9 @@ Each NGO shall issue and revoke only its own certificates, downloadable and prin
 **Acceptance criteria**
 
 - Given NGO A, when it tries to revoke a B certificate, then it is refused.
+- Given a verified record, when the volunteer opens it, then a printable certificate shows their name, the issuing NGO, the activity, date, verified hours and a certificate number.
+- Given an NGO administrator withdraws one of its certificates with a reason, then its hours leave every total and share link, and the volunteer is told the reason.
+- Given a coordinator who is not an administrator, when they try to withdraw a certificate, then it is refused.
 
 ## REQ-PAS-003: Volunteer-owned share links
 
@@ -34,6 +37,9 @@ Volunteers shall create expiring, revocable share links with optional QR verific
 **Acceptance criteria**
 
 - Given Priya shares only A's record, when the link is opened, then only A's hours show; after revocation it shows revoked.
+- Given a share link, then Seva stores only a hash of its token, and the link shows name, NGO, activity, date, hours and status, never a phone number, email or address.
+- Given a link past its expiry, when it is opened, then it shows only that it has expired.
+- Given a volunteer asks to delete their account, then their share links stop working at once.
 
 ## REQ-PAS-004: Attendance and verification
 

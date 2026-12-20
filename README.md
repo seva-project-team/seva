@@ -63,6 +63,14 @@ none. The Passport shows totals per NGO, where the time went by cause and by ski
 month to list only its records. All of it is fictional and goes through the same verification path as a real
 shift.
 
+**Certificates and share links.** On the Passport, each verified record has **View certificate**, a printable
+certificate with the issuing NGO's name and a certificate number. Under **Share your verified hours**, Asha picks
+which NGOs' records to share and for how long (7 to 365 days), then copies the link, shares it, or shows the QR
+code. Open the link in a private window: it shows her name, the activities, dates, hours and status, and never a
+phone number or email. **Switch off** stops the link at once. As Lakshmi, **Members → Certificates issued** lists
+the NGO's certificates; an administrator can withdraw one with a reason, which takes its hours off Asha's Passport
+and off every link she shared. Another NGO can't see or withdraw them.
+
 The yellow bar at the top only exists in the demo. Use it to move the clock forward (for example, to record
 attendance after a shift) or to run the agents immediately.
 
