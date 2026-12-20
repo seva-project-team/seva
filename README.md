@@ -38,6 +38,11 @@ Open http://localhost:8000 and pick a demo person from the list. The password fo
 The yellow bar at the top only exists in the demo. Use it to move the clock forward (for example, to record
 attendance after a shift) or to run the agents immediately.
 
+AI models are simulated too. As Farah, open **Settings → AI** to see the provider catalogue: the two
+simulated providers work, and real ones (OpenRouter, Indian providers such as Sarvam AI and Krutrim, and
+self-hosted AI4Bharat IndicTrans2) are listed as *Planned* with their facts. You can also describe a custom
+OpenAI-compatible provider; Seva checks its address but never calls it until a reviewed adapter exists.
+
 ## Develop without Docker
 
 You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 22 and PostgreSQL 16.

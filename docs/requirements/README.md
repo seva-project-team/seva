@@ -36,7 +36,7 @@ These files are the source of truth for what Seva must do. They replace SEVA_MAS
 | [marketplace.md](marketplace.md) | Marketplace and matching | 6 (REQ-MKT-001 to REQ-MKT-006) |
 | [scheduling.md](scheduling.md) | Scheduling and commitments | 7 (REQ-SCH-001 to REQ-SCH-007) |
 | [agents.md](agents.md) | Agents: Manager, lanes, Steward, personal agents | 12 (REQ-AGT-001 to REQ-AGT-012) |
-| [ai-providers.md](ai-providers.md) | AI providers, models and effort | 6 (REQ-AIP-001 to REQ-AIP-006) |
+| [ai-providers.md](ai-providers.md) | AI providers, models and effort | 7 (REQ-AIP-001 to REQ-AIP-007) |
 | [connectors.md](connectors.md) | Connectors and MCP | 6 (REQ-CON-001 to REQ-CON-006) |
 | [privacy-security.md](privacy-security.md) | Privacy and security | 8 (REQ-PRV-001 to REQ-PRV-008) |
 | [reliability.md](reliability.md) | Reliability | 6 (REQ-REL-001 to REQ-REL-006) |
@@ -46,4 +46,4 @@ These files are the source of truth for what Seva must do. They replace SEVA_MAS
 | [operations.md](operations.md) | Deployment, operations and documentation | 6 (REQ-OPS-001 to REQ-OPS-006) |
 | [verification.md](verification.md) | Verification, demos and field evaluation | 5 (REQ-QA-001 to REQ-QA-005) |
 
-Total: 91 requirements.
+Total: 92 requirements.
