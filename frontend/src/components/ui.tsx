@@ -135,7 +135,7 @@ const TONE: Record<string, string> = {
   offered: "info", submitted: "info", pending: "warn", requested: "warn", waiting_human: "warn", needs_attention: "warn", waitlisted: "warn",
   waiting_participant: "info", waiting_provider: "warn", running: "info", draft: "", requires_setup: "warn", planned: "", available: "info",
   declined: "", withdrawn: "", cancelled: "bad", failed: "bad", dead: "bad", blocked: "bad", unhealthy: "bad", disabled: "", suspended: "bad",
-  uncertain: "warn", full: "ok", left: "", resolved: "ok", expired: "", superseded: "", ok: "ok", warn: "warn", bad: "bad", info: "info",
+  uncertain: "warn", full: "ok", left: "", resolved: "ok", expired: "", superseded: "", revoked: "bad", ok: "ok", warn: "warn", bad: "bad", info: "info",
 };
 
 export function badgeTone(status: string): string {

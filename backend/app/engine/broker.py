@@ -189,6 +189,13 @@ def _credit_to_volunteer(s: Session, ev: BrokerEvent) -> None:
     _notify(s, uid, "credit", f"{m // 60}h {m % 60}m of service verified", "Added to your Passport.", ev.dedupe_key)
 
 
+def _credit_revoked(s: Session, ev: BrokerEvent) -> None:
+    """Tell the volunteer an NGO withdrew a certificate; the reason is on their Passport."""
+    uid = uuid.UUID(ev.to_scope.split(":")[1])
+    _notify(s, uid, "credit", f"Certificate withdrawn: {ev.payload.get('title', 'service')}",
+            "The organization withdrew it. See the reason on your Passport.", ev.dedupe_key)
+
+
 def _record_reply(s: Session, ev: BrokerEvent) -> None:
     """Record the volunteer's reply in the agency's outcome store, credited to the message that asked."""
     from ..models import Commitment
@@ -250,6 +257,7 @@ EVENT_HOOKS: dict[str, tuple] = {
     "InvitationOffered": (_offer_to_volunteer, _record_offer),
     "CommitmentConfirmed": (_wake_recruitment, _confirm_to_volunteer, _record_reply, _record_fill),
     "CreditVerified": (_credit_to_volunteer,),
+    "CreditRevoked": (_credit_revoked,),
 }
 
 

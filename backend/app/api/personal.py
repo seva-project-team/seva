@@ -20,7 +20,8 @@ from ..clock import IST, now
 from ..db import session_scope, set_scope
 from ..domain import placement as P
 from ..domain.passport import summarise as passport_summary
-from ..engine import datarights, invitations
+from ..domain.sharing import SharingError
+from ..engine import datarights, invitations, sharing
 from ..models import (
     Agency,
     AiAccount,
@@ -335,8 +336,51 @@ def passport(db=Depends(personal_db, scope="function")):
     return {**passport_summary(recs),
             "records": [{"id": str(r.id), "organization": r.issuer_name, "title": r.title, "cause": r.cause,
                          "skills": r.skills, "date": iso(r.service_date), "minutes": r.verified_minutes,
-                         "status": r.status, "version": r.version,
+                         "status": r.status, "version": r.version, "revoked_reason": r.revoked_reason,
                          "corrects": str(r.corrects_id) if r.corrects_id else None} for r in recs]}
+
+
+# ---------------------------------------------------------------- certificates and share links (ADR-018)
+
+
+def _share(fn):
+    try:
+        return fn()
+    except SharingError as e:
+        raise HTTPException(e.status, str(e)) from e
+
+
+@router.get("/passport/records/{rid}/certificate")
+def my_certificate(rid: uuid.UUID, db=Depends(personal_db, scope="function")):
+    """Printable certificate for one of your own records (REQ-PAS-002). The issuing NGO's name is on it."""
+    ctx, s = db
+    return _share(lambda: sharing.certificate(s, ctx.user, rid))
+
+
+class ShareLinkIn(BaseModel):
+    label: str = Field("", max_length=120)
+    organizations: list[uuid.UUID] = []  # empty: every NGO that has verified your service
+    days: int = 30
+
+
+@router.get("/share-links")
+def my_share_links(db=Depends(personal_db, scope="function")):
+    ctx, s = db
+    return sharing.list_links(s, ctx.user)
+
+
+@router.post("/share-links")
+def create_share_link(body: ShareLinkIn, request: Request, db=Depends(personal_db, scope="function")):
+    """A link that shows only the records you choose, until it expires or you switch it off (REQ-PAS-003)."""
+    ctx, s = db
+    return _share(lambda: sharing.create_link(s, ctx.user, body.label, body.organizations, body.days,
+                                              str(request.base_url)))
+
+
+@router.post("/share-links/{lid}/revoke")
+def revoke_share_link(lid: uuid.UUID, db=Depends(personal_db, scope="function")):
+    ctx, s = db
+    return _share(lambda: sharing.revoke_link(s, ctx.user, lid))
 
 
 class AssistantIn(BaseModel):
@@ -415,6 +459,18 @@ def invitation_accept(token: str, request: Request):
         try:
             return invitations.accept(s, token, s.get(User, user.id))
         except invitations.InvitationError as e:
+            raise HTTPException(e.status, str(e)) from e
+
+
+@public.get("/share/{token}")
+def open_share_link(token: str):
+    """Anyone with the link sees name, organization, activity, date, hours and status only (REQ-PAS-003)."""
+    if not 16 <= len(token) <= 64:
+        raise HTTPException(404, "This link doesn't exist.")
+    with session_scope(bypass_rls=True) as s:  # matched by the token's hash; returns the fixed minimal view
+        try:
+            return sharing.open_link(s, token)
+        except SharingError as e:
             raise HTTPException(e.status, str(e)) from e
 
 
