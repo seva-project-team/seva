@@ -18,11 +18,16 @@ model sees it; phone numbers and email addresses are redacted from facts.
 
 from __future__ import annotations
 
+import dataclasses
 import re
+import uuid
 from dataclasses import dataclass, field
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..clock import now
+from ..models import SkillVersion
 from .timeline import log
 
 AUDIENCES = ("student_volunteer", "first_time_helper", "ngo_coordinator", "nss_officer")
@@ -76,11 +81,14 @@ class Skill:
     channels: tuple[str, ...] = CHANNELS
     no_links: bool = True  # links of any kind are refused unless a skill says otherwise
     sample: dict = field(default_factory=dict)  # fictional facts for previews and tests
+    origin: str = "platform"  # platform | agency (an NGO's own wording, REQ-SKL-004)
 
     def summary(self) -> dict:
-        return {"id": self.id, "version": self.version, "task": self.task, "audiences": list(self.audiences),
+        return {"id": self.id, "version": self.version, "origin": self.origin, "task": self.task,
+                "audiences": list(self.audiences),
                 "languages": list(self.languages), "channels": list(self.channels), "fields": list(self.fields),
-                "required": list(self.required), "limits": {c: CHANNEL_LIMITS[c] for c in self.channels}}
+                "required": list(self.required), "limits": {c: CHANNEL_LIMITS[c] for c in self.channels},
+                "body": dict(self.body)}
 
 
 _RULES = ("Use only the facts given. Never include phone numbers, email addresses or links. Never promise "
@@ -272,8 +280,10 @@ class Draft:
     trace: dict = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
 
+    origin: str = "platform"
+
     def ref(self) -> dict:
-        return {"skill": self.skill_id, "version": self.version, "audience": self.audience,
+        return {"skill": self.skill_id, "version": self.version, "origin": self.origin, "audience": self.audience,
                 "language": self.language, "channel": self.channel, "source": self.source}
 
 
@@ -281,19 +291,21 @@ def draft(s: Session, *, skill_id: str, audience: str, language: str, channel: s
           agency_id=None, run=None, task=None, user_id=None, audience_public: bool = False) -> Draft:
     """Write a message with a skill. Uses the lane's model for the English part when one is configured,
     checks the result against the skill, and falls back to the template if anything is wrong.
-    Kannada-only text comes from reviewed templates until a Kannada-capable model is set up."""
+    Kannada-only text comes from reviewed templates until a Kannada-capable model is set up, and an NGO's own
+    wording (REQ-SKL-004) is sent as the NGO wrote it."""
     from . import ai_gateway  # local import: the gateway pulls in providers
 
-    skill = get(skill_id)
+    skill = effective(s, agency_id, skill_id) if agency_id else get(skill_id)
     check_variant(skill, audience, language, channel)
     clean, dropped = sanitize(skill, facts)
     model_facts = {k: v for k, v in clean.items() if k not in LATE_FIELDS}
     template = render(skill, audience, language, channel, model_facts)
     notes = [f"Dropped facts this skill may not see: {', '.join(sorted(dropped))}."] if dropped else []
-    if language == "kn" and not needs_bilingual(language, channel):
+    # Kannada-only text, and an NGO's own accepted wording, are used exactly as written: no model rewrites them.
+    if (language == "kn" and not needs_bilingual(language, channel)) or skill.origin == "agency":
         return Draft(template, skill.id, skill.version, audience, language, channel, "template",
                      {"lane": lane, "purpose": skill.purpose, "provider": "deterministic", "model": "templates",
-                      "effort": "n/a"}, notes)
+                      "effort": "n/a"}, notes, skill.origin)
 
     en_template = _one(skill, audience, "en", channel, model_facts)
     messages = [{"role": "system", "content": f"{skill.prompt} Audience: {audience}. Channel: {channel} "
@@ -318,4 +330,150 @@ def draft(s: Session, *, skill_id: str, audience: str, language: str, channel: s
             data={"skill": skill.id, "version": skill.version, "problems": problems})
         notes += problems
         candidate, source = template, "template"
-    return Draft(candidate, skill.id, skill.version, audience, language, channel, source, trace, notes)
+    return Draft(candidate, skill.id, skill.version, audience, language, channel, source, trace, notes, skill.origin)
+
+
+# ------------------------------------------------------------------ NGO wording (REQ-SKL-004 / 005)
+
+
+def validate_body(skill: Skill, body: dict) -> list[str]:
+    """Why an NGO's wording can't be used, in plain words. Runs the same output checks as the hooks on every
+    audience × language × channel variant, with fictional sample facts."""
+    problems: list[str] = []
+    allowed = set(skill.fields) | set(LATE_FIELDS)
+    for lang in skill.languages:
+        text = str((body or {}).get(lang, "")).strip()
+        if not text:
+            problems.append(f"The {'Kannada' if lang == 'kn' else 'English'} wording is missing.")
+            continue
+        missing = [k for k in skill.required if "{" + k + "}" not in text]
+        if missing:
+            names = ", ".join("{" + m + "}" for m in missing)
+            problems.append(f"The {lang} wording leaves out required fields: {names}.")
+        unknown = sorted(set(PLACEHOLDER_RE.findall(text)) - allowed)
+        if unknown:
+            problems.append(f"The {lang} wording uses fields this skill may not see: {', '.join(unknown)}.")
+    if problems:
+        return problems
+    trial = dataclasses.replace(skill, body={k: str(v) for k, v in body.items() if k in skill.languages})
+    for audience in trial.audiences:
+        for lang in trial.languages:
+            for channel in trial.channels:
+                text = fill(render(trial, audience, lang, channel, trial.sample),
+                            {"name": "Priya", "role": "volunteer"})
+                for p in check_output(trial, text, channel=channel, language=lang, facts=trial.sample):
+                    msg = f"{p} ({lang}, {channel})"
+                    if msg not in problems:
+                        problems.append(msg)
+    return problems
+
+
+def _active(s: Session, agency_id, skill_id: str) -> SkillVersion | None:
+    return s.execute(select(SkillVersion).where(
+        SkillVersion.agency_id == agency_id, SkillVersion.skill_id == skill_id, SkillVersion.status == "active")
+        .order_by(SkillVersion.version.desc()).limit(1)).scalar_one_or_none()
+
+
+def effective(s: Session, agency_id, skill_id: str) -> Skill:
+    """The version lanes use for this NGO: its accepted wording if any, otherwise the platform version.
+    Proposed versions are never used until an admin accepts them (REQ-SKL-005)."""
+    base = get(skill_id)
+    row = _active(s, agency_id, skill_id) if agency_id else None
+    if not row:
+        return base
+    return dataclasses.replace(base, body={**base.body, **row.body}, version=row.version, origin="agency")
+
+
+def _next_version(s: Session, agency_id, skill_id: str) -> int:
+    top = s.execute(select(func.max(SkillVersion.version)).where(
+        SkillVersion.agency_id == agency_id, SkillVersion.skill_id == skill_id)).scalar()
+    return max(get(skill_id).version, top or 0) + 1
+
+
+def save_version(s: Session, agency_id: uuid.UUID, skill_id: str, body: dict, actor: str, note: str = "",
+                 source: str = "admin", status: str = "active", evidence: dict | None = None) -> SkillVersion:
+    skill = get(skill_id)
+    problems = validate_body(skill, body)
+    if problems:
+        raise SkillError(" ".join(problems))
+    if status == "active":
+        cur = _active(s, agency_id, skill_id)
+        if cur:
+            cur.status = "superseded"
+    row = SkillVersion(agency_id=agency_id, skill_id=skill_id, version=_next_version(s, agency_id, skill_id),
+                       body={k: body[k] for k in skill.languages}, status=status, source=source, note=note,
+                       evidence=evidence or {}, created_by=actor,
+                       decided_by=actor if status == "active" else "",
+                       decided_at=now(s) if status == "active" else None)
+    s.add(row)
+    s.flush()
+    if source == "admin":
+        from . import outcomes
+
+        outcomes.record(s, agency_id=agency_id, signal="draft_edited", skill_id=skill_id, skill_version=row.version,
+                        subject=f"skill:{skill_id}", dedupe_key=f"skillver:{row.id}")
+    return row
+
+
+def _answered(s: Session, row: SkillVersion, choice: str) -> None:
+    from . import outcomes
+
+    signal = {"accept": "suggestion_accepted", "edit": "suggestion_edited", "dismiss": "suggestion_dismissed"}[choice]
+    outcomes.record(s, agency_id=row.agency_id, signal=signal, skill_id=row.skill_id, skill_version=row.version,
+                    subject=f"suggestion:{row.id}", dedupe_key=f"suggestion:{row.id}:{choice}",
+                    data={"evidence": row.evidence})
+
+
+def rollback(s: Session, agency_id: uuid.UUID, skill_id: str, actor: str) -> Skill:
+    """Undo the NGO's current wording: the previous accepted version (or the platform one) is used again."""
+    cur = _active(s, agency_id, skill_id)
+    if not cur:
+        raise SkillError("This skill already uses the platform version.")
+    cur.status, cur.decided_by, cur.decided_at = "rolled_back", actor, now(s)
+    prev = s.execute(select(SkillVersion).where(
+        SkillVersion.agency_id == agency_id, SkillVersion.skill_id == skill_id, SkillVersion.status == "superseded",
+        SkillVersion.version < cur.version).order_by(SkillVersion.version.desc()).limit(1)).scalar_one_or_none()
+    if prev:
+        prev.status = "active"
+    s.flush()
+    return effective(s, agency_id, skill_id)
+
+
+def suggest(s: Session, agency_id: uuid.UUID, skill_id: str, body: dict, *, by: str, note: str,
+            evidence: dict) -> SkillVersion:
+    """A skill change proposed by the Manager (later the Learning lane). It passes the same checks first, then
+    waits for the NGO's admin; lanes keep using the current version meanwhile."""
+    return save_version(s, agency_id, skill_id, body, by, note=note, source="manager", status="proposed",
+                        evidence=evidence)
+
+
+def decide(s: Session, agency_id: uuid.UUID, version_id: uuid.UUID, choice: str, actor: str,
+           body: dict | None = None) -> SkillVersion:
+    """accept | edit (accept with changed wording) | dismiss."""
+    row = s.get(SkillVersion, version_id)
+    if not row or row.agency_id != agency_id:
+        raise SkillError("Suggestion not found.")
+    if row.status != "proposed":
+        raise SkillError(f"This suggestion is already {row.status}.")
+    if choice == "dismiss":
+        row.status, row.decided_by, row.decided_at = "dismissed", actor, now(s)
+        _answered(s, row, choice)
+        return row
+    if choice not in ("accept", "edit"):
+        raise SkillError("Choose accept, edit or dismiss.")
+    if choice == "edit":
+        row.status, row.decided_by, row.decided_at = "dismissed", actor, now(s)
+        _answered(s, row, choice)
+        return save_version(s, agency_id, row.skill_id, body or {}, actor,
+                            note=f"Edited from suggestion v{row.version}",
+                            evidence=row.evidence)
+    problems = validate_body(get(row.skill_id), row.body)
+    if problems:  # the platform skill may have changed since the suggestion was made
+        raise SkillError(" ".join(problems))
+    cur = _active(s, agency_id, row.skill_id)
+    if cur:
+        cur.status = "superseded"
+    row.status, row.decided_by, row.decided_at = "active", actor, now(s)
+    s.flush()
+    _answered(s, row, choice)
+    return row
