@@ -316,13 +316,13 @@ The green Scheduling service is the only code allowed to look across a volunteer
 | Component | Responsibility | Code today |
 | --- | --- | --- |
 | Auth and tenant context | Session cookie, phone OTP sign-in (email optional), admin MFA, demo role switcher only outside production; sets user and agency for row-level security | `app/security.py`, `app/db.py` |
-| Personal space | Volunteer profile, availability, combined calendar, consent grants, passport, share links; readable only by the owner | To build (V2) |
-| Marketplace | Public search over allowlisted opportunity fields from active, verified NGOs | To build (V2) |
-| Agency workspace | Activities, people, Decisions inbox, Insights, Settings (AI, connectors, permissions), audit log | Partly drafted (V1 shape) |
+| Personal space | Volunteer profile, availability, combined calendar, consent grants, passport, share links; readable only by the owner | `app/api/personal.py`, `VolunteerProfile`, `ConsentGrant`, `ScheduleBlock` (share links to build) |
+| Marketplace | Public search over allowlisted opportunity fields from active, verified NGOs | `GET /personal/discover` in `app/api/personal.py` |
+| Agency workspace | Activities, people, Decisions inbox, Insights, Settings (AI, connectors, permissions), audit log | `app/api/agency.py`, `app/engine/decisions.py` (Insights to build) |
 | Platform admin | NGO verification queue, suspension, service health, limits; no default access to volunteer records | `Agency`, `AgencyTransition` models |
-| Commitments | Application, offer, acceptance, cancellation; atomic capacity check and single use of each offer | `app/domain/staffing.py` (V1 shape) |
-| Scheduling service | Restricted overlap check across agencies with half-open time intervals and travel buffers | To build (V2) |
-| Job enqueuer | Turns a goal or command into Run and LaneTask rows for the worker | `app/domain/intents.py` (goal parsing) |
+| Commitments | Application, offer, acceptance, cancellation; atomic capacity check and single use of each offer | `app/domain/placement.py` |
+| Scheduling service | Restricted overlap check across agencies with half-open time intervals and travel buffers | SECURITY DEFINER functions over `schedule_blocks` (`migrations/security.py`) |
+| Job enqueuer | Turns a goal or command into Run and LaneTask rows for the worker | `app/engine/manager.py` |
 
 ### 5.3 Level 3: components of the worker
 
@@ -872,7 +872,7 @@ The detailed acceptance criteria for each requirement live in [`docs/requirement
 
 ## 11. Risks and technical debt
 
-The largest debt is that the drafted code follows the V1 agency-first model, so identity and commitments must be rebuilt for V2 before M1 can pass. The largest risk is that NGO workflows are assumed from desk research, not field interviews.
+The code already follows the V2 model; the remaining gaps (admin MFA, PWA install and offline check-in, the shared lane lifecycle, dead-letter review, data rights workflows) are listed in 11.2. The largest risk is that NGO workflows are assumed from desk research, not field interviews.
 
 ### 11.1 Risks
 
@@ -956,4 +956,4 @@ growing (REQ-QA-005).
 - [How NGOs run volunteer work today, and where Seva’s agents fit](https://claude.ai/artifact/4H1ejFEEUdKa5F3wkz1UUr): research doc.
 - [How Seva works end to end, and how admins run it](https://claude.ai/artifact/NB5UCyfSqWxxANbfffybD9): workflow doc.
 - [Seva navigation mock](https://claude.ai/artifact/DZyUpAiryE4aNajV3KdaJM): approved UI navigation.
-- Drafted code in the project’s `seva/backend/` folder (V1 shape).
+- The code in the [vivekbasappa/seva](https://github.com/vivekbasappa/seva) repository (V2 model).
