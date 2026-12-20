@@ -5,6 +5,7 @@ import { HoursChart } from "../components/ImpactCharts";
 import { TwoStepCard } from "../components/TwoStep";
 import { ShareLinks } from "../components/PassportSharing";
 import { Link } from "react-router-dom";
+import { SharePreview } from "../components/SharePreview";
 import { Action, Badge, csv, Field, State, Tabs, useApi } from "../components/ui";
 
 const SHARE_FIELDS = ["display_name", "skills", "languages", "causes"];
@@ -389,12 +390,7 @@ export function Privacy() {
       <h1>{t("nav.privacy")}</h1>
       <h2>{t("What an organization sees about you")}</h2>
       <State loading={preview.loading} error={preview.error}>
-        {preview.data && (
-          <div className="card">
-            <pre>{JSON.stringify(preview.data.fields, null, 2)}</pre>
-            <p className="small">Never shared: {preview.data.never_shared.join(", ")}.</p>
-          </div>
-        )}
+        {preview.data && <SharePreview preview={preview.data} />}
       </State>
       <h2>{t("Permissions you have given")}</h2>
       <State loading={consents.loading} error={consents.error} empty={consents.data?.length === 0}>
