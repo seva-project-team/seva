@@ -1,0 +1,23 @@
+{
+  "id": "microsoft-365",
+  "version": "0.0.0",
+  "name": "Microsoft 365 Calendar",
+  "category": "calendar",
+  "provider": "Microsoft",
+  "implemented": false,
+  "simulated": false,
+  "auth": {
+    "type": "oauth2",
+    "instructions": "Not implemented yet (planned)."
+  },
+  "config_schema": {
+    "fields": []
+  },
+  "actions": [],
+  "webhooks": {
+    "supported": false
+  },
+  "rate_limit": {},
+  "health_check": "",
+  "setup": []
+}

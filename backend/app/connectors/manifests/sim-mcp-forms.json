@@ -1,0 +1,45 @@
+{
+  "id": "sim-mcp-forms",
+  "version": "1.0.0",
+  "name": "Forms via MCP (simulated remote server)",
+  "category": "forms",
+  "provider": "Remote MCP server (simulated)",
+  "implemented": true,
+  "simulated": true,
+  "mcp": true,
+  "auth": {
+    "type": "demo_key",
+    "instructions": "Simulated remote MCP server. Discover tools, select the ones agents may use, then pin them."
+  },
+  "config_schema": {
+    "fields": [
+      {
+        "key": "label",
+        "label": "Account label",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "endpoint",
+        "label": "Server URL",
+        "type": "url",
+        "required": true,
+        "default": "https://forms-mcp.sim.seva.local/mcp"
+      }
+    ]
+  },
+  "actions": [],
+  "webhooks": {
+    "supported": false
+  },
+  "rate_limit": {
+    "per_minute": 30
+  },
+  "health_check": "tools/list",
+  "setup": [
+    "Enter server URL (must be an approved HTTPS endpoint).",
+    "Discover tools.",
+    "Review schemas; new tools are denied by default.",
+    "Select and pin tools."
+  ]
+}

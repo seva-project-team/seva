@@ -1,0 +1,70 @@
+{
+  "id": "sample-sms",
+  "version": "0.1.0",
+  "name": "Sample SMS (developer example)",
+  "category": "messaging",
+  "provider": "Seva sample",
+  "implemented": true,
+  "simulated": true,
+  "auth": {
+    "type": "demo_key",
+    "instructions": "Developer example from docs/integration-guide.md. Enter any sim- key."
+  },
+  "config_schema": {
+    "fields": [
+      {
+        "key": "label",
+        "label": "Account label",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "sender_id",
+        "label": "Sender ID",
+        "type": "text",
+        "required": false
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "send_sms",
+      "name": "Send SMS",
+      "description": "Send a short text message.",
+      "scopes": [
+        "sms.send"
+      ],
+      "risk": "medium",
+      "idempotent": true,
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "to",
+          "body"
+        ],
+        "properties": {
+          "to": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 320
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object"
+      }
+    }
+  ],
+  "webhooks": {
+    "supported": false
+  },
+  "rate_limit": {
+    "per_minute": 30
+  },
+  "health_check": "ping",
+  "setup": [
+    "Example only."
+  ]
+}

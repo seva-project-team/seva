@@ -1,0 +1,92 @@
+{
+  "id": "sim-meet",
+  "version": "1.0.0",
+  "name": "Simulated Online Meetings",
+  "category": "meetings",
+  "provider": "Seva simulator",
+  "implemented": true,
+  "simulated": true,
+  "auth": {
+    "type": "demo_key",
+    "instructions": "Enter any value starting with sim-."
+  },
+  "config_schema": {
+    "fields": [
+      {
+        "key": "label",
+        "label": "Account label",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "sender_name",
+        "label": "Sender display name",
+        "type": "text",
+        "required": false
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "create_meeting",
+      "name": "Create meeting",
+      "description": "Create an online session with a private join link.",
+      "scopes": [
+        "meetings.write"
+      ],
+      "risk": "medium",
+      "idempotent": true,
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "title",
+          "start",
+          "end"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "get_meeting",
+      "name": "Verify meeting",
+      "description": "Check that the join link works.",
+      "scopes": [
+        "meetings.read"
+      ],
+      "risk": "low",
+      "idempotent": true,
+      "input_schema": {
+        "type": "object"
+      },
+      "output_schema": {
+        "type": "object"
+      }
+    }
+  ],
+  "webhooks": {
+    "supported": false
+  },
+  "rate_limit": {
+    "per_minute": 30
+  },
+  "health_check": "ping",
+  "setup": [
+    "Choose a label.",
+    "Paste the demo key.",
+    "Pick actions.",
+    "Test."
+  ]
+}

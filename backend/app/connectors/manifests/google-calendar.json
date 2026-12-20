@@ -1,0 +1,23 @@
+{
+  "id": "google-calendar",
+  "version": "0.0.0",
+  "name": "Google Calendar",
+  "category": "calendar",
+  "provider": "Google",
+  "implemented": false,
+  "simulated": false,
+  "auth": {
+    "type": "oauth2",
+    "instructions": "Not implemented yet (planned)."
+  },
+  "config_schema": {
+    "fields": []
+  },
+  "actions": [],
+  "webhooks": {
+    "supported": false
+  },
+  "rate_limit": {},
+  "health_check": "",
+  "setup": []
+}

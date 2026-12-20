@@ -1,0 +1,23 @@
+{
+  "id": "maps",
+  "version": "0.0.0",
+  "name": "Maps",
+  "category": "maps",
+  "provider": "Planned",
+  "implemented": false,
+  "simulated": false,
+  "auth": {
+    "type": "custom",
+    "instructions": "Not implemented yet (planned)."
+  },
+  "config_schema": {
+    "fields": []
+  },
+  "actions": [],
+  "webhooks": {
+    "supported": false
+  },
+  "rate_limit": {},
+  "health_check": "",
+  "setup": []
+}
