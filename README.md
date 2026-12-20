@@ -93,4 +93,5 @@ infra/              database setup
 ## Contributing
 
 Read [AGENTS.md](AGENTS.md) first. In short: every change goes through a pull request, comes with tests,
-names the requirements it covers, and updates this README if anything here changes.
+names the requirements it covers, and updates this README if anything here changes. If you use an AI coding
+agent, `.claude/` holds hooks that run the fast checks before each commit and skills for common tasks.
