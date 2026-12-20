@@ -81,3 +81,16 @@ The system shall clear cached screens, searches and assistant state when a user 
 
 - Given Kiran viewed B's roster, when he switches to another agency, then no B data remains in the page or cache.
 
+
+## REQ-NGO-008: Staffing board for each shift
+
+- **Priority:** M2
+- **Source:** Siri Sanicum, 2026-12-20; ADR-024
+
+The system shall show NGO staff, for each shift, the coordinator, the people at each stage (applied, invited, waitlist, confirmed, checked in, hours verified), seats filled against seats needed, and a suggested next step for each gap, without revealing why any volunteer is unavailable.
+
+**Acceptance criteria**
+
+- Given a shift with 4 seats, 1 confirmed, 1 invited, 1 applied and 1 on the waitlist, when a coordinator opens it, then the board shows each count, 3 open seats, and next steps to offer the applicant and the waitlisted person.
+- Given a volunteer's acceptance was refused because of a clash at another NGO, when this NGO opens the board, then that volunteer shows only as invited, with no reason.
+- Given the shift has started, when confirmed people have no attendance yet, then the next step is to record attendance.
