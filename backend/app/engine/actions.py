@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from ..clock import now
 from ..connectors import registry as connectors
 from ..models import ConnectorAccount, Decision, LaneTask, Outbox
-from . import hooks, steward
+from . import hooks, outcomes, steward
 from .timeline import log
 
 
@@ -94,6 +94,10 @@ def propose(s: Session, *, task: LaneTask, category: str, action: str, payload: 
                             facts=facts or {}, audience_public=audience_public, params={"key": key})
     before = hooks.run_before(ctx)
     task.policy_basis = f"v{before.policy_version} {before.rule}: {before.reason}"
+    if before.outcome == "deny":
+        outcomes.record(s, agency_id=agency_id, signal="steward_denial", dedupe_key=f"denial:{key}",
+                        run_id=task.run_id, task_id=task.id, lane=task.lane,
+                        data={"rule": before.rule, "action": f"{acc.connector_id}.{action}"})
     if before.outcome not in ("allow", "draft"):
         return Proposal(before.outcome, before.reason, defer_until=before.defer_until,
                         policy_version=before.policy_version, hooks=before.briefs())
@@ -103,6 +107,13 @@ def propose(s: Session, *, task: LaneTask, category: str, action: str, payload: 
     s.add(ob)
     s.flush()
     after = hooks.run_after(s, task=task, outbox=ob, hook_ctx=ctx, before=before)
+    if is_message and ob.status in ("pending", "draft"):
+        sk = skill or {}
+        subject = f"offer:{payload['offer_id']}" if payload.get("offer_id") else f"outbox:{ob.id}"
+        outcomes.record(s, agency_id=agency_id, signal="message_queued", dedupe_key=f"msg:{key}", subject=subject,
+                        run_id=task.run_id, task_id=task.id, lane=task.lane, skill_id=sk.get("skill", ""),
+                        skill_version=sk.get("version", 0),
+                        data={k: sk[k] for k in ("audience", "language", "channel", "origin", "source") if k in sk})
     briefs = before.briefs() + [r.brief() for r in after]
     if any(r.outcome != "pass" for r in after):
         return Proposal("review", ob.last_error, ob, policy_version=before.policy_version, hooks=briefs)
