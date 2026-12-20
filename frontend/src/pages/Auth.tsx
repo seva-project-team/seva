@@ -6,25 +6,13 @@ import { useT } from "../i18n";
 import { Action, Field, useApi } from "../components/ui";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { MfaChallengeForm } from "../components/TwoStep";
-import { Award, CalendarCheck, HeartHandshake, ShieldCheck } from "lucide-react";
+import { LandingHero } from "../components/LandingHero";
 
 /** Landing layout: brand hero (who Seva is for) beside the sign-in panel; stacks on phones. */
 function AuthLayout({ children }: { children: React.ReactNode }) {
-  const { t } = useT();
   return (
     <div className="auth">
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="row"><span className="logo-mark" aria-hidden="true"><HeartHandshake size={20} strokeWidth={1.8} /></span><strong>{t("app.name")}</strong></div>
-        <div className="stack">
-          <h1 id="hero-title" className="display">{t("One volunteer account for every NGO you help.")}</h1>
-          <p>{t("Find shifts near Shivamogga, keep one calendar across NGOs, and collect verified hours you can share.")}</p>
-        </div>
-        <ul>
-          <li><CalendarCheck size={18} strokeWidth={1.8} aria-hidden="true" />{t("Clashes are caught before you commit")}</li>
-          <li><ShieldCheck size={18} strokeWidth={1.8} aria-hidden="true" />{t("Each NGO sees only what you choose to share")}</li>
-          <li><Award size={18} strokeWidth={1.8} aria-hidden="true" />{t("Verified hours in one passport")}</li>
-        </ul>
-      </section>
+      <LandingHero />
       <main className="auth-panel" id="main">
         <div className="row" style={{ justifyContent: "flex-end" }}><LanguageSelect /></div>
         {children}
