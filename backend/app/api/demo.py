@@ -82,7 +82,7 @@ def mailbox(ctx: Ctx = Depends(current)):
 
 
 @router.post("/reply-evidence")
-def reply_evidence(db=Depends(admin_db)):
+def reply_evidence(db=Depends(admin_db, scope="function")):
     """Simulated reply data for the Manager suggestions demo (ADR-021), labelled as simulated.
 
     Gives this NGO its own invitation wording and 40 fictional invitations for each wording: 20% reply to the

@@ -53,7 +53,7 @@ def _audit(s, ctx, action, target="", details=None):
 
 
 @router.get("/ai/providers")
-def provider_catalogue(db=Depends(staff_db)):
+def provider_catalogue(db=Depends(staff_db, scope="function")):
     ctx, s = db
     accounts = s.execute(select(AiAccount).where(AiAccount.agency_id == ctx.agency_id, AiAccount.scope == "agency")
                          ).scalars().all()
@@ -93,7 +93,7 @@ class CustomProviderIn(BaseModel):
 
 
 @router.post("/ai/custom-providers")
-def add_custom_provider(body: CustomProviderIn, db=Depends(admin_db)):
+def add_custom_provider(body: CustomProviderIn, db=Depends(admin_db, scope="function")):
     """Save an admin's description of an OpenAI-compatible provider after the address safety checks.
 
     Nothing is sent to the address: the account is stored as Requires setup, and the AI gateway refuses
@@ -132,7 +132,7 @@ def _account_out(s, a: AiAccount) -> dict:
 
 
 @router.get("/ai/accounts")
-def ai_accounts(db=Depends(staff_db)):
+def ai_accounts(db=Depends(staff_db, scope="function")):
     ctx, s = db
     rows = s.execute(select(AiAccount).where(AiAccount.agency_id == ctx.agency_id, AiAccount.scope == "agency")
                      .order_by(AiAccount.created_at)).scalars().all()
@@ -176,7 +176,7 @@ def now_utc():
 
 
 @router.post("/ai/accounts")
-def add_account(body: AccountIn, db=Depends(admin_db)):
+def add_account(body: AccountIn, db=Depends(admin_db, scope="function")):
     ctx, s = db
     if not providers.adapter(body.provider_id):
         raise HTTPException(400, "That provider is listed but not implemented yet (Planned).")
@@ -196,7 +196,7 @@ class AccountPatch(BaseModel):
 
 
 @router.post("/ai/accounts/{aid}")
-def account_action(aid: uuid.UUID, body: AccountPatch, db=Depends(admin_db)):
+def account_action(aid: uuid.UUID, body: AccountPatch, db=Depends(admin_db, scope="function")):
     ctx, s = db
     a = s.execute(select(AiAccount).where(AiAccount.id == aid, AiAccount.agency_id == ctx.agency_id,
                                           AiAccount.scope == "agency")).scalar_one_or_none()
@@ -218,7 +218,7 @@ def account_action(aid: uuid.UUID, body: AccountPatch, db=Depends(admin_db)):
 
 
 @router.delete("/ai/accounts/{aid}")
-def delete_account(aid: uuid.UUID, db=Depends(admin_db)):
+def delete_account(aid: uuid.UUID, db=Depends(admin_db, scope="function")):
     ctx, s = db
     a = s.execute(select(AiAccount).where(AiAccount.id == aid, AiAccount.agency_id == ctx.agency_id,
                                           AiAccount.scope == "agency")).scalar_one_or_none()
@@ -237,7 +237,7 @@ def delete_account(aid: uuid.UUID, db=Depends(admin_db)):
 
 
 @router.get("/ai/settings")
-def get_ai_settings(db=Depends(staff_db)):
+def get_ai_settings(db=Depends(staff_db, scope="function")):
     ctx, s = db
     st = ai_config.latest_settings(s, ctx.agency_id)
     eff = {lane: ai_config.resolve(s, ctx.agency_id, st, lane).to_dict() for lane in ai_config.AI_LANES}
@@ -264,7 +264,7 @@ class AiSettingsIn(BaseModel):
 
 
 @router.put("/ai/settings")
-def put_ai_settings(body: AiSettingsIn, db=Depends(admin_db)):
+def put_ai_settings(body: AiSettingsIn, db=Depends(admin_db, scope="function")):
     ctx, s = db
     problems = {}
     for name, ch in [("default", body.default), *[(k, v) for k, v in body.lanes.items()],
@@ -292,7 +292,7 @@ class TestIn(BaseModel):
 
 
 @router.post("/ai/test")
-def test_console(body: TestIn, db=Depends(staff_db)):
+def test_console(body: TestIn, db=Depends(staff_db, scope="function")):
     """Synthetic prompt through the real gateway with the lane's effective config."""
     ctx, s = db
     st = ai_config.latest_settings(s, ctx.agency_id)
@@ -312,7 +312,7 @@ def test_console(body: TestIn, db=Depends(staff_db)):
 
 
 @router.get("/usage")
-def usage(db=Depends(staff_db)):
+def usage(db=Depends(staff_db, scope="function")):
     ctx, s = db
     rows = s.execute(select(AiCall.lane, AiCall.model, func.count(), func.sum(AiCall.cost_inr),
                             func.sum(AiCall.input_tokens + AiCall.output_tokens + AiCall.reasoning_tokens))
@@ -325,7 +325,7 @@ def usage(db=Depends(staff_db)):
 
 
 @router.get("/connectors")
-def connector_catalogue(db=Depends(staff_db)):
+def connector_catalogue(db=Depends(staff_db, scope="function")):
     ctx, s = db
     accs = s.execute(select(ConnectorAccount).where(ConnectorAccount.agency_id == ctx.agency_id)).scalars().all()
     out = []
@@ -383,7 +383,7 @@ class ConnectorIn(BaseModel):
 
 
 @router.post("/connectors")
-def add_connector(body: ConnectorIn, db=Depends(admin_db)):
+def add_connector(body: ConnectorIn, db=Depends(admin_db, scope="function")):
     ctx, s = db
     m = connectors.manifest(body.connector_id)
     if not m or not m.get("implemented"):
@@ -421,7 +421,7 @@ class ConnectorAction(BaseModel):
 
 
 @router.post("/connectors/{cid}")
-def connector_action(cid: uuid.UUID, body: ConnectorAction, db=Depends(admin_db)):
+def connector_action(cid: uuid.UUID, body: ConnectorAction, db=Depends(admin_db, scope="function")):
     ctx, s = db
     a = s.execute(select(ConnectorAccount).where(ConnectorAccount.id == cid,
                                                  ConnectorAccount.agency_id == ctx.agency_id)).scalar_one_or_none()
@@ -484,7 +484,7 @@ def connector_action(cid: uuid.UUID, body: ConnectorAction, db=Depends(admin_db)
 
 
 @router.get("/policy")
-def get_policy(db=Depends(staff_db)):
+def get_policy(db=Depends(staff_db, scope="function")):
     ctx, s = db
     p = steward.current_policy(s, ctx.agency_id)
     summary = []
@@ -505,7 +505,7 @@ class PolicyIn(BaseModel):
 
 
 @router.put("/policy")
-def put_policy(body: PolicyIn, db=Depends(admin_db)):
+def put_policy(body: PolicyIn, db=Depends(admin_db, scope="function")):
     ctx, s = db
     cur = steward.current_policy(s, ctx.agency_id)
     for k, v in body.actions.items():
@@ -530,7 +530,7 @@ def _version_row(v: SkillVersion) -> dict:
 
 
 @router.get("/skills")
-def list_skills(db=Depends(staff_db)):
+def list_skills(db=Depends(staff_db, scope="function")):
     """Each skill as this NGO uses it (its own wording if accepted), with any suggestions waiting."""
     ctx, s = db
     waiting = dict(s.execute(select(SkillVersion.skill_id, func.count()).where(SkillVersion.status == "proposed")
@@ -547,7 +547,7 @@ class PreviewIn(BaseModel):
 
 
 @router.post("/skills/{skill_id}/preview")
-def preview_skill(skill_id: str, body: PreviewIn, db=Depends(staff_db)):
+def preview_skill(skill_id: str, body: PreviewIn, db=Depends(staff_db, scope="function")):
     """The model-free template with fictional sample facts, and the result of the output check."""
     import dataclasses
 
@@ -567,7 +567,7 @@ def preview_skill(skill_id: str, body: PreviewIn, db=Depends(staff_db)):
 
 
 @router.get("/skills/{skill_id}/versions")
-def skill_versions(skill_id: str, db=Depends(staff_db)):
+def skill_versions(skill_id: str, db=Depends(staff_db, scope="function")):
     ctx, s = db
     rows = s.execute(select(SkillVersion).where(SkillVersion.skill_id == skill_id)
                      .order_by(SkillVersion.version.desc())).scalars().all()
@@ -587,7 +587,7 @@ def _skill_call(fn):
 
 
 @router.post("/skills/{skill_id}/versions")
-def save_skill_version(skill_id: str, body: WordingIn, db=Depends(admin_db)):
+def save_skill_version(skill_id: str, body: WordingIn, db=Depends(admin_db, scope="function")):
     """An admin saves the NGO's own wording. It must pass every output check in every variant (REQ-SKL-004)."""
     ctx, s = db
     v = _skill_call(lambda: skills.save_version(s, ctx.agency_id, skill_id, body.body, ctx.user.name,
@@ -597,7 +597,7 @@ def save_skill_version(skill_id: str, body: WordingIn, db=Depends(admin_db)):
 
 
 @router.post("/skills/{skill_id}/rollback")
-def rollback_skill(skill_id: str, db=Depends(admin_db)):
+def rollback_skill(skill_id: str, db=Depends(admin_db, scope="function")):
     ctx, s = db
     sk = _skill_call(lambda: skills.rollback(s, ctx.agency_id, skill_id, ctx.user.name))
     _audit(s, ctx, "skill.rollback", skill_id, {"now_using": f"{sk.origin} v{sk.version}"})
@@ -611,7 +611,7 @@ class SuggestionIn(BaseModel):
 
 
 @router.post("/skills/{skill_id}/suggestions")
-def suggest_skill_change(skill_id: str, body: SuggestionIn, db=Depends(staff_db)):
+def suggest_skill_change(skill_id: str, body: SuggestionIn, db=Depends(staff_db, scope="function")):
     """The Manager's way to propose a skill change (ADR-021). Staff can trigger it in the demo; the change waits
     for an admin, and lanes keep the current version meanwhile (REQ-SKL-005)."""
     ctx, s = db
@@ -627,7 +627,7 @@ class DecideIn(BaseModel):
 
 
 @router.post("/skills/versions/{vid}/decide")
-def decide_skill_suggestion(vid: uuid.UUID, body: DecideIn, db=Depends(admin_db)):
+def decide_skill_suggestion(vid: uuid.UUID, body: DecideIn, db=Depends(admin_db, scope="function")):
     ctx, s = db
     v = _skill_call(lambda: skills.decide(s, ctx.agency_id, vid, body.choice, ctx.user.name, body.body))
     _audit(s, ctx, f"skill.{body.choice}", f"{v.skill_id} v{v.version}")
@@ -635,12 +635,12 @@ def decide_skill_suggestion(vid: uuid.UUID, body: DecideIn, db=Depends(admin_db)
 
 
 @router.get("/hooks")
-def list_hooks(db=Depends(staff_db)):
+def list_hooks(db=Depends(staff_db, scope="function")):
     return hooks.registry()
 
 
 @router.get("/audit")
-def audit_log(db=Depends(staff_db)):
+def audit_log(db=Depends(staff_db, scope="function")):
     ctx, s = db
     rows = s.execute(select(AuditEvent).where(AuditEvent.agency_id == ctx.agency_id)
                      .order_by(AuditEvent.at.desc()).limit(200)).scalars().all()
