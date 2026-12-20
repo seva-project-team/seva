@@ -53,12 +53,12 @@ def next_saturday(base: datetime) -> datetime:
     return (local + timedelta(days=days)).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def _user(s, email, name, reviewer=False):
+def _user(s, email, name, reviewer=False, phone=None):
     u = s.execute(select(User).where(User.email == email)).scalar_one_or_none()
     if u:
         return u, False
     u = User(email=email, name=name, password_hash=hash_password(PASSWORD), email_verified=True,
-             is_platform_reviewer=reviewer, is_demo=True)
+             is_platform_reviewer=reviewer, is_demo=True, phone=phone, phone_verified=phone is not None)
     s.add(u)
     s.flush()
     return u, True
@@ -158,7 +158,8 @@ def run() -> None:
         lakshmi, _ = _user(s, "lakshmi@seva.demo", "Lakshmi Hegde")
         farah, _ = _user(s, "farah@seva.demo", "Farah Khan")
         ravi, _ = _user(s, "ravi@seva.demo", "Ravi Kumar")
-        asha, _ = _user(s, "asha@seva.demo", "Asha Naik")
+        # fictional number: SMS is simulated, nothing is ever sent to it
+        asha, _ = _user(s, "asha@seva.demo", "Asha Naik", phone="+919000000001")
         nikhil, _ = _user(s, "nikhil@seva.demo", "Nikhil Shetty")
 
         p_ravi = _profile(s, ravi, skills=["maths", "teaching"], languages=["kn", "en"], causes=["education"],
