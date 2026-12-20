@@ -422,6 +422,10 @@ class ServiceRecord(Base):
     verified_minutes: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(20), default="verified")  # verified | superseded | disputed | revoked
     verified_by: Mapped[str] = mapped_column(String(200))
+    # Only the issuing NGO can withdraw its certificate (ADR-018, REQ-PAS-002); the reason is shown to the volunteer.
+    revoked_reason: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    revoked_by: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    revoked_at: Mapped[datetime | None] = ts()
     created_at: Mapped[datetime] = created()
 
 
@@ -772,6 +776,23 @@ class AgencyInvitation(Base):
     created_at: Mapped[datetime] = created()
 
 
+class ShareLink(Base):
+    """A volunteer's expiring, revocable link to part of their passport (ADR-018, REQ-PAS-003). Only a hash of the
+    link token is stored; the link shows name, organization, activity, date, hours and status, never contact details."""
+
+    __tablename__ = "share_links"
+    id: Mapped[uuid.UUID] = uid()
+    user_id: Mapped[uuid.UUID] = user_fk()
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    label: Mapped[str] = mapped_column(String(120), default="")
+    agency_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(UUID(as_uuid=True)), default=list)  # empty: every NGO
+    expires_at: Mapped[datetime] = ts(False)
+    revoked_at: Mapped[datetime | None] = ts()
+    views: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    last_viewed_at: Mapped[datetime | None] = ts()
+    created_at: Mapped[datetime] = created()
+
+
 class ManagerSuggestion(Base):
     """A lane change the Manager proposes (ADR-021): checked by the Steward, then accepted, edited or dismissed by
     the NGO's admin. Denied rows are kept for the audit trail and never shown."""
@@ -810,6 +831,7 @@ DUAL_TABLES = [  # agency rows that the person they are about may also read (per
 # Tables added after revision 0001 get their policies in their own migration (0001 reads the lists above):
 LATER_AGENCY_TABLES = ["skill_versions", "outcome_signals", "agency_invitations",  # 0003, 0004, 0006
                        "manager_suggestions"]  # 0008
+LATER_PERSONAL_TABLES = ["share_links"]  # 0009
 MIXED_SCOPE_TABLES = [  # rows are either agency-scoped or personal-scoped
     "lane_tasks", "activity_log", "ai_calls", "audit_events",
 ]

@@ -341,3 +341,23 @@ tr.muted td { color: var(--n-600); }
   .stage-tile { min-width: 0; padding: var(--s-2) var(--s-3); }
 }
 .stage-tile .eyebrow { white-space: normal; overflow-wrap: anywhere; }
+
+/* Passport certificates and share links (ADR-018) */
+.share-made { border-top: 1px solid var(--n-100); padding-top: var(--s-3); }
+.share-url { background: var(--n-50); border: 1px solid var(--n-100); border-radius: var(--r-md, 8px); padding: var(--s-2) var(--s-3); overflow-wrap: anywhere; }
+.share-url code { font-size: var(--fs-body-sm); }
+.qr { background: var(--n-0); border: 1px solid var(--n-100); border-radius: var(--r-md, 8px); padding: var(--s-2); width: 164px; height: 164px; }
+.certificate { background: var(--n-0); border: 2px solid var(--brand-200, var(--n-300)); border-radius: var(--r-lg); padding: var(--s-6, 2rem) var(--s-5, 1.5rem);
+  text-align: center; display: grid; gap: var(--s-2); max-width: 44rem; margin: 0 auto; }
+.certificate .cert-name { font-size: clamp(1.6rem, 5vw, 2.4rem); margin: 0; overflow-wrap: anywhere; }
+.certificate .cert-org { margin: 0; color: var(--brand-800, var(--n-900)); overflow-wrap: anywhere; }
+.certificate.void { border-style: dashed; border-color: var(--n-300); }
+.cert-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-4); margin: var(--s-3) 0 0; }
+.cert-meta div { display: grid; gap: 2px; }
+.cert-meta dt { color: var(--n-700); }
+.cert-meta dd { margin: 0; font-weight: 600; }
+@media print {
+  .no-print, header, nav, .demo-bar, .offline-bar, .skip-link { display: none !important; }
+  body, .main { background: var(--n-0); }
+  .certificate { border-color: var(--n-900); box-shadow: none; }
+}
