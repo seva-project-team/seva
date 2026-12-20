@@ -233,6 +233,40 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
   });
 }
 
+// Covers: REQ-IDN-003
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`invitation link: admin invites, verified owner accepts, ${label}, ${lang}`, async ({ browser }) => {
+    const admin = await (await browser.newContext({ viewport: size })).newPage();
+    await signInAs(admin, "farah@seva.demo");
+    await setLang(admin, lang);
+    const ws = await admin.request.get("/api/me").then((r) => r.json());
+    await admin.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    // clear earlier runs so this one can invite the same number again
+    for (const i of await admin.request.get("/api/agency/invitations").then((r) => r.json())) {
+      if (i.status === "pending") await admin.request.post(`/api/agency/invitations/${i.id}/revoke`, { headers: H });
+    }
+    await admin.goto("/members");
+    await admin.getByLabel(lang === "kn" ? "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ" : "Mobile number").fill("9000000001");
+    await admin.getByRole("button", { name: lang === "kn" ? "ಆಹ್ವಾನ ಲಿಂಕ್ ರಚಿಸಿ" : "Create invitation link" }).click();
+    const link = (await admin.getByTestId("invite-link").locator("code").textContent())!;
+    expect(link).toContain("/join/");
+    await noHorizontalScroll(admin);
+    await noSeriousA11yIssues(admin);
+    await shot(admin, `invite-admin-${label}-${lang}`);
+
+    const asha = await (await browser.newContext({ viewport: size })).newPage();
+    await signInAs(asha, "asha@seva.demo");
+    await setLang(asha, lang);
+    await asha.goto(new URL(link).pathname);
+    await expect(asha.getByTestId("invitation")).toContainText("Tunga");
+    await asha.getByRole("button", { name: lang === "kn" ? "ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಿ" : "Accept invitation" }).click();
+    await expect(asha.getByTestId("invitation")).toContainText(lang === "kn" ? "ಸ್ವೀಕರಿಸಲಾಗಿದೆ" : "accepted");
+    await noHorizontalScroll(asha);
+    await noSeriousA11yIssues(asha);
+    await shot(asha, `invite-accept-${label}-${lang}`);
+  });
+}
+
 // Covers: REQ-INS-001 REQ-INS-002
 for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
   test(`activity and impact with drill-down, ${label}, ${lang}`, async ({ page }) => {

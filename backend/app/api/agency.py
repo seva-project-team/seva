@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 
 from ..clock import now
 from ..domain import placement as P
-from ..engine import booking, deadletter, goal, lifecycle, offline
+from ..engine import booking, deadletter, goal, invitations, lifecycle, offline
 from ..engine import decisions as D
 from ..engine.manager import start_run_for_shift
 from ..models import (
@@ -437,3 +437,38 @@ def hours_csv(db=Depends(staff_db)):
         w.writerow([("'" + c) if isinstance(c, str) and c[:1] in "=+-@" else c for c in cells])
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
                              headers={"Content-Disposition": "attachment; filename=verified-hours.csv"})
+
+
+# ---------------------------------------------------------------- invitations by phone or email (REQ-IDN-003)
+
+
+class InviteIn(BaseModel):
+    channel: str = Field(pattern="^(phone|email)$")
+    target: str = Field(min_length=3, max_length=200)
+    roles: list[str] = ["volunteer"]
+
+
+def _inv(fn):
+    try:
+        return fn()
+    except invitations.InvitationError as e:
+        raise HTTPException(e.status, str(e)) from e
+
+
+@router.get("/invitations")
+def invitation_list(db=Depends(admin_db)):
+    ctx, s = db
+    return invitations.listing(s)
+
+
+@router.post("/invitations")
+def invitation_create(body: InviteIn, db=Depends(admin_db)):
+    ctx, s = db
+    return _inv(lambda: invitations.create(s, ctx.agency_id, body.channel, body.target, body.roles,
+                                           ctx.user.name))
+
+
+@router.post("/invitations/{inv_id}/revoke")
+def invitation_revoke(inv_id: uuid.UUID, db=Depends(admin_db)):
+    ctx, s = db
+    return _inv(lambda: invitations.revoke(s, inv_id, ctx.user.name))
