@@ -3,17 +3,18 @@ import { api, ApiError, when } from "../api";
 import { useT } from "../i18n";
 import { Action, Badge, Field, State, Tabs, useApi } from "../components/ui";
 import { ConnectorAccountDetails } from "../components/ConnectorAccountDetails";
+import { TwoStepCard } from "../components/TwoStep";
 
 const BASE = "/api/agency/settings";
 
 export function SettingsPage() {
   const { t } = useT();
-  const [tab, setTab] = useState("models");
+  const [tab, setTab] = useState(() => (window.location.hash === "#security" ? "security" : "models"));
   return (
     <>
       <h1>{t("nav.settings")}</h1>
       <Tabs value={tab} onChange={setTab} tabs={[["providers", "AI providers"], ["models", "Models & effort"], ["test", "Test console"],
-        ["connectors", "Connectors"], ["policy", "Agent permissions"], ["skills", "Message skills"], ["usage", "Usage"], ["audit", "Audit log"]]}>
+        ["connectors", "Connectors"], ["policy", "Agent permissions"], ["skills", "Message skills"], ["usage", "Usage"], ["audit", "Audit log"], ["security", "Two-step sign-in"]]}>
       {tab === "providers" && <Providers />}
       {tab === "models" && <Models />}
       {tab === "test" && <TestConsole />}
@@ -22,6 +23,7 @@ export function SettingsPage() {
       {tab === "skills" && <Skills />}
       {tab === "usage" && <Usage />}
       {tab === "audit" && <Audit />}
+      {tab === "security" && <TwoStepCard />}
       </Tabs>
     </>
   );

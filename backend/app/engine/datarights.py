@@ -47,7 +47,8 @@ from .timeline import audit
 PURGE_AFTER = timedelta(days=30)
 DELETED_NAME = "Deleted volunteer"
 EXPORT_FORMAT = "seva-export-v1"
-NEVER_EXPORTED = {"password_hash", "secret", "secret_ref", "token", "token_hash", "credentials"}
+NEVER_EXPORTED = {"password_hash", "secret", "secret_ref", "token", "token_hash", "credentials", "mfa_secret",
+                  "mfa_pending_secret", "mfa_recovery", "mfa_last_step"}
 # what the person's export contains, table by table (all filtered to their own user id)
 EXPORT_TABLES = {
     "profile": VolunteerProfile, "consents": ConsentGrant, "memberships": Membership,
@@ -180,6 +181,8 @@ def purge(s: Session, user_id: uuid.UUID) -> dict:
     user.name, user.email, user.phone = DELETED_NAME, None, None
     user.email_verified = user.phone_verified = False
     user.password_hash = "!purged"  # matches no password
+    user.mfa_secret = user.mfa_pending_secret = user.mfa_enabled_at = user.mfa_last_step = None
+    user.mfa_recovery = []
     user.purged_at = t
     audit(s, scope="platform", user_id=None, actor="system:account-purge", action="account.purged",
           target=str(user_id), details={"cancelled_future_commitments": cancelled})
