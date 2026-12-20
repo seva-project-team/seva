@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     secret_key: str = "dev-only-change-me-0123456789abcdef"
     session_cookie: str = "seva_session"
     session_hours: int = 12
+    # Admin actions need two-step sign-in turned on (REQ-IDN-004). Unset: required in production only.
+    admin_mfa_required: bool | None = None
     static_dir: str = ""  # built frontend, served by the API when set
     worker_poll_seconds: float = 1.0
     lease_seconds: int = 30
