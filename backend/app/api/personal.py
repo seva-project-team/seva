@@ -11,13 +11,14 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 
 from ..clock import IST, now
-from ..db import set_scope
+from ..db import session_scope, set_scope
 from ..domain import placement as P
+from ..engine import invitations
 from ..models import (
     Agency,
     AiAccount,
@@ -28,10 +29,11 @@ from ..models import (
     Notification,
     Offer,
     ServiceRecord,
+    User,
     VolunteerProfile,
 )
 from ..providers import registry as providers
-from .deps import personal_db, require_csrf
+from .deps import current, personal_db, require_csrf
 
 router = APIRouter(prefix="/api/me", dependencies=[Depends(require_csrf)])
 public = APIRouter(prefix="/api", dependencies=[Depends(require_csrf)])
@@ -385,3 +387,33 @@ def my_activity(db=Depends(personal_db)):
                      .order_by(ActivityLog.at.desc()).limit(50)).scalars().all()
     return [{"at": iso(r.at), "lane": r.lane, "kind": r.kind, "message": r.message} for r in rows]
 
+
+
+# ---------------------------------------------------------------- invitation links (REQ-IDN-003)
+
+
+def _maybe_user(request: Request):
+    try:
+        return current(request).user
+    except HTTPException:
+        return None
+
+
+@public.get("/invitations/{token}")
+def invitation_preview(token: str, request: Request):
+    user = _maybe_user(request)
+    with session_scope(bypass_rls=True) as s:  # matched by token; the person is not yet in the agency
+        try:
+            return invitations.preview(s, token, user)
+        except invitations.InvitationError as e:
+            raise HTTPException(e.status, str(e)) from e
+
+
+@public.post("/invitations/{token}/accept")
+def invitation_accept(token: str, request: Request):
+    user = current(request).user
+    with session_scope(bypass_rls=True) as s:
+        try:
+            return invitations.accept(s, token, s.get(User, user.id))
+        except invitations.InvitationError as e:
+            raise HTTPException(e.status, str(e)) from e

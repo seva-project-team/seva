@@ -740,6 +740,26 @@ class SimFault(Base):
     created_at: Mapped[datetime] = created()
 
 
+class AgencyInvitation(Base):
+    """An NGO invites a person by phone or email (REQ-IDN-003). The contact is stored only as a hash plus a masked
+    hint; the invitation links to an account only when its owner has verified that same phone or email."""
+
+    __tablename__ = "agency_invitations"
+    id: Mapped[uuid.UUID] = uid()
+    agency_id: Mapped[uuid.UUID] = agency_fk()
+    channel: Mapped[str] = mapped_column(String(10))  # phone | email
+    target_hash: Mapped[str] = mapped_column(String(64), index=True)
+    target_hint: Mapped[str] = mapped_column(String(80))
+    roles: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | accepted | revoked | expired
+    invited_by: Mapped[str] = mapped_column(String(200))
+    expires_at: Mapped[datetime] = ts(False)
+    accepted_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
+    accepted_at: Mapped[datetime | None] = ts()
+    created_at: Mapped[datetime] = created()
+
+
 # Which RLS policy each table gets (see migration):
 AGENCY_TABLES = [  # agency_id = app.agency_id
     "agency_transitions", "connector_accounts", "policy_versions", "ai_settings_versions", "opportunities",
@@ -753,7 +773,7 @@ DUAL_TABLES = [  # agency rows that the person they are about may also read (per
     "consent_grants",
 ]
 # Tables added after revision 0001 get their policies in their own migration (0001 reads the lists above):
-LATER_AGENCY_TABLES = ["skill_versions", "outcome_signals"]  # 0003, 0004
+LATER_AGENCY_TABLES = ["skill_versions", "outcome_signals", "agency_invitations"]  # 0003, 0004, 0006
 MIXED_SCOPE_TABLES = [  # rows are either agency-scoped or personal-scoped
     "lane_tasks", "activity_log", "ai_calls", "audit_events",
 ]
