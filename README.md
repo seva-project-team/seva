@@ -78,6 +78,9 @@ has walked, its retries, when it will wake up next, what it is waiting for and t
 lane that does something must check it against the real records (offers, outbox) before it finishes;
 if it doesn't, Seva undoes that pass and retries it.
 
+Privacy by default: API answers are never cached by the browser, so switching from one NGO's workspace to
+another (or signing out) leaves none of the first NGO's data behind.
+
 ## Develop without Docker
 
 You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 22 and PostgreSQL 16.
