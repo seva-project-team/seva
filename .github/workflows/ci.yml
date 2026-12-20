@@ -33,9 +33,27 @@ jobs:
         env:
           SEVA_MIGRATION_DATABASE_URL: postgresql+psycopg://seva_owner:seva_owner@localhost:5432/seva_test
         run: uv run alembic upgrade head
-      - name: Test (simulated providers only)
+      # Three stages, run separately so a failure says which kind of test broke.
+      # All of them use simulated providers only: CI never calls a real model or service.
+      - name: Unit tests (no database)
         working-directory: backend
-        run: uv run pytest -q
+        run: uv run pytest -q tests/unit --cov --cov-report= --cov-fail-under=0
+      - name: Integration tests (PostgreSQL, row-level security, worker)
+        working-directory: backend
+        run: uv run pytest -q tests/integration --cov --cov-append --cov-report= --cov-fail-under=0
+      - name: Functional tests (whole features over HTTP)
+        working-directory: backend
+        run: uv run pytest -q tests/functional --cov --cov-append --cov-report=
+      - name: Coverage gate
+        working-directory: backend
+        run: uv run coverage report
+
+  traceability:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every M1 requirement has a test, every REQ id in tests exists
+        run: python3 scripts/trace.py
 
   frontend:
     runs-on: ubuntu-24.04
@@ -46,12 +64,13 @@ jobs:
         with: { node-version-file: frontend/.nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci
       - run: npm run typecheck
+      - run: npm test
       - run: npm run i18n:check
       - run: npm run build
 
   image:
     runs-on: ubuntu-24.04
-    needs: [backend, frontend]
+    needs: [backend, frontend, traceability]
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t seva:ci .

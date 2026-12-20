@@ -15,8 +15,8 @@ _Last updated 2026-12-20. Governing spec: `docs/SEVA_MASTER_PROMPT_V2.md`. Desig
 
 ## Test results (latest run)
 
-- Backend: **17 passed** (`uv run pytest -q`), ruff clean.
-- Frontend: typecheck clean, production build OK, Kannada coverage 265/265 strings.
+- Backend: **37 passed**: 20 unit, 10 integration, 7 functional. Coverage 74% (gate 74%, only moves up). Ruff clean.
+- Frontend: 6 unit tests (vitest), typecheck clean, production build OK, Kannada coverage 265/265 strings.
 - Live walkthrough (`make demo`) against the running API: all checks pass.
 - Docker: image builds; compose brings up db → migrate+seed → api + worker; `/api/health` OK.
 

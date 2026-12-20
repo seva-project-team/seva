@@ -27,7 +27,7 @@ sudo -u postgres psql -f infra/db-init.sql     # roles + database (once)
 make setup && make reset                        # dependencies, migrations, seed
 make api      # terminal 1: http://localhost:8000
 make worker   # terminal 2: background agents
-make test     # backend tests, frontend typecheck, Kannada coverage
+make test     # unit + integration + functional suites, coverage gate, traceability, frontend checks
 ```
 
 ## The M1 demo story

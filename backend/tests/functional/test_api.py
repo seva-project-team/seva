@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-from .helpers import ids
+from ..helpers import ids
 
 H = {"X-Seva": "1"}
 
