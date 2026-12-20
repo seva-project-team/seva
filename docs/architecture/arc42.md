@@ -76,7 +76,7 @@ The main functional requirements, by milestone:
 | F13 | Real AI and connector adapters, MCP discovery | M3 (stretch) |
 | F14 | Marketplace map, NGO-to-NGO network, social share cards, NGO discovery agent | Parked until after a pilot |
 
-This table is the headline view. The full, testable list is in the repository under [`docs/requirements/`](../requirements/README.md): 91 requirements in 14 area files (identity, NGO workspace, marketplace, scheduling, agents, AI providers, connectors, privacy, reliability, passport, UI, Insights, operations, verification). Each has a stable ID such as `REQ-SCH-003`, one “shall” statement, a priority and Given/When/Then acceptance criteria. These files replace the V2 master prompt as the source of truth, and every ADR in section 9 names the requirements it serves.
+This table is the headline view. The full, testable list is in the repository under [`docs/requirements/`](../requirements/README.md): 92 requirements in 14 area files (identity, NGO workspace, marketplace, scheduling, agents, AI providers, connectors, privacy, reliability, passport, UI, Insights, operations, verification). Each has a stable ID such as `REQ-SCH-003`, one “shall” statement, a priority and Given/When/Then acceptance criteria. These files replace the V2 master prompt as the source of truth, and every ADR in section 9 names the requirements it serves.
 
 ### 1.3 Quality goals
 
@@ -721,6 +721,7 @@ Seva has 26 architecture decision records (ADRs), all accepted on 20 December 20
 | ADR-024 | Compute Insights from stored records, never by a model |
 | ADR-025 | Park the NGO discovery agent; require human-approved first contact |
 | ADR-026 | Keep requirements, architecture and ADRs as markdown in the repository |
+| ADR-027 | List Indian-language and custom AI providers; guard custom addresses against SSRF |
 
 Full records, one file each:
 
@@ -750,6 +751,7 @@ Full records, one file each:
 - [ADR-024: Compute Insights from stored records, never by a model](adr/0024-insights-from-records.md)
 - [ADR-025: Park the NGO discovery agent; require human-approved first contact](adr/0025-ngo-discovery-agent.md)
 - [ADR-026: Keep requirements, architecture and ADRs as markdown in the repository](adr/0026-docs-as-code.md)
+- [ADR-027: List Indian-language and custom AI providers; guard custom addresses against SSRF](adr/0027-indian-and-custom-ai-providers.md)
 
 ## 10. Quality requirements
 

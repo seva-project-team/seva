@@ -14,11 +14,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from ..clock import now
+from ..config import get_settings
 from ..connectors import registry as connectors
 from ..connectors.base import ConnectorContext, ConnectorError
 from ..connectors.mcp import McpClient, transport_for
 from ..engine import ai_config, ai_gateway, steward
 from ..models import AiAccount, AiCall, AiSettingsVersion, AuditEvent, ConnectorAccount, Outbox, PolicyVersion
+from ..providers import custom as custom_providers
 from ..providers import registry as providers
 from ..providers.base import Credentials, ProviderError
 from ..security import decrypt_secret, encrypt_secret
@@ -59,11 +61,56 @@ def provider_catalogue(db=Depends(staff_db)):
             state = "disabled"
         else:
             state = "requires_setup" if implemented else "planned"
+        if not implemented and mine:
+            state = "requires_setup"  # e.g. a saved custom provider waiting for the reviewed adapter
         ad = providers.adapter(entry.id)
         out.append({"id": entry.id, "name": entry.name, "description": entry.description, "auth": entry.auth,
                     "simulated": entry.simulated, "implemented": implemented, "state": state,
-                    "auth_doc": ad.auth_doc if ad else "", "accounts": len(mine)})
+                    "auth_doc": ad.auth_doc if ad else "", "accounts": len(mine),
+                    "endpoint": entry.endpoint, "region": entry.region, "capabilities": list(entry.capabilities),
+                    "kannada": entry.kannada, "origin": entry.origin, "docs_url": entry.docs_url,
+                    "needs_outside_setup": entry.requires_setup})
     return out
+
+
+class CustomProviderIn(BaseModel):
+    name: str = Field(max_length=60)
+    base_url: str = Field(max_length=300)
+    auth_header: str = Field(max_length=41)
+    secret: str = Field(min_length=1, max_length=500)  # write-only
+    models: list[str] = Field(max_length=custom_providers.MAX_MODELS)
+    capabilities: list[str] = Field(max_length=len(custom_providers.CAPABILITIES))
+    monthly_budget_inr: float = Field(500, ge=0, le=1_000_000)
+
+
+@router.post("/ai/custom-providers")
+def add_custom_provider(body: CustomProviderIn, db=Depends(admin_db)):
+    """Save an admin's description of an OpenAI-compatible provider after the address safety checks.
+
+    Nothing is sent to the address: the account is stored as Requires setup, and the AI gateway refuses
+    accounts that aren't Connected, so no model call can reach it until a reviewed adapter exists.
+    """
+    ctx, s = db
+    try:
+        spec = custom_providers.check_spec(body.name, body.base_url, body.auth_header, body.models,
+                                           body.capabilities, get_settings().ai_allowlist,
+                                           custom_providers.system_resolver)
+    except custom_providers.EndpointRefused as e:
+        raise HTTPException(400, str(e)) from e
+    models = [{"id": m, "display_name": m, "declared_capabilities": list(spec.capabilities), "verified": False}
+              for m in spec.models]
+    a = AiAccount(scope="agency", agency_id=ctx.agency_id, provider_id="custom", label=spec.name,
+                  endpoint=spec.base_url, secret_encrypted=encrypt_secret(body.secret),
+                  masked_identity=f"{spec.auth_header}: …{body.secret[-4:]}" if len(body.secret) >= 8
+                  else f"{spec.auth_header}: ••••",
+                  status="requires_setup", models_cache=models, monthly_budget_inr=body.monthly_budget_inr,
+                  last_error="Planned: Seva doesn't call custom providers until the compatible adapter "
+                             "passes platform review.")
+    s.add(a)
+    s.flush()
+    _audit(s, ctx, "ai_account.add_custom", a.label, {"host": spec.base_url.split("/")[2],
+                                                       "models": list(spec.models)})
+    return _account_out(s, a)
 
 
 def _account_out(s, a: AiAccount) -> dict:
@@ -98,6 +145,11 @@ class AccountIn(BaseModel):
 def _test(a: AiAccount) -> None:
     ad = providers.adapter(a.provider_id)
     a.last_test_at = now_utc()
+    if ad is None:
+        # e.g. a saved custom provider: never contacted until a reviewed adapter is installed
+        a.status = "requires_setup"
+        a.last_error = "Planned: no reviewed adapter for this provider yet, so Seva did not contact it."
+        return
     try:
         creds = Credentials(decrypt_secret(a.secret_encrypted), a.endpoint)
         a.masked_identity = ad.validate_credentials(creds)
