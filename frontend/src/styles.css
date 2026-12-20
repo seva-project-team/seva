@@ -235,6 +235,9 @@ td pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
 /* visually hidden header labels (position: absolute) stay inside the scroll area instead of widening the page */
 .table-wrap { position: relative; }
 
+/* Offline band (REQ-UIX-001): the text says it, the colour only supports it */
+.band.offline { background: var(--warn-bg); color: var(--warn-ink); }
+
 /* Connector account facts (REQ-CON-002): label / value pairs that wrap on a phone */
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--s-3); margin: 0; }
 .facts dt { color: var(--n-600); }
