@@ -98,9 +98,10 @@ start, demo people, how to develop and test, layout, where the docs are); detail
 - React 19 + TypeScript, plain CSS built from `frontend/src/styles/tokens.css` (spec: `docs/design-system.md`,
   ADR-028). Use tokens only, never raw colours (a test fails on hex values). Build screens from the shared
   components in `components/ui.tsx`; use Radix primitives for menus, tabs, dialogs and toasts, and Lucide icons.
-- Every user-visible string goes through `t()`; add the Kannada text to
-  `frontend/src/locales/kn.json` (`npm run i18n:check` must pass). Kannada is machine-drafted until a native
-  speaker reviews it.
+- Every user-visible string goes through `t()`; add its Kannada text to the feature's own file,
+  `frontend/src/locales/kn/<feature>.json` (and `en/<feature>.json` for dotted or dynamic keys), never to the
+  base `kn.json`/`en.json`, so parallel PRs add files instead of conflicting on one. `npm run i18n:check` must pass;
+  it also refuses a key defined in two files. Kannada is machine-drafted until a native speaker reviews it.
 - Status is never shown by colour alone (badge = icon + text). Phone-first layouts.
 - Times are stored in UTC and shown in India time (IST).
 - Explain non-obvious decisions in a short comment a second-year engineering student can follow.
