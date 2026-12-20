@@ -71,6 +71,12 @@ phone number or email. **Switch off** stops the link at once. As Lakshmi, **Memb
 the NGO's certificates; an administrator can withdraw one with a reason, which takes its hours off Asha's Passport
 and off every link she shared. Another NGO can't see or withdraw them.
 
+**QR check-in.** From 30 minutes before a shift until it ends, its page shows **Check-in QR code** (once someone
+is confirmed). The code changes every five minutes, so a photo of it stops working. A confirmed volunteer scans it
+and taps **I'm here: check in**; the roster then shows when they arrived. Arriving is not hours: the coordinator
+still confirms attendance, and only that adds hours to the Passport. The optional location check keeps only
+"near the venue" or "not near", never where anyone was.
+
 The yellow bar at the top only exists in the demo. Use it to move the clock forward (for example, to record
 attendance after a shift) or to run the agents immediately.
 
