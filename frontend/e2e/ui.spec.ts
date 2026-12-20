@@ -119,5 +119,6 @@ test("demo controls stay folded and confirm simulated actions with a toast", asy
   await expect(page.getByRole("button", { name: "Run worker now" })).toHaveCount(0);
   await page.getByRole("button", { name: "Demo controls" }).click();
   await page.getByRole("button", { name: "Run worker now" }).click();
-  await expect(page.getByText("The worker ran once.")).toBeVisible();
+  // Radix also mirrors the text into a screen-reader announcer, so look inside the visible toast only
+  await expect(page.locator(".toast").getByText("The worker ran once.")).toBeVisible();
 });
