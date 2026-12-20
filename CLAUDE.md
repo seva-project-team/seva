@@ -5,4 +5,4 @@ Follow [AGENTS.md](AGENTS.md): it is the single source of rules for building Sev
 Quick reminders: deterministic tools before models; `make lint && make test` before calling anything done;
 simulated providers and fictional data only; every new table needs a row-level security policy; every
 user-visible string goes through `t()` with a Kannada entry. Design and ADRs:
-https://claude.ai/artifact/NVkKcAXB1yppjasxhVfNmV
+`docs/architecture/` (arc42 + C4); build only from accepted ADRs.
