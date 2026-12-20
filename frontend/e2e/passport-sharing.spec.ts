@@ -25,7 +25,9 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
     await box.getByRole("button", { name: kn ? "ಲಿಂಕ್ ರಚಿಸಿ" : "Create link" }).click();
     const url = (await box.getByTestId("share-url").textContent())!.trim();
     expect(url).toMatch(/\/verify\/[\w-]{20,}$/);
-    await expect(box.getByRole("img", { name: kn ? "ಈ ಲಿಂಕ್‌ನ QR ಕೋಡ್" : "QR code for this link" })).toBeVisible();
+    const qr = box.getByRole("img", { name: kn ? "ಈ ಲಿಂಕ್‌ನ QR ಕೋಡ್" : "QR code for this link" });
+    await expect(qr).toBeVisible();
+    await expect.poll(() => qr.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);  // really drawn
     await noHorizontalScroll(page);
     await noSeriousA11yIssues(page);
     await shot(page, `share-link-${label}-${lang}`);

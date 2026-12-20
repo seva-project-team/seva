@@ -77,6 +77,7 @@ def test_a_link_for_one_ngo_shows_only_that_ngo_then_shows_revoked(world):
         made = sharing.create_link(s, s.get(User, asha), "For my college", [a], 30, BASE)
     token = made["link"].rsplit("/", 1)[1]
     assert made["qr_svg"].startswith("<svg") and made["status"] == "active"
+    assert 'xmlns="http://www.w3.org/2000/svg"' in made["qr_svg"]  # needed to show it as an <img>
     with session_scope(bypass_rls=True) as s:
         row = s.get(ShareLink, made["id"])
         assert token not in row.token_hash and len(row.token_hash) == 64
