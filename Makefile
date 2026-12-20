@@ -33,7 +33,7 @@ test-functional:  ## whole features over HTTP
 	cd backend && uv run pytest -q tests/functional
 
 trace:            ## requirements traceability matrix
-	python3 scripts/trace.py --markdown docs/requirements/TRACEABILITY.md
+	python3 scripts/trace.py --markdown docs/requirements/TRACEABILITY.md  # local copy, git-ignored
 
 lint:
 	cd backend && uv run ruff check .

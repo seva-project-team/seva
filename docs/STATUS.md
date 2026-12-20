@@ -13,11 +13,13 @@ _Last updated 2026-12-20. Governing spec: `docs/requirements/` and `docs/archite
 | 5. Two model profiles with different effort, simulated mail/calendar/meet, settings reach the worker; activity log, attendance, cross-NGO verified hours (volunteer only) | `engine/ai_config.py`, `providers/sim.py`, `connectors/` | AI call records show `budget_tokens 4096` (A) and `effort medium` (B); Asha's passport 240 min = 120 A + 120 B |
 | 6. Tests, explanation, demo commands | `make test`, `make demo`, README | see below |
 
-## Test results (latest run)
+## Test results
 
-- Backend: **109 passed** (unit, integration, functional). Coverage 79.8% (gate 79%, only moves up). Ruff clean.
-- Frontend: 23 unit + integration tests (vitest, jsdom), typecheck clean, production build OK, Kannada coverage 317/317 strings.
-- UI (Playwright, Chromium): 11 functional tests at 360 px and 1440 px in English and Kannada: no horizontal scroll, 44 px targets, axe WCAG 2.2 AA clean, admin mode colours.
+Live numbers come from CI on every PR and on `main`, so this file doesn't repeat counts (that made parallel PRs
+collide). CI runs ruff, the backend unit, integration and functional suites with a coverage gate, the frontend
+unit and integration tests, Kannada coverage, the UI tests in Chromium, the traceability check and the image build.
+The traceability matrix and UI screenshots are attached to each CI run as artifacts.
+
 - Live walkthrough (`make demo`) against the running API: all checks pass.
 - Docker: image builds; compose brings up db → migrate+seed → api + worker; `/api/health` OK.
 
@@ -34,7 +36,7 @@ Krutrim and AI4Bharat IndicTrans2 (ADR-027); custom providers are address-checke
 The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2 (admin MFA, installable PWA and
 offline check-in, shared lane lifecycle, dead-letter review, Manager suggestions, data export and
 deletion, invitation linking, browser tests, Kannada review). M1 requirements without a test:
-`docs/requirements/untested-m1.txt` (16 of 65 today); `docs/requirements/TRACEABILITY.md` is the full matrix.
+`docs/requirements/untested-m1.txt` (only shrinks; trimmed in cleanup PRs). Full matrix: `make trace` or the CI artifact.
 
 ## Next task
 
