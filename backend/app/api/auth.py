@@ -14,8 +14,10 @@ from ..clock import now
 from ..config import get_settings
 from ..db import session_scope
 from ..domain import otp
+from ..engine import mfa
+from ..engine.timeline import audit
 from ..models import Membership, OtpChallenge, User, VolunteerProfile, WebSession
-from ..security import hash_password, new_token, verify_password
+from ..security import decrypt_secret, hash_password, new_token, verify_password
 from .deps import Ctx, current, require_csrf
 
 router = APIRouter(prefix="/api", dependencies=[Depends(require_csrf)])
@@ -191,17 +193,128 @@ def logout(resp: Response, ctx: Ctx = Depends(current)):
     return {"ok": True}
 
 
+# ---------------------------------------------------------------- two-step sign-in (REQ-IDN-004, ADR-023)
+
+
+class MfaCodeIn(BaseModel):
+    code: str | None = Field(default=None, max_length=10)
+    recovery_code: str | None = Field(default=None, max_length=20)
+
+
+def _mfa_status(user, memberships, session_verified: bool) -> dict:
+    return {"enabled": mfa.is_on(user), "setup_started": bool(user.mfa_pending_secret),
+            "recovery_codes_left": len(user.mfa_recovery or []), "is_admin": mfa.is_admin(user, memberships),
+            "required": mfa.required_for_admins() and mfa.is_admin(user, memberships),
+            "pending": mfa.is_on(user) and not session_verified}
+
+
+def _mfa_error(e: mfa.MfaError) -> HTTPException:
+    return HTTPException(e.status, str(e))
+
+
+@router.post("/auth/mfa/setup")
+def mfa_setup(ctx: Ctx = Depends(current)):
+    """Start setup: a new secret for the authenticator app. It is active only after confirm."""
+    with session_scope(bypass_rls=True) as s:
+        u = s.get(User, ctx.user.id)
+        try:
+            out = mfa.start_setup(u)
+        except mfa.MfaError as e:
+            raise _mfa_error(e) from e
+    return {**out, "simulated_authenticator": get_settings().demo_enabled}
+
+
+@router.post("/auth/mfa/confirm")
+def mfa_confirm(body: MfaCodeIn, ctx: Ctx = Depends(current)):
+    """First correct code turns it on and returns the recovery codes, shown this once."""
+    with session_scope(bypass_rls=True) as s:
+        u = s.get(User, ctx.user.id)
+        t = now(s)
+        try:
+            codes = mfa.confirm_setup(u, body.code or "", t)
+        except mfa.MfaError as e:
+            raise _mfa_error(e) from e
+        ws = s.get(WebSession, ctx.session_id)
+        ws.mfa_verified_at = t  # this browser just proved the second factor
+        # every other browser signed in to this account must now give the second factor too
+        for other in s.execute(select(WebSession).where(WebSession.user_id == u.id,
+                                                        WebSession.id != ctx.session_id)).scalars():
+            other.mfa_verified_at = None
+        audit(s, scope="personal", actor=ctx.actor, action="mfa.enabled", user_id=u.id, details={})
+    return {"ok": True, "recovery_codes": codes}
+
+
+@router.post("/auth/mfa/verify")
+def mfa_verify(body: MfaCodeIn, resp: Response, ctx: Ctx = Depends(current)):
+    """The second step of signing in. Five wrong tries end this browser session."""
+    if not ctx.mfa_pending:
+        return {"ok": True}
+    with session_scope(bypass_rls=True) as s:
+        u = s.get(User, ctx.user.id)
+        ws = s.get(WebSession, ctx.session_id, with_for_update=True)
+        t = now(s)
+        try:
+            how = mfa.check(u, body.code, body.recovery_code, t)
+        except mfa.MfaError as e:
+            ws.mfa_failures += 1
+            failures = ws.mfa_failures
+            if failures >= mfa.MAX_FAILURES:
+                s.delete(ws)
+            err = e
+        else:
+            ws.mfa_verified_at = t
+            ws.mfa_failures = 0
+            audit(s, scope="personal", actor=ctx.actor, action="mfa.verified", user_id=u.id, details={"method": how})
+            left = len(u.mfa_recovery or [])
+            err = None
+    if err is not None:
+        if failures >= mfa.MAX_FAILURES:
+            resp.delete_cookie(get_settings().session_cookie, path="/")
+            raise HTTPException(429, "Too many wrong codes. Please sign in again.")
+        raise HTTPException(400, f"{err} {mfa.MAX_FAILURES - failures} tries left.")
+    return {"ok": True, "method": how, "recovery_codes_left": left}
+
+
+@router.post("/auth/mfa/off")
+def mfa_off(body: MfaCodeIn, ctx: Ctx = Depends(current)):
+    with session_scope(bypass_rls=True) as s:
+        u = s.get(User, ctx.user.id)
+        try:
+            mfa.turn_off(u, body.code or "", now(s))
+        except mfa.MfaError as e:
+            raise _mfa_error(e) from e
+        audit(s, scope="personal", actor=ctx.actor, action="mfa.disabled", user_id=u.id, details={})
+    return {"ok": True}
+
+
+@router.get("/auth/mfa/demo-code")
+def mfa_demo_code(ctx: Ctx = Depends(current)):
+    """Simulated authenticator app, demo only: the current code for this account's secret."""
+    if not get_settings().demo_enabled:
+        raise HTTPException(404, "Not found")
+    with session_scope(bypass_rls=True) as s:
+        u = s.get(User, ctx.user.id)
+        secret = decrypt_secret(u.mfa_pending_secret or u.mfa_secret or "")
+        if not secret:
+            raise HTTPException(409, "Two-step sign-in is not set up.")
+        return {"code": mfa.current_code(secret, now(s)), "simulated": True}
+
+
 @router.get("/me")
 def me(ctx: Ctx = Depends(current)):
+    with session_scope(bypass_rls=True) as s:
+        verified = s.get(WebSession, ctx.session_id).mfa_verified_at is not None
     return {
+        "mfa": _mfa_status(ctx.user, ctx.memberships, verified),
         "user": {"id": str(ctx.user.id), "name": ctx.user.name, "email": ctx.user.email,
                  "phone": otp.mask_phone(ctx.user.phone) if ctx.user.phone else None,
                  "is_platform_reviewer": ctx.user.is_platform_reviewer, "is_demo": ctx.user.is_demo,
                  "language": ctx.user.preferred_language},
         "workspace": ctx.workspace,
-        "memberships": ctx.memberships,
-        "staff_workspaces": [m for m in ctx.memberships if m["status"] == "active"
-                             and {"admin", "coordinator"} & set(m["roles"])],
+        # nothing about NGOs until the second factor is given
+        "memberships": [] if ctx.mfa_pending else ctx.memberships,
+        "staff_workspaces": [] if ctx.mfa_pending else [m for m in ctx.memberships if m["status"] == "active"
+                                                        and {"admin", "coordinator"} & set(m["roles"])],
         "demo": get_settings().demo_enabled,
     }
 

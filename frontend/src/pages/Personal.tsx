@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, ApiError, hm, range, when } from "../api";
 import { useT } from "../i18n";
+import { TwoStepCard } from "../components/TwoStep";
 import { Action, Badge, csv, Field, State, Tabs, useApi } from "../components/ui";
 
 const SHARE_FIELDS = ["display_name", "skills", "languages", "causes"];
@@ -352,6 +353,7 @@ export function Privacy() {
         </div>
         <p className="small muted">{t("Revoking takes effect immediately: every message is re-checked just before it is sent.")}</p>
       </State>
+      <TwoStepCard />
       <YourData />
     </>
   );
