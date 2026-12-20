@@ -53,7 +53,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Every M1 requirement has a test, every REQ id in tests exists
-        run: python3 scripts/trace.py
+        run: python3 scripts/trace.py --markdown traceability.md
+      - name: Traceability matrix (generated, not committed)
+        uses: actions/upload-artifact@v4
+        with: { name: traceability, path: traceability.md }
 
   frontend:
     runs-on: ubuntu-24.04

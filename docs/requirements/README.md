@@ -24,6 +24,8 @@ These files are the source of truth for what Seva must do. They replace SEVA_MAS
 - NGOs issue and revoke only their own certificates; volunteers own share links.
 - Fictional data only; deleted accounts purged after 30 days with anonymised hours.
 - English and Kannada everywhere, Kannada flagged for native review; phone-first.
+- Approved: agent skills and hooks, including development-side Claude Code hooks and skills (ADR-029).
+- Approved: a bounded, recursive self-learning loop with hard limits in code (ADR-030).
 - Approved: Manager suggestions; NGO discovery agent with human-approved first contact (parked).
 - Priority after M1: passport and simple Insights. Map, network, social sharing and discovery agent are parked until after a pilot.
 
@@ -45,5 +47,7 @@ These files are the source of truth for what Seva must do. They replace SEVA_MAS
 | [insights.md](insights.md) | Insights and metrics | 3 (REQ-INS-001 to REQ-INS-003) |
 | [operations.md](operations.md) | Deployment, operations and documentation | 6 (REQ-OPS-001 to REQ-OPS-006) |
 | [verification.md](verification.md) | Verification, demos and field evaluation | 5 (REQ-QA-001 to REQ-QA-005) |
+| [skills-hooks.md](skills-hooks.md) | Agent skills and hooks | 11 (REQ-SKL-001 to REQ-SKL-011) |
+| [learning.md](learning.md) | Self-learning loop | 10 (REQ-LRN-001 to REQ-LRN-010) |
 
-Total: 92 requirements.
+Total: 113 requirements.

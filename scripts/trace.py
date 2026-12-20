@@ -4,10 +4,16 @@ Reads requirement IDs (e.g. REQ-SCHED-003) defined in docs/requirements/*.md and
 mention them (in a docstring or comment) under backend/tests and frontend/src.
 
 A requirement is defined by a markdown heading that starts with its ID, and its priority is read from
-a line like "Priority: M1" below it. The build fails if any M1 requirement has no test, or if a test
-names an ID that doesn't exist.
+a line like "Priority: M1" below it. The build fails if an M1 requirement outside the known-gaps baseline
+has no test, or if a test names an ID that doesn't exist.
 
-Usage: python3 scripts/trace.py [--markdown docs/requirements/TRACEABILITY.md] [--write-baseline]
+The baseline (docs/requirements/untested-m1.txt) only shrinks, but feature PRs don't edit it: a baseline
+entry that gained a test is reported, not failed, so parallel PRs never collide on that file. A cleanup PR
+runs --write-baseline (or CI's --strict check) to drop covered lines.
+
+The matrix (--markdown) is generated, not committed: CI uploads it as the "traceability" artifact.
+
+Usage: python3 scripts/trace.py [--markdown FILE] [--write-baseline] [--strict]
 """
 
 from __future__ import annotations
@@ -20,8 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REQ_ID = re.compile(r"\bREQ-[A-Z]+-\d{3}\b")
 HEADING = re.compile(r"^#{2,4}\s+(REQ-[A-Z]+-\d{3})\b[:\s-]*(.*)$")
 PRIORITY = re.compile(r"\*{0,2}Priority\*{0,2}:\s*\*{0,2}\s*(M\d|All|stretch)", re.I)
-# Known M1 gaps, recorded when the check was turned on. This list may only shrink: the build fails if a
-# requirement here gains a test (remove it) or if an M1 requirement outside it has no test.
+# Known M1 gaps. This list may only shrink: the build fails if an M1 requirement outside it has no test.
 BASELINE = ROOT / "docs" / "requirements" / "untested-m1.txt"
 
 
@@ -79,10 +84,11 @@ def main() -> int:
     for r in missing_m1:
         print(f"  NEW M1 requirement without a test: {r} {reqs[r]['title']}")
     for r in now_covered:
-        print(f"  {r} now has a test: remove it from {BASELINE.relative_to(ROOT)}")
+        print(f"  {r} now has a test: a cleanup PR can drop it from {BASELINE.name}")
     for r in unknown:
         print(f"  unknown ID referenced in tests: {r} ({', '.join(sorted(refs[r]))})")
-    return 1 if (missing_m1 or unknown or now_covered) else 0
+    strict = "--strict" in sys.argv
+    return 1 if (missing_m1 or unknown or (strict and now_covered)) else 0
 
 
 if __name__ == "__main__":
