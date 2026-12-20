@@ -237,6 +237,31 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
 for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
   test(`activity and impact with drill-down, ${label}, ${lang}`, async ({ page }) => {
 
+// Covers: REQ-CON-002
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`two mail accounts with routing, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "farah@seva.demo");
+    await setLang(page, lang);
+    const ws = await page.request.get("/api/me").then((r) => r.json());
+    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    const acc = await page.request.post("/api/agency/settings/connectors", { headers: H,
+      data: { connector_id: "sim-mail", config: { label: `Coordinators ${label}` }, secret: "sim-e2e" } }).then((r) => r.json());
+    await page.goto("/settings");
+    const tab = page.getByRole("tab", { name: lang === "kn" ? "ಕನೆಕ್ಟರ್‌ಗಳು" : "Connectors" });
+    await tab.focus();
+    await page.keyboard.press("Enter");
+    const box = page.getByTestId(`account-${acc.id}`);
+    await box.getByRole("checkbox", { name: lang === "kn" ? "ಸಂಯೋಜಕರಿಗೆ ಟಿಪ್ಪಣಿಗಳು" : "Notes to coordinators" }).check();
+    await box.getByRole("button", { name: lang === "kn" ? "ಮಾರ್ಗ ಉಳಿಸಿ" : "Save routing" }).click();
+    await expect(page.getByTestId(`effect-${acc.id}`)).toContainText(lang === "kn" ? "ಸಂಯೋಜಕರಿಗೆ ಟಿಪ್ಪಣಿಗಳು" : "Notes to coordinators");
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `connector-routing-${label}-${lang}`);
+    await page.request.post(`/api/agency/settings/connectors/${acc.id}`, { headers: H, data: { action: "disable" } });
+  });
+}
+
 // Covers: REQ-AGT-011
 for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
   test(`calendar booking shows evidence, ${label}, ${lang}`, async ({ page }) => {
