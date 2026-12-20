@@ -76,7 +76,7 @@ The main functional requirements, by milestone:
 | F13 | Real AI and connector adapters, MCP discovery | M3 (stretch) |
 | F14 | Marketplace map, NGO-to-NGO network, social share cards, NGO discovery agent | Parked until after a pilot |
 
-This table is the headline view. The full, testable list is in the repository under [`docs/requirements/`](../requirements/README.md): 115 requirements in 16 area files (identity, NGO workspace, marketplace, scheduling, agents, AI providers, connectors, privacy, reliability, passport, UI, Insights, operations, verification, skills and hooks, self-learning). Each has a stable ID such as `REQ-SCH-003`, one “shall” statement, a priority and Given/When/Then acceptance criteria. These files replace the V2 master prompt as the source of truth, and every ADR in section 9 names the requirements it serves.
+This table is the headline view. The full, testable list is in the repository under [`docs/requirements/`](../requirements/README.md): 116 requirements in 16 area files (identity, NGO workspace, marketplace, scheduling, agents, AI providers, connectors, privacy, reliability, passport, UI, Insights, operations, verification, skills and hooks, self-learning). Each has a stable ID such as `REQ-SCH-003`, one “shall” statement, a priority and Given/When/Then acceptance criteria. These files replace the V2 master prompt as the source of truth, and every ADR in section 9 names the requirements it serves.
 
 ### 1.3 Quality goals
 
