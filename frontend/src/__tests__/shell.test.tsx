@@ -16,8 +16,9 @@ function me(over: Record<string, unknown> = {}) {
 
 function stubApi(meBody: object) {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
-    const body = url === "/api/me" ? meBody : [];
-    return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+    // only /api/me is stubbed; screens see "not found" for the rest, which shows their denied state
+    if (url !== "/api/me") return new Response(JSON.stringify({ detail: "Not found." }), { status: 404 });
+    return new Response(JSON.stringify(meBody), { status: 200, headers: { "Content-Type": "application/json" } });
   }));
 }
 

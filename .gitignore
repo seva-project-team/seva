@@ -10,3 +10,4 @@ test-results/
 playwright-report/
 .proxy-ca.crt
 .coverage
+docs/requirements/TRACEABILITY.md

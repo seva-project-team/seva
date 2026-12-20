@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "i18n:check": "node scripts/i18n-check.mjs",
+    "i18n:sort": "node scripts/i18n-sort.mjs",
     "test": "vitest run",
     "e2e": "playwright test"
   },
