@@ -30,3 +30,4 @@ Each file records one decision: its context, the decision, the alternatives we r
 | [ADR-024](0024-insights-from-records.md) | Compute Insights from stored records, never by a model | Accepted |
 | [ADR-025](0025-ngo-discovery-agent.md) | Park the NGO discovery agent; require human-approved first contact | Accepted |
 | [ADR-026](0026-docs-as-code.md) | Keep requirements, architecture and ADRs as markdown in the repository | Accepted |
+| [ADR-028](0028-design-system-and-headless-components.md) | Build the UI from design tokens, Radix headless primitives and Lucide icons | Accepted |

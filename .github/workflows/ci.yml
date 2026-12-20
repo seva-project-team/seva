@@ -68,9 +68,60 @@ jobs:
       - run: npm run i18n:check
       - run: npm run build
 
+  # Functional UI tests: the built app served by the real API on seeded fictional data, in Chromium,
+  # at 360 px and 1440 px, English and Kannada. Checks layout, touch targets and accessibility (axe).
+  ui:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
+    env:
+      SEVA_ENV: test
+      PGPASSWORD: postgres
+      SEVA_DATABASE_URL: postgresql+psycopg://seva_app:seva_app@localhost:5432/seva_test
+      SEVA_MIGRATION_DATABASE_URL: postgresql+psycopg://seva_owner:seva_owner@localhost:5432/seva_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { version: "0.11.32" }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: frontend/.nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - name: Database
+        run: |
+          psql -h localhost -U postgres -f infra/db-init.sql
+          psql -h localhost -U postgres -c "CREATE DATABASE seva_test OWNER seva_owner"
+          psql -h localhost -U postgres -d seva_test -c "CREATE EXTENSION IF NOT EXISTS btree_gist; GRANT USAGE ON SCHEMA public TO seva_app"
+      - name: Migrate and seed
+        working-directory: backend
+        run: uv sync --frozen && uv run alembic upgrade head && uv run python -m app.seed --reset
+      - name: Build the app
+        working-directory: frontend
+        run: npm ci && npm run build
+      - name: Start the API serving the build
+        working-directory: backend
+        run: |
+          SEVA_STATIC_DIR=$GITHUB_WORKSPACE/frontend/dist nohup uv run uvicorn app.main:app --port 8000 > /tmp/api.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:8000/api/health && break; sleep 1; done
+      - name: Browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: UI tests
+        working-directory: frontend
+        run: npm run e2e
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: ui-screens, path: frontend/test-results, if-no-files-found: ignore }
+      - name: API log on failure
+        if: failure()
+        run: cat /tmp/api.log
+
   image:
     runs-on: ubuntu-24.04
-    needs: [backend, frontend, traceability]
+    needs: [backend, frontend, traceability, ui]
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t seva:ci .
