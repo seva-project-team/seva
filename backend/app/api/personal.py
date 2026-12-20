@@ -86,7 +86,8 @@ def put_profile(body: ProfileIn, db=Depends(personal_db)):
 def share_preview(db=Depends(personal_db)):
     """Exactly what an NGO receives when you join or apply. Nothing else is shared."""
     ctx, s = db
-    return {"fields": P.share_preview(s.get(VolunteerProfile, ctx.user.id)),
+    profile = s.get(VolunteerProfile, ctx.user.id)  # staff-only accounts (e.g. the platform reviewer) have none
+    return {"fields": P.share_preview(profile) if profile else {},
             "never_shared": ["email", "phone", "other organizations", "calendar", "AI settings", "locality"]}
 
 
