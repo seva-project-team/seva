@@ -22,11 +22,13 @@ def staff(email, agency_id):
     return c
 
 
+# Covers: REQ-IDN-004 REQ-PRV-005
 def test_csrf_header_required():
     c = TestClient(app)
     assert c.post("/api/demo/login", json={"email": "asha@seva.demo"}).status_code == 403
 
 
+# Covers: REQ-PRV-001 REQ-IDN-008
 def test_cross_tenant_ids_are_denied():
     users, ag, shifts = ids()
     b_staff = staff("farah@seva.demo", ag["tunga-digital"])
@@ -38,6 +40,7 @@ def test_cross_tenant_ids_are_denied():
                      headers=H).status_code == 403
 
 
+# Covers: REQ-IDN-008 REQ-PRV-001
 def test_dual_role_scope_isolation():
     users, ag, shifts = ids()
     ravi = client_for("ravi@seva.demo")
@@ -50,6 +53,7 @@ def test_dual_role_scope_isolation():
     assert ravi.get(f"/api/agency/shifts/{shifts['Saturday maths tutoring'][0]}").status_code == 404
 
 
+# Covers: REQ-IDN-001 REQ-SCH-003 REQ-SCH-004 REQ-SCH-006
 def test_full_http_path_conflict_then_later_slot():
     users, ag, shifts = ids()
     asha = client_for("asha@seva.demo")
@@ -79,6 +83,7 @@ def test_full_http_path_conflict_then_later_slot():
     assert len([c for c in cal if c["status"] == "confirmed"]) == 2
 
 
+# Covers: REQ-AIP-002 REQ-AIP-003 REQ-UIX-006
 def test_settings_reject_unsupported_effort_and_accept_no_effort():
     users, ag, _ = ids()
     lakshmi = staff("lakshmi@seva.demo", ag["malnad-learning"])
@@ -99,6 +104,7 @@ def test_settings_reject_unsupported_effort_and_accept_no_effort():
     assert x.status_code == 422
 
 
+# Covers: REQ-PAS-001 REQ-PAS-004 REQ-PRV-003
 def test_attendance_and_cross_ngo_hours():
     from app.clock import advance
     from app.db import session_scope
@@ -121,6 +127,7 @@ def test_attendance_and_cross_ngo_hours():
     assert farah.get("/api/agency/hours").json()["total_minutes"] == 120
 
 
+# Covers: REQ-UIX-002
 def test_language_preference_follows_the_account():
     c = client_for("nikhil@seva.demo")
     assert c.put("/api/me/language", json={"language": "kn"}, headers=H).status_code == 200

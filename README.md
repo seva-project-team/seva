@@ -62,7 +62,7 @@ docs/      specification (V2 is authoritative), status, backlog
 
 ## Where to read more
 
-- `docs/SEVA_MASTER_PROMPT_V2.md`: the authoritative requirements.
+- `docs/requirements/`: the authoritative requirements (REQ IDs, Given/When/Then).
 - `docs/STATUS.md`: what works today, test results, what's next.
 - `docs/BACKLOG.md`: frozen priority order.
 - `docs/architecture/`: the arc42 design document, C4 diagrams and ADRs.

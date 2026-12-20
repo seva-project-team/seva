@@ -1,0 +1,49 @@
+# Seva requirements
+
+These files are the source of truth for what Seva must do. They replace SEVA_MASTER_PROMPT_V2.md, which was broken down into the requirements below on 2026-12-20, together with the project decisions made that day. The architecture that meets them is in [../architecture/](../architecture/).
+
+## Conventions
+
+- **ID**: `REQ-<AREA>-<NNN>`, stable forever. A removed requirement keeps its ID with status Withdrawn.
+- **Statement**: one "shall" sentence.
+- **Priority**: M1 and M2 are committed; "First after M1" marks the passport and Insights priority; M3 to M5 are stretch; "After pilot" is parked.
+- **Acceptance**: Given/When/Then criteria a test can check.
+- **Traceability**: each test names the REQ IDs it covers (for example in its docstring); ADRs and pull requests list the IDs they touch; CI builds a coverage matrix (REQ-QA-005).
+- Changes go through pull requests only.
+
+## Product principles
+
+1. One volunteer identity across many NGOs. 2. Isolated NGO workspaces. 3. Personal volunteer agents and NGO management agents. 4. Manager and Steward orchestration. 5. Autonomous plan, execute and validate. 6. Humans only when needed. 7. Provider-independent model and effort. 8. MCP and a connector catalogue. 9. Evidence-based improvement. 10. A production-grade lifecycle.
+
+## Project decisions (2026-12-20)
+
+- M1 and M2 are committed; M3 to M5 are stretch.
+- Volunteer-first identity wins where V2 conflicted.
+- Personal agents are recommend-only by default; auto-apply later behind consent; never auto-accept.
+- NGO verification is manual by a platform reviewer, simulated in the demo.
+- NGOs issue and revoke only their own certificates; volunteers own share links.
+- Fictional data only; deleted accounts purged after 30 days with anonymised hours.
+- English and Kannada everywhere, Kannada flagged for native review; phone-first.
+- Approved: Manager suggestions; NGO discovery agent with human-approved first contact (parked).
+- Priority after M1: passport and simple Insights. Map, network, social sharing and discovery agent are parked until after a pilot.
+
+## Areas
+
+| File | Area | Requirements |
+| --- | --- | --- |
+| [identity.md](identity.md) | Identity, accounts and roles | 8 (REQ-IDN-001 to REQ-IDN-008) |
+| [ngo-workspace.md](ngo-workspace.md) | Agency workspace and lifecycle | 7 (REQ-NGO-001 to REQ-NGO-007) |
+| [marketplace.md](marketplace.md) | Marketplace and matching | 6 (REQ-MKT-001 to REQ-MKT-006) |
+| [scheduling.md](scheduling.md) | Scheduling and commitments | 7 (REQ-SCH-001 to REQ-SCH-007) |
+| [agents.md](agents.md) | Agents: Manager, lanes, Steward, personal agents | 12 (REQ-AGT-001 to REQ-AGT-012) |
+| [ai-providers.md](ai-providers.md) | AI providers, models and effort | 6 (REQ-AIP-001 to REQ-AIP-006) |
+| [connectors.md](connectors.md) | Connectors and MCP | 6 (REQ-CON-001 to REQ-CON-006) |
+| [privacy-security.md](privacy-security.md) | Privacy and security | 8 (REQ-PRV-001 to REQ-PRV-008) |
+| [reliability.md](reliability.md) | Reliability | 6 (REQ-REL-001 to REQ-REL-006) |
+| [passport.md](passport.md) | Hours, passport and certificates | 5 (REQ-PAS-001 to REQ-PAS-005) |
+| [ui.md](ui.md) | User interface, languages and accessibility | 6 (REQ-UIX-001 to REQ-UIX-006) |
+| [insights.md](insights.md) | Insights and metrics | 3 (REQ-INS-001 to REQ-INS-003) |
+| [operations.md](operations.md) | Deployment, operations and documentation | 6 (REQ-OPS-001 to REQ-OPS-006) |
+| [verification.md](verification.md) | Verification, demos and field evaluation | 5 (REQ-QA-001 to REQ-QA-005) |
+
+Total: 91 requirements.
