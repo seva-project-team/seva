@@ -361,6 +361,16 @@ tr.muted td { color: var(--n-600); }
   body, .main { background: var(--n-0); }
   .certificate { border-color: var(--n-900); box-shadow: none; }
 }
+/* Privacy: what an organization sees (issue #44) */
+.preview-list { display: grid; gap: var(--s-3); margin: var(--s-2) 0; }
+.preview-list div { display: grid; grid-template-columns: minmax(6rem, 9rem) 1fr; gap: var(--s-3); align-items: start; }
+.preview-list dt { color: var(--n-700); font-size: var(--fs-body-sm); }
+.preview-list dd { margin: 0; }
+.chip-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.chip-list .chip { display: inline-block; font-size: var(--fs-body-sm); background: var(--n-50); border: 1px solid var(--n-100); border-radius: var(--r-pill); padding: 2px var(--s-3); }
+.never-list { margin: var(--s-2) 0 0; padding-left: 1.2rem; display: grid; gap: 4px; color: var(--n-700); }
+.preview-never { border-top: 1px solid var(--n-100); padding-top: var(--s-3); }
+@media (max-width: 480px) { .preview-list div { grid-template-columns: 1fr; gap: 2px; } }
 
 /* QR check-in (REQ-PAS-004) */
 .qr.big { width: min(260px, 70vw); height: auto; aspect-ratio: 1; }
