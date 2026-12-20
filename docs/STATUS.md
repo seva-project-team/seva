@@ -45,7 +45,7 @@ Design approved 2026-12-20; closing the §11.2 gaps one PR at a time. Done: phon
 AI provider catalogue (OpenRouter, Indian providers, custom provider), modern UI, conflict-proof generated files,
 agent skills and hooks (ADR-029), NGO skill wording and suggested skill changes, the measurement layer for
 self-learning (outcome store, metrics, statistics, hard limits, Insights), dead-letter review (REQ-REL-002), shared lane
-lifecycle (ADR-009). Next: the self-learning loop (ADR-030), data workflows, invitation linking, PWA shell, Manager suggestions;
+lifecycle (ADR-009), scheduling lane with booking evidence (REQ-AGT-011). Next: the self-learning loop (ADR-030), data workflows, invitation linking, PWA shell, Manager suggestions;
 then passport certificates and simple Insights charts.
 
 ## Blockers
