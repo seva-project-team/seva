@@ -8,6 +8,7 @@ import * as Personal from "./pages/Personal";
 import * as Org from "./pages/Org";
 import { SettingsPage } from "./pages/Settings";
 import { InsightsPage } from "./pages/Insights";
+import { Learning } from "./pages/Learning";
 import { Join } from "./pages/Join";
 import { CertificatePage, VerifyPage } from "./components/PassportSharing";
 import { CheckinPage } from "./components/QrCheckin";
@@ -16,6 +17,7 @@ import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
   Award, Bot, Building2, CalendarDays, Check, ChevronDown, CircleUserRound, ClipboardList, HeartHandshake, Inbox, Languages,
   BarChart3, LayoutDashboard, LogOut, Search, Settings, ShieldCheck, Sparkles, UserRound, Users, type LucideIcon,
+  FlaskConical,
 } from "lucide-react";
 import { DemoBar } from "./components/DemoBar";
 import { useToast } from "./components/toast";
@@ -90,6 +92,7 @@ export default function App() {
                   <Route path="/decisions" element={<Org.Decisions />} />
                   <Route path="/members" element={<Org.Members />} />
                   <Route path="/insights" element={<InsightsPage />} />
+                  <Route path="/learning" element={<Learning />} />
                   <Route path="/settings" element={<SettingsPage />} />
                 </>
               )}
@@ -136,6 +139,7 @@ function Shell({ me, children }: { me: Me; children: ReactNode }) {
        { to: "/decisions", label: t("nav.decisions"), phone: t("tab.decisions"), icon: Inbox },
        { to: "/members", label: t("nav.members"), phone: t("tab.members"), icon: Users },
        { to: "/insights", label: t("nav.insights"), icon: BarChart3 },
+       { to: "/learning", label: t("nav.learning"), icon: FlaskConical },
        { to: "/settings", label: t("nav.settings"), icon: Settings }];
   const extra: Link[] = personal
     ? [{ to: "/register-agency", label: t("Register an organization"), icon: Building2 },
