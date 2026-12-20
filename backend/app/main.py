@@ -17,6 +17,20 @@ from .domain.placement import DomainError
 app = FastAPI(title="Seva API", version="0.1.0")
 
 
+@app.middleware("http")
+async def privacy_headers(request: Request, call_next):
+    """API answers are per person and per workspace: never cache them, so switching agency or signing out leaves
+    no earlier workspace's data in the browser cache (REQ-NGO-007). Links never leak via the Referer header
+    (invitation links carry a one-time token)."""
+    resp = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        resp.headers.setdefault("Cache-Control", "no-store")
+        resp.headers.setdefault("Vary", "Cookie")
+    resp.headers.setdefault("Referrer-Policy", "no-referrer")
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    return resp
+
+
 @app.exception_handler(DomainError)
 def domain_error(request: Request, exc: DomainError):
     # `private` details are only ever produced for the person who triggered the action

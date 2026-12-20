@@ -271,6 +271,28 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
   });
 }
 
+
+// Covers: REQ-NGO-007
+test("switching workspace leaves no roster of the previous agency on screen", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await signInAs(page, "ravi@seva.demo");
+  await setLang(page, "en");
+  const me = await page.request.get("/api/me").then((r) => r.json());
+  const b = me.staff_workspaces.find((w: any) => w.agency_name.startsWith("Tunga"));
+  await page.request.post("/api/me/workspace", { data: { workspace: b.agency_id }, headers: H });
+  await page.goto("/members");
+  await expect(page.getByRole("table").first()).toContainText("Farah");
+  await page.getByRole("button", { name: "Switch workspace" }).click();
+  await page.getByRole("menuitem", { name: /Personal|My space/ }).click();
+  await expect(page.locator(".band")).not.toContainText("Tunga");
+  await expect(page.locator("body")).not.toContainText("Farah");
+  await page.goBack();
+  await expect(page.locator("body")).not.toContainText("Farah");
+  const api = await page.request.get("/api/agency/members");
+  expect(api.ok()).toBeFalsy();
+  expect(api.headers()["cache-control"]).toBe("no-store");
+});
+
 // Covers: REQ-PRV-007
 for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
   test(`your data: download and guarded deletion, ${label}, ${lang}`, async ({ page }) => {
