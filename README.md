@@ -36,7 +36,7 @@ an account with no NGO, or Asha's fictional number `90000 00001` to sign in as h
 | Lakshmi | Coordinator, Malnad Learning Trust | Offer places, ask the agent to staff a shift, record attendance. |
 | Farah | Admin, Tunga Digital Seva | Her roster shows only her NGO's records. |
 | Ravi | Volunteer at one NGO, coordinator at the other | Switch between the two with the workspace menu. |
-| Nikhil | New volunteer, no NGO yet | Discover opportunities and join an NGO. |
+| Nikhil | New volunteer, no NGO yet | Discover opportunities and join an NGO, or **Register an organization**. |
 | Priya | Platform reviewer | Approve a newly registered NGO (simulated check). |
 
 The yellow bar at the top only exists in the demo. Use it to move the clock forward (for example, to record
@@ -79,6 +79,15 @@ report**. Open any run under **Agent activity** to see, for each lane, which ste
 has walked, its retries, when it will wake up next, what it is waiting for and the evidence it recorded. A
 lane that does something must check it against the real records (offers, outbox) before it finishes;
 if it doesn't, Seva undoes that pass and retries it.
+
+Registering an organization is a five-step wizard: **organization** (name, type, region, language, time
+zone), **administrator and evidence** (who is responsible, registration number, what the reviewer can
+check), **policies** (who can join, how long records are kept, what agents may do on their own),
+**integrations** (optional, simulated) and **test and submit**. Each step is saved as you finish it, so you
+can close the page and come back to the same step. The test is a dry run of your choices with fictional
+volunteers: it sends nothing and calls no AI model, and payments, spending or reaching non-members without a
+person's OK always fail it. Only then can you submit to the platform reviewer. If the reviewer asks for a
+correction, the same wizard opens again.
 
 Privacy by default: API answers are never cached by the browser, so switching from one NGO's workspace to
 another (or signing out) leaves none of the first NGO's data behind.
