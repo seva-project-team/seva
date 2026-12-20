@@ -60,7 +60,9 @@ variant before saving (required details present, no contact details, links or pr
 language) and it applies only to your organization. **Roll back** returns to the previous version.
 Suggested changes from the agents wait in the same place until you accept, edit or dismiss them.
 
-**Insights** (staff menu) shows what actually happened, measured from stored records and never by AI: the
+**Insights** starts with **Activity and impact**: seats filled (overall and per activity, last and next
+30 days), how many people showed up, verified hours by month and decisions waiting. Tap any number or bar
+to see exactly the records it counted; the count always matches. Below that, the learning metrics, measured from stored records and never by AI: the
 volunteer funnel (invited → replied → accepted → attended → verified), reply, acceptance, attendance,
 no-show and cancellation rates with 95% ranges, time to fill, Steward refusals, duplicate effects (always
 0) and model cost per filled place. Rates based on fewer than 30 people say "not enough data". You can
