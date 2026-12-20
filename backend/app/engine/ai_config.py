@@ -88,9 +88,10 @@ def check_choice(s: Session, agency_id: uuid.UUID, choice: dict) -> tuple[bool, 
         acc_id = uuid.UUID(str(choice["account_id"]))
     except ValueError:
         return False, "Invalid account id.", None, None
-    # Explicit agency filter in addition to row-level security: one tenant can never pick another's account.
-    acc = s.execute(select(AiAccount).where(AiAccount.id == acc_id, AiAccount.agency_id == agency_id)
-                    ).scalar_one_or_none()
+    # Explicit scope filter in addition to row-level security: one tenant can never pick another's account,
+    # and an agency never uses a person's account (or the reverse).
+    acc = s.execute(select(AiAccount).where(AiAccount.id == acc_id, AiAccount.agency_id == agency_id,
+                                            AiAccount.scope == "agency")).scalar_one_or_none()
     if not acc:
         return False, "That AI account does not belong to this agency.", None, None
     if acc.status != "connected":
@@ -137,3 +138,26 @@ def snapshot(s: Session, agency_id: uuid.UUID, settings: AiSettingsVersion | Non
              run_override: dict | None = None) -> dict:
     """Pinned per run: the worker uses exactly this, even if settings change mid-run."""
     return {lane: resolve(s, agency_id, settings, lane, run_override).to_dict() for lane in AI_LANES}
+
+
+def personal_profile(s: Session, user_id: uuid.UUID, choice: dict | None) -> dict:
+    """Personal assistant config: the person's own account, or an approved platform profile.
+    Never an NGO's account (no cross-scope fallback)."""
+    q = select(AiAccount).where(AiAccount.status == "connected")
+    accs = s.execute(q).scalars().all()
+    allowed = [a for a in accs if a.scope == "platform" or (a.scope == "personal" and a.user_id == user_id)]
+    acc = None
+    if choice and choice.get("account_id"):
+        acc = next((a for a in allowed if str(a.id) == str(choice["account_id"])), None)
+    acc = acc or next((a for a in allowed if a.scope == "platform"), None)
+    if not acc:
+        return {"provider_id": "deterministic", "model": "templates"}
+    model = (choice or {}).get("model") or "banyan-small"
+    m = model_info(acc, model)
+    effort = (choice or {}).get("effort", "provider_default")
+    if not m or (effort != "provider_default" and (not m.reasoning or not m.reasoning.accepts(effort))):
+        effort = "provider_default"
+    return {"source": "personal" if acc.scope == "personal" else "platform_profile", "account_id": str(acc.id),
+            "account_label": acc.label, "provider_id": acc.provider_id, "model": model, "effort": effort,
+            "max_output_tokens": 400, "timeout_s": 30, "valid": bool(m), "problem": "" if m else "unknown model",
+            "scope": acc.scope}

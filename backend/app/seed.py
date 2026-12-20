@@ -31,6 +31,7 @@ from .models import (
     AiAccount,
     AiSettingsVersion,
     ConnectorAccount,
+    ConsentGrant,
     Membership,
     Opportunity,
     PolicyVersion,
@@ -175,6 +176,9 @@ def run() -> None:
         _member(s, ravi, a, ["volunteer"], p_ravi)
         _member(s, ravi, b, ["coordinator"])
         _member(s, asha, a, ["volunteer"], p_asha)
+        if not s.execute(select(ConsentGrant).where(ConsentGrant.user_id == asha.id)).first():
+            # Asha opted in to email from NGO A only (B and others reach her in-app)
+            s.add(ConsentGrant(user_id=asha.id, agency_id=a.id, purpose="contact", channel="email"))
 
         # matching pool: fictional discoverable adults; two are members of A, the rest are marketplace-only
         pool = [("meena@seva.demo", "Meena Gowda", ["maths", "teaching"], True),
