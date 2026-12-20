@@ -826,7 +826,6 @@ suites. What still differs from the accepted ADRs:
 | Passport shows verified totals; no certificates or share links | ADR-018, REQ-PAS-001 | First after M1 |
 | No export, correction or deletion workflows; no 30-day purge job | ADR-019, REQ-PRV-007 | Build the M1 workflows and the purge job |
 | No verified invitation linking (NGO invites a person by phone or email) | REQ-IDN-003 | Add invitation tokens that link to an existing account |
-| Waitlist promotion after a cancellation is partial | REQ-SCH-007 | Promote the next waitlisted applicant through the offer flow |
 | No Insights charts | ADR-024 | First after M1 |
 | No browser (end-to-end UI) tests | REQ-QA-001 | Add Playwright tests for the M1 demo scenarios |
 | Kannada text is machine-drafted | REQ-UIX-002 | Native-speaker review |
