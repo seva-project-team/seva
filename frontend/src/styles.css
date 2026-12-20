@@ -232,3 +232,7 @@ td pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
 .evidence { min-width: 200px; max-width: 320px; }
 .evidence ul { margin: 0; padding-left: var(--s-4); }
 .evidence summary { cursor: pointer; color: var(--brand-700); margin-top: var(--s-1); }
+/* Registration wizard (REQ-NGO-001): finished steps are links back; the failed test lines read as errors */
+.wizard-steps { margin-bottom: var(--s-3); }
+.wizard-steps li.done button.link { color: inherit; text-decoration: none; }
+.danger-text { color: var(--bad-ink); }
