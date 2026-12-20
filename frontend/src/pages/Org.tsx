@@ -20,6 +20,7 @@ export function Home() {
             <StatTile label="Agent decisions waiting" value={data.needs_input.decisions.length} />
             <StatTile label="Membership requests" value={data.needs_input.membership_requests} />
             <StatTile label="Blocked messages" value={data.needs_input.blocked_actions} />
+            <StatTile label="Failed work to review" value={data.needs_input.dead_letter ?? 0} />
             <StatTile label="Verified hours issued by you" value={hm(data.verified_minutes)} />
           </div>
           {data.needs_input.decisions.length > 0 && (
@@ -231,11 +232,12 @@ export function Agents() {
   const runs = useApi<any[]>("/api/agency/runs", 6000);
   const act = useApi<any[]>(tab === "activity" ? "/api/agency/activity" : null, 6000);
   const out = useApi<any[]>(tab === "outbox" ? "/api/agency/outbox" : null, 6000);
+  const dead = useApi<any[]>(tab === "review" ? "/api/agency/dead-letter" : null, 6000);
   return (
     <>
       <h1>{t("nav.agents")}</h1>
       <p className="muted">{t("Each run has a deterministic Manager plan; the Steward checks every action against your agent permissions.")}</p>
-      <Tabs tabs={[["runs", "Runs"], ["activity", "Activity log"], ["outbox", "Outgoing messages"]]} value={tab} onChange={setTab}>
+      <Tabs tabs={[["runs", "Runs"], ["activity", "Activity log"], ["outbox", "Outgoing messages"], ["review", "Needs review"]]} value={tab} onChange={setTab}>
       {tab === "runs" && (
         <State loading={runs.loading} error={runs.error} empty={runs.data?.length === 0}>
           {runs.data?.map((r) => (
@@ -262,6 +264,30 @@ export function Agents() {
             </tbody>
           </table></div>
         </State>
+      )}
+      {tab === "review" && (
+        <>
+          <p className="small muted">{t("Work that kept failing stops here instead of retrying forever. Replay checks with the provider first, so nothing is sent twice. Only admins can replay or discard.")}</p>
+          <State loading={dead.loading} error={dead.error} empty={dead.data?.length === 0} emptyText={t("Nothing is waiting for review.")}>
+            <div className="table-wrap" tabIndex={0} role="region" aria-label={t("Needs review")}><table>
+              <thead><tr><th scope="col">{t("When")}</th><th scope="col">{t("What failed")}</th><th scope="col">{t("Last error")}</th><th scope="col">{t("Replays")}</th><th scope="col"><span className="sr-only">{t("Actions")}</span></th></tr></thead>
+              <tbody>
+                {dead.data?.map((d) => (
+                  <tr key={d.id}>
+                    <td className="small">{when(d.at)}</td>
+                    <td>{d.what}</td>
+                    <td className="small">{d.error}</td>
+                    <td>{d.replays}</td>
+                    <td className="row">
+                      <Action onRun={async () => { await api.post(`/api/agency/dead-letter/${d.kind}/${d.id}/replay`); dead.reload(); }}>{t("Replay")}</Action>
+                      <Action className="secondary" confirm={t("Discard this item? It will not be tried again.")} onRun={async () => { await api.post(`/api/agency/dead-letter/${d.kind}/${d.id}/discard`, { reason: "" }); dead.reload(); }}>{t("Discard")}</Action>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table></div>
+          </State>
+        </>
       )}
       </Tabs>
     </>
