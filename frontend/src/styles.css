@@ -269,3 +269,21 @@ button.row-button, button.row-button:hover { background: none; box-shadow: none;
 .wizard-steps { margin-bottom: var(--s-3); }
 .wizard-steps li.done button.link { color: inherit; text-decoration: none; }
 .danger-text { color: var(--bad-ink); }
+/* Passport: ranked bars with the value written beside each one (REQ-PAS-001) */
+.barlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.barlist li { display: grid; grid-template-columns: minmax(6rem, 9rem) 1fr auto; gap: var(--s-2); align-items: center; font-size: var(--fs-body-sm); }
+.barlist-track { height: 8px; background: var(--n-100); border-radius: 4px; overflow: hidden; }
+.barlist-bar { display: block; height: 100%; background: var(--brand-500); border-radius: 4px; }
+.barlist-value { font-variant-numeric: tabular-nums; font-weight: 600; }
+tr.muted td { color: var(--n-600); }
+/* On phones each Passport record becomes a small card: activity and time first, then NGO, date and status */
+@media (max-width: 760px) {
+  .records-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .records-table, .records-table tbody { display: block; }
+  .records-table tr { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s-2); padding: var(--s-3); border-bottom: 1px solid var(--n-100); }
+  .records-table td { display: block; padding: 0; border: 0; }
+  .records-table .rec-title { grid-column: 1; grid-row: 1; font-weight: 600; }
+  .records-table .rec-time { grid-column: 2; grid-row: 1; text-align: right; font-weight: 600; }
+  .records-table .rec-org, .records-table .rec-date { grid-column: 1 / -1; font-size: var(--fs-body-sm); color: var(--n-600); }
+  .records-table .rec-status { grid-column: 1 / -1; }
+}
