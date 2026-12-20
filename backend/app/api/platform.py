@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from ..clock import now
+from ..config import get_settings
 from ..db import session_scope
 from ..engine import steward
 from ..models import Agency, AgencyTransition, LaneTask, Membership, Outbox
@@ -104,6 +105,10 @@ def platform_transition(aid: uuid.UUID, body: TransitionIn, ctx: Ctx = Depends(r
         if not a:
             raise HTTPException(404, "Not found.")
         ev = {}
+        if body.to == "verified" and not get_settings().demo_enabled:
+            # REQ-NGO-003: the only verification that exists today is simulated, which must never
+            # activate a real production tenant.
+            raise HTTPException(409, "Simulated verification is disabled in production; real verification is planned.")
         if body.to == "verified":
             a.verification = "simulated"
             ev = {"method": "SIMULATED manual review", "registration_number":
