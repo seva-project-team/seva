@@ -144,3 +144,25 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
     await shot(page, `settings-skills-${label}-${lang}`);
   });
 }
+
+// Covers: REQ-SKL-004
+test("an admin saves their own wording and rolls it back", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await signInAs(page, "lakshmi@seva.demo");
+  await setLang(page, "en");
+  const ws = await page.request.get("/api/me").then((r) => r.json());
+  await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+  await page.goto("/settings");
+  await page.getByRole("tab", { name: "Message skills" }).focus();
+  await page.keyboard.press("Enter");
+  const box = page.getByTestId("skill-wording");
+  const en = box.getByRole("textbox").first();
+  await en.fill("{agency} gladly invites you to \"{title}\" on {when} ({where}). Open Seva to reply.");
+  await box.getByRole("button", { name: "Save as new version" }).click();
+  await expect(box).toContainText("You use your own wording");
+  await noHorizontalScroll(page);
+  await noSeriousA11yIssues(page);
+  await shot(page, "settings-skill-wording-phone-en");
+  await box.getByRole("button", { name: "Roll back" }).click();
+  await expect(box).toContainText("You use the platform wording");
+});

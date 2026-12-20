@@ -55,6 +55,11 @@ email, and see the checks that run before and after every action. When the agent
 invitation email is written in the volunteer's language (Kannada email carries an English copy), and the
 activity log names the skill version and every check that ran.
 
+As an admin you can also give a skill your own wording, in English and Kannada. Seva checks it in every
+variant before saving (required details present, no contact details, links or promises, the right
+language) and it applies only to your organization. **Roll back** returns to the previous version.
+Suggested changes from the agents wait in the same place until you accept, edit or dismiss them.
+
 ## Develop without Docker
 
 You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 22 and PostgreSQL 16.

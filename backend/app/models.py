@@ -641,6 +641,29 @@ class Decision(Base):
     created_at: Mapped[datetime] = created()
 
 
+class SkillVersion(Base):
+    """An NGO's own wording for a runtime skill (ADR-029, REQ-SKL-004/005). Agency-scoped: other NGOs keep
+    using the platform version. `proposed` rows (from the Manager or the Learning lane) are never used until
+    an admin accepts them."""
+
+    __tablename__ = "skill_versions"
+    __table_args__ = (UniqueConstraint("agency_id", "skill_id", "version"),)
+    id: Mapped[uuid.UUID] = uid()
+    agency_id: Mapped[uuid.UUID] = agency_fk()
+    skill_id: Mapped[str] = mapped_column(String(60))
+    version: Mapped[int] = mapped_column(Integer)
+    body: Mapped[dict] = mapped_column(JSONB, default=dict)  # {"en": "...", "kn": "..."}
+    # proposed | active | superseded | rolled_back | dismissed
+    status: Mapped[str] = mapped_column(String(20), default="active", index=True)
+    source: Mapped[str] = mapped_column(String(20), default="admin")  # admin | manager
+    note: Mapped[str] = mapped_column(Text, default="")
+    evidence: Mapped[dict] = mapped_column(JSONB, default=dict)  # e.g. observed reply rates behind a suggestion
+    created_by: Mapped[str] = mapped_column(String(200), default="")
+    decided_by: Mapped[str] = mapped_column(String(200), default="")
+    decided_at: Mapped[datetime | None] = ts()
+    created_at: Mapped[datetime] = created()
+
+
 class ActivityLog(Base):
     __tablename__ = "activity_log"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -708,6 +731,8 @@ DUAL_TABLES = [  # agency rows that the person they are about may also read (per
     "memberships", "applications", "offers", "commitments", "transitions", "attendance", "service_records",
     "consent_grants",
 ]
+# Tables added after revision 0001 get their policies in their own migration (0001 reads the lists above):
+LATER_AGENCY_TABLES = ["skill_versions"]  # 0003
 MIXED_SCOPE_TABLES = [  # rows are either agency-scoped or personal-scoped
     "lane_tasks", "activity_log", "ai_calls", "audit_events",
 ]
