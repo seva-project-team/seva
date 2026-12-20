@@ -24,6 +24,10 @@ docker compose up --build
 
 Open http://localhost:8000 and pick a demo person from the list. The password for everyone is `seva-demo`.
 
+You can also sign in the way real volunteers will: with a mobile number and a one-time code. SMS is
+simulated, so the demo shows the code on screen. Try a new number (for example `98765 43210`) to create
+an account with no NGO, or Asha's fictional number `90000 00001` to sign in as her.
+
 ## Try the demo
 
 | Sign in as | Role | Try this |
