@@ -904,7 +904,6 @@ suites. What still differs from the accepted ADRs:
 | Manager suggestions are designed only | ADR-021 | Add `manager_suggestions` table (RLS), lane inbox, accept/edit/dismiss, Steward check |
 | Passport shows verified totals; no certificates or share links | ADR-018, REQ-PAS-001 | First after M1 |
 | No export, correction or deletion workflows; no 30-day purge job | ADR-019, REQ-PRV-007 | Build the M1 workflows and the purge job |
-| No verified invitation linking (NGO invites a person by phone or email) | REQ-IDN-003 | Add invitation tokens that link to an existing account |
 | Insights shows learning metrics (funnel, rates with 95% ranges, A/B comparison of skill versions, daily counts) from the append-only outcome store; activity and impact charts are not built, and the learning loop itself (proposals, replay, staged rollout) is M3 | ADR-024, ADR-030, REQ-LRN-002 to 007 | Add activity and impact charts; then the Learning lane on top of the outcome store, statistics and hard limits |
 | Browser tests cover the design system and the message skills screen, not yet the M1 demo scenarios | REQ-QA-001 | Add Playwright tests for the M1 demo scenarios |
 | Skills and hooks are built, including NGO wording with rollback and suggested skill changes that wait for an admin; suggestions are made by hand in the demo because the Manager suggestions flow and the Learning lane are not built | ADR-021, ADR-030, REQ-SKL-005 | Let the Manager (and later the Learning lane) create skill suggestions from observed reply rates |
