@@ -2,7 +2,7 @@
 
 This is the single source of rules for anyone (human or AI agent) changing this repository.
 `CLAUDE.md` only points here. Design decisions live in `docs/architecture/`: the arc42 design document with C4 diagrams and the ADRs
-(shared draft: https://claude.ai/artifact/NVkKcAXB1yppjasxhVfNmV). Requirements: `docs/SEVA_MASTER_PROMPT_V2.md`.
+(shared draft: https://claude.ai/artifact/NVkKcAXB1yppjasxhVfNmV). Requirements: `docs/requirements/`.
 **No implementation starts until the ADRs it depends on are accepted there.**
 
 ## 1. Golden rule: deterministic first

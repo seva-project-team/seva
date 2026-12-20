@@ -38,6 +38,7 @@ def accept(user, offer_id, replaces=None):
         return P.accept_offer(s, user, offer_id, replaces=replaces).id
 
 
+# Covers: REQ-IDN-001 REQ-SCH-003 REQ-SCH-004 REQ-SCH-006 REQ-PRV-002
 def test_one_account_two_ngos_private_conflict_and_later_slot():
     users, ag, shifts = ids()
     asha, a, b = users["asha"], ag["malnad-learning"], ag["tunga-digital"]
@@ -85,6 +86,7 @@ def test_one_account_two_ngos_private_conflict_and_later_slot():
         assert [c.id for c in s.execute(select(Commitment)).scalars()] == [c_b]
 
 
+# Covers: REQ-SCH-001 REQ-SCH-002
 def test_duplicate_application_rejected():
     users, ag, shifts = ids()
     nikhil = users["nikhil"]
@@ -96,6 +98,7 @@ def test_duplicate_application_rejected():
     assert e.value.code == "duplicate"
 
 
+# Covers: REQ-SCH-002 REQ-SCH-003
 def test_simultaneous_overlapping_acceptances_only_one_wins():
     users, ag, shifts = ids()
     meena = users["meena"]
@@ -118,6 +121,7 @@ def test_simultaneous_overlapping_acceptances_only_one_wins():
     assert sorted(results) == ["ok", "time_conflict"]
 
 
+# Covers: REQ-SCH-002
 def test_last_seat_race():
     users, ag, shifts = ids()
     b = ag["tunga-digital"]
@@ -140,6 +144,7 @@ def test_last_seat_race():
     assert results.count("ok") == 3 and results.count("shift_full") == 1
 
 
+# Covers: REQ-SCH-002
 def test_offer_consumed_once():
     users, ag, shifts = ids()
     with personal(users["asha"]) as s:
@@ -149,6 +154,7 @@ def test_offer_consumed_once():
     assert e.value.code == "offer_used"
 
 
+# Covers: REQ-SCH-006
 def test_reschedule_keeps_old_booking_on_failure():
     users, ag, shifts = ids()
     asha, b = users["asha"], ag["tunga-digital"]

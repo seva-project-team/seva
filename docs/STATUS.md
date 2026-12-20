@@ -1,6 +1,6 @@
 # Status
 
-_Last updated 2026-12-20. Governing spec: `docs/SEVA_MASTER_PROMPT_V2.md`. Design frozen; priorities in `BACKLOG.md`._
+_Last updated 2026-12-20. Governing spec: `docs/requirements/` and `docs/architecture/`. Design frozen; priorities in `BACKLOG.md`._
 
 ## Milestone 1: done (all six V2 acceptance areas pass)
 
@@ -29,16 +29,17 @@ NGO verification, email verification, MCP server. Real vendors are listed as Pla
 
 ## Known gaps
 
-- Kannada text is machine-drafted; needs native-speaker review.
-- Phone layout works (single column) but bottom navigation is not built yet.
-- Personal assistant settings screen saves mode only; per-person model choice is basic.
-- Starlette prints a deprecation warning about the test client's httpx; harmless.
+The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2 (sign-in by phone
+OTP, PWA and offline check-in, shared lane lifecycle, dead-letter review, Manager suggestions, data export and
+deletion, invitation linking, waitlist promotion, browser tests, Kannada review). M1 requirements without a test:
+`docs/requirements/untested-m1.txt` (33 of 65 today); `docs/requirements/TRACEABILITY.md` is the full matrix.
 
 ## Next task
 
-Phone polish (bottom nav), then passport certificates and simple Insights charts (see BACKLOG.md).
+Feature coding is paused until Vivek reviews the design set. After that: close the §11.2 gaps that block M1
+(phone OTP, PWA shell, lane lifecycle, dead-letter review, data workflows) with tests for each untested M1
+requirement, then passport certificates and simple Insights charts.
 
 ## Blockers
 
-- GitHub: this environment can't create repositories. Waiting for Vivek to create an empty private
-  `vivekbasappa/seva`; then push the local `main` branch.
+- Branch protection on `main` needs GitHub Pro for a private repo, so CI is advisory until then.

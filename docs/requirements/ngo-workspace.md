@@ -1,0 +1,83 @@
+# Agency workspace and lifecycle
+
+Area code `NGO`. Status of every requirement: Accepted, 2026-12-20.
+
+## REQ-NGO-001: Agency registration wizard
+
+- **Priority:** M1 (basic), M2 (full)
+- **Source:** V2 §4
+
+The system shall provide a resumable wizard for agency identity, responsible administrator, region, language, time zone, verification evidence, membership policy, data policy, delegated actions, optional integrations and a test workflow, supporting NGOs, trusts, NSS units, foundations, community groups and custom types.
+
+**Acceptance criteria**
+
+- Given an admin closes the wizard halfway, when they return, then it resumes at the same step.
+
+## REQ-NGO-002: Agency state machine
+
+- **Priority:** M1
+- **Source:** V2 §4; ADR-017
+
+The system shall persist agency states draft, submitted, needs correction, verified, active, suspended, offboarding, archived and deletion pending, recording evidence, actor, version and reason for each transition.
+
+**Acceptance criteria**
+
+- Given an agency is submitted, when the reviewer asks for correction, then the state is needs correction with the reason recorded.
+
+## REQ-NGO-003: Manual verification, simulated in demo
+
+- **Priority:** M1
+- **Source:** V2 §4; ADR-017
+
+The system shall require a platform reviewer to verify an agency before it can publish, label demo verification as simulated, and never let simulated verification activate a real production tenant.
+
+**Acceptance criteria**
+
+- Given an unverified agency, when it tries to publish, then publishing is refused.
+- Given SEVA_ENV=production, when simulated verification is attempted, then it is refused.
+
+## REQ-NGO-004: Suspension and resumption
+
+- **Priority:** M2
+- **Source:** V2 §4
+
+The system shall stop all new side effects, including scheduled retries, for a suspended agency, and on resumption re-evaluate deadlines, permissions and stale work.
+
+**Acceptance criteria**
+
+- Given an agency with queued invitations, when it is suspended, then no invitation is sent.
+
+## REQ-NGO-005: Members, roles and offboarding
+
+- **Priority:** M2 (members), M4 (offboarding)
+- **Source:** V2 §4
+
+The system shall support invitations, removal, role changes, verified ownership transfer and reactivation, prevent removal of the last administrator, and offboard by freezing writes, inventorying commitments, revoking grants and webhooks, exporting authorized records and purging eligible data on schedule.
+
+**Acceptance criteria**
+
+- Given one admin remains, when they try to remove themselves, then it is refused.
+
+## REQ-NGO-006: NGO discovery agent (parked)
+
+- **Priority:** After pilot
+- **Source:** Project decision 2026-12-20; ADR-025
+
+The system shall, when built, find NGOs from public sources, draft personal invites that a platform admin approves before first contact, keep a do-not-contact list, and pre-fill onboarding on acceptance.
+
+**Acceptance criteria**
+
+- Given a drafted invite, when no admin has approved it, then nothing is sent.
+- Given an NGO declines, when the agent runs again, then that NGO is never contacted.
+
+## REQ-NGO-007: Agency switch clears context
+
+- **Priority:** M1
+- **Source:** V2 §4
+
+The system shall clear cached screens, searches and assistant state when a user switches agency.
+
+**Acceptance criteria**
+
+- Given Kiran viewed B's roster, when he switches to another agency, then no B data remains in the page or cache.
+
