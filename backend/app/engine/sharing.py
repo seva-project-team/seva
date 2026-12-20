@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import io
 import secrets
 import uuid
 from datetime import timedelta
@@ -34,7 +35,11 @@ def _digest(token: str) -> str:
 
 def qr_svg(text: str) -> str:
     """An inline SVG QR code. Black on white, quiet zone kept, so phone cameras read it on screen and on paper."""
-    return segno.make(text, error="m").svg_inline(scale=4, dark="#111111", light="#ffffff", border=4)
+    buf = io.BytesIO()
+    # svgns: the SVG must declare its namespace, or browsers refuse it when it is shown as an <img> data URI
+    segno.make(text, error="m").save(buf, kind="svg", xmldecl=False, svgns=True, svgclass=None, lineclass=None,
+                                     scale=4, dark="#111111", light="#ffffff", border=4)
+    return buf.getvalue().decode()
 
 
 # ---------------------------------------------------------------- certificates (NGO side)
