@@ -14,6 +14,7 @@ supports it:
 
 from __future__ import annotations
 
+import functools
 import math
 import random
 from dataclasses import dataclass
@@ -52,6 +53,7 @@ def two_proportion(s_a: int, n_a: int, s_b: int, n_b: int) -> tuple[float, float
     return z, 2 * (1 - NormalDist().cdf(abs(z)))
 
 
+@functools.lru_cache(maxsize=4096)  # pure and deterministic: same counts, same answer
 def prob_b_beats_a(s_a: int, n_a: int, s_b: int, n_b: int, draws: int = 20_000, seed: int = 7) -> float:
     """P(rate_B > rate_A) with Beta(1 + successes, 1 + failures) posteriors. Deterministic (fixed seed)."""
     rng = random.Random(seed)

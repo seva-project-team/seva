@@ -120,6 +120,19 @@ no-show and cancellation rates with 95% ranges, time to fill, Steward refusals, 
 compare two versions of a skill: Seva reports whether B is better, worse or not clearly different, with the
 p-value and the chance B is better. This is the evidence the self-learning loop will use later.
 
+**Learning** (admins and coordinators of an NGO) shows Seva's self-learning loop at work. Until real people
+use Seva it learns from a **seeded simulation of fictional volunteers**, so the same NGO always gives the same
+numbers and nothing messages anyone. Each cycle picks the most promising kinds of idea (reminder time, message
+language, how early reminders go out, how much matching weighs reliability, how long offers stay open), checks
+each one against the hard limits in code, replays it against held-out simulated runs (it must be better and
+must not break quiet hours), and then tries it on a small slice of offers with a no-show guard. Every proposal
+ends as **Adopted**, **Unproven**, **Lost**, **Rolled back** (the guard fired), **Rejected** (in replay or by
+the hard limits) or **Needs your decision** (default settings are never changed without the admin). The loop
+also learns how to improve: kinds of idea that keep failing sink in its ranking, and it widens its test slice or
+tightens its guard on its own, only inside fixed bounds. An admin can **Run a learning cycle**, **Pause
+learning**, accept or dismiss a sensitive proposal and **Revert** any adopted change in one step; all of it is
+audited. In the demo, Lakshmi's Malnad Learning Trust already has five cycles of history showing every outcome.
+
 When something keeps failing (a provider is down for every retry, or an agent step keeps erroring), Seva stops
 retrying and puts it in **Agent activity → Needs review**. Staff can see the queue; an admin can **Replay** it
 (Seva first asks the provider whether it already happened, so nothing is sent twice; at most three replays) or
