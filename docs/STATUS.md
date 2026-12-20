@@ -31,7 +31,7 @@ NGO verification, email verification, MCP server. Real vendors are listed as Pla
 
 The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2 (sign-in by phone
 OTP, PWA and offline check-in, shared lane lifecycle, dead-letter review, Manager suggestions, data export and
-deletion, invitation linking, waitlist promotion, browser tests, Kannada review). M1 requirements without a test:
+deletion, invitation linking, browser tests, Kannada review). M1 requirements without a test:
 `docs/requirements/untested-m1.txt` (18 of 65 today); `docs/requirements/TRACEABILITY.md` is the full matrix.
 
 ## Next task
