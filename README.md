@@ -67,6 +67,11 @@ no-show and cancellation rates with 95% ranges, time to fill, Steward refusals, 
 compare two versions of a skill: Seva reports whether B is better, worse or not clearly different, with the
 p-value and the chance B is better. This is the evidence the self-learning loop will use later.
 
+When something keeps failing (a provider is down for every retry, or an agent step keeps erroring), Seva stops
+retrying and puts it in **Agent activity → Needs review**. Staff can see the queue; an admin can **Replay** it
+(Seva first asks the provider whether it already happened, so nothing is sent twice; at most three replays) or
+**Discard** it. Both are written to the audit log. The Overview counts what is waiting.
+
 ## Develop without Docker
 
 You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 22 and PostgreSQL 16.
