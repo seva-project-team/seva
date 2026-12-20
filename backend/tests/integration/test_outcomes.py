@@ -143,3 +143,24 @@ def test_ab_comparison_of_two_skill_versions():
 # Covers: REQ-LRN-008 REQ-LRN-011
 def test_platform_rollup_withholds_figures_below_five_agencies():
     assert metrics.platform_rollup("acceptance_rate", min_n=1) is None  # two demo NGOs only
+
+
+# Covers: REQ-LRN-002
+def test_a_reply_to_an_offer_made_before_the_window_never_pushes_a_rate_above_100_percent():
+    from datetime import timedelta
+
+    from app.clock import now
+    from app.models import Agency
+
+    with session_scope(bypass_rls=True) as s:
+        a = s.execute(select(Agency.id).where(Agency.slug == "malnad-learning")).scalar_one()
+        s.execute(text("update sim_clock set offset_seconds = :o where id = 1"), {"o": -40 * 86400})
+        outcomes.record(s, agency_id=a, signal="offer_made", subject="offer:old", dedupe_key="win:old:made")
+        s.execute(text("update sim_clock set offset_seconds = :o where id = 1"), {"o": -29 * 86400})
+        outcomes.record(s, agency_id=a, signal="offer_accepted", subject="offer:old", dedupe_key="win:old:acc")
+        s.execute(text("update sim_clock set offset_seconds = 0 where id = 1"))
+    with session_scope(agency_id=a) as s:
+        since = now(s) - timedelta(days=30)
+        m = {x["metric"]: x for x in metrics.compute(s, since=since)}
+        assert m["acceptance_rate"]["numerator"] <= m["acceptance_rate"]["denominator"]
+        assert m["reply_rate"]["numerator"] <= m["reply_rate"]["denominator"]
