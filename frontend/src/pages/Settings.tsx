@@ -246,7 +246,7 @@ function TestConsole() {
   );
 }
 
-function Connectors() {
+export function Connectors() {
   const { t } = useT();
   const { data, error, loading, reload } = useApi<any[]>(`${BASE}/connectors`);
   const [adding, setAdding] = useState<string | null>(null);
@@ -267,11 +267,12 @@ function Connectors() {
                 <div className="spread"><span>{a.label}{a.is_default && " (default)"}</span><Badge status={a.status} /></div>
                 {a.last_error && <div className="small" style={{ color: "var(--bad-ink)" }}>{a.last_error}</div>}
                 <div className="row">
-                  <Action className="secondary" onRun={async () => { setResult({ ...result, [a.id]: await api.post(`${BASE}/connectors/${a.id}`, { action: "test" }) }); reload(); }}>{t("Test")}</Action>
+                  <Action className="secondary" disabled={a.status !== "connected"} title={a.status !== "connected" ? t("Reconnect this account to test it or let agents use it.") : undefined} onRun={async () => { setResult({ ...result, [a.id]: await api.post(`${BASE}/connectors/${a.id}`, { action: "test" }) }); reload(); }}>{t("Test")}</Action>
                   {a.status === "connected"
                     ? <Action className="secondary" confirm={t("Disable? Queued messages will wait until you reconnect.")} onRun={async () => { await api.post(`${BASE}/connectors/${a.id}`, { action: "disable" }); reload(); }}>{t("Disable")}</Action>
                     : <Action className="secondary" onRun={async () => { await api.post(`${BASE}/connectors/${a.id}`, { action: "reconnect" }); reload(); }}>{t("Reconnect")}</Action>}
                 </div>
+                {a.status !== "connected" && <p className="small muted" data-testid={`connector-reason-${a.id}`}>{t("Reconnect this account to test it or let agents use it.")}</p>}
                 {result[a.id] && <pre>{JSON.stringify(result[a.id], null, 1)}</pre>}
                 <ConnectorAccountDetails base={BASE} account={a} options={routes ?? []} onSaved={reload} />
               </div>
