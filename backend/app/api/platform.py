@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 from ..clock import now
 from ..config import get_settings
 from ..db import session_scope
-from ..engine import steward
+from ..engine import steward, wizard
 from ..models import Agency, AgencyTransition, LaneTask, Membership, Outbox
 from .deps import Ctx, current, require_csrf, reviewer
 
@@ -67,6 +67,64 @@ def register(body: RegisterIn, ctx: Ctx = Depends(current)):
         if body.submit:
             transition(s, a, "submitted", ctx.actor, "Submitted by responsible administrator")
         return {"id": str(a.id), "state": a.state}
+
+
+# ---- resumable registration wizard (REQ-NGO-001)
+
+class WizardStep(BaseModel):
+    data: dict = {}
+
+
+class WizardGoto(BaseModel):
+    step: str
+
+
+@router.post("/agencies/wizard")
+def wizard_start(body: WizardStep, ctx: Ctx = Depends(current)):
+    with session_scope(bypass_rls=True) as s:  # creating a tenant is a platform operation
+        try:
+            a = wizard.start(s, ctx.user, body.data)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        return wizard.view(a)
+
+
+@router.get("/agencies/wizard")
+def wizard_drafts(ctx: Ctx = Depends(current)):
+    """Registrations this person can still edit, newest first: the client resumes the first one."""
+    with session_scope(bypass_rls=True) as s:
+        return [wizard.view(a) for a in wizard.drafts(s, ctx.user.id)]
+
+
+@router.put("/agencies/{aid}/wizard/{step}")
+def wizard_save(aid: uuid.UUID, step: str, body: WizardStep, ctx: Ctx = Depends(current)):
+    with session_scope(bypass_rls=True) as s:
+        return wizard.view(wizard.save_step(s, ctx.user.id, aid, step, body.data))
+
+
+@router.post("/agencies/{aid}/wizard/goto")
+def wizard_goto(aid: uuid.UUID, body: WizardGoto, ctx: Ctx = Depends(current)):
+    with session_scope(bypass_rls=True) as s:
+        return wizard.view(wizard.goto(s, ctx.user.id, aid, body.step))
+
+
+@router.post("/agencies/{aid}/wizard/test")
+def wizard_test(aid: uuid.UUID, ctx: Ctx = Depends(current)):
+    with session_scope(bypass_rls=True) as s:
+        return wizard.view(wizard.run_test(s, ctx.user.id, aid))
+
+
+@router.post("/agencies/{aid}/wizard/submit")
+def wizard_submit(aid: uuid.UUID, ctx: Ctx = Depends(current)):
+    with session_scope(bypass_rls=True) as s:
+        a = wizard.mine(s, ctx.user.id, aid)
+        gaps = wizard.missing(a.wizard or {})
+        if gaps:
+            raise HTTPException(409, "Finish these steps first: " + ", ".join(gaps) + ".")
+        wizard.apply_policy(s, a)
+        transition(s, a, "submitted", ctx.actor, "Submitted by responsible administrator",
+                   {"steps": list((a.wizard or {}).get("done") or []), "test_passed": True})
+        return wizard.view(a)
 
 
 @router.get("/platform/agencies")
