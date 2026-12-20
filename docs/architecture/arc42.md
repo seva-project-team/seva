@@ -903,7 +903,7 @@ suites. What still differs from the accepted ADRs:
 | Manager suggestions are designed only | ADR-021 | Add `manager_suggestions` table (RLS), lane inbox, accept/edit/dismiss, Steward check |
 | Passport shows verified totals; no certificates or share links | ADR-018, REQ-PAS-001 | First after M1 |
 | Insights shows activity and impact charts with drill-down and learning metrics from the append-only outcome store; the learning loop itself (proposals, replay, staged rollout) is M3 | ADR-024, ADR-030, REQ-LRN-002 to 007 | Build the Learning lane on top of the outcome store, statistics and hard limits |
-| Browser tests cover the design system and most M1 features (sign-in, workspaces, skills, dead letters, lifecycle, data rights, registration, scheduling, connectors, goal composer, PWA, impact, invitations); the scripted demo scenarios A–E are not yet one end-to-end test | REQ-QA-001, REQ-QA-003 | Add a Playwright walkthrough of the demo scenarios |
+| Every failure case REQ-QA-001 lists has a named test (mapped in tests/unit/test_qa_cases.py) and scenario D runs end to end over HTTP; scenarios A–C need M2 features (share links, certificates, injected-fault workshop) and the demo walkthrough is not yet a single browser test | REQ-QA-003 | Add scenarios A–C with the M2 features, then one Playwright walkthrough |
 | Skills and hooks are built, including NGO wording with rollback and suggested skill changes that wait for an admin; suggestions are made by hand in the demo because the Manager suggestions flow and the Learning lane are not built | ADR-021, ADR-030, REQ-SKL-005 | Let the Manager (and later the Learning lane) create skill suggestions from observed reply rates |
 | Kannada text is machine-drafted | REQ-UIX-002 | Native-speaker review |
 

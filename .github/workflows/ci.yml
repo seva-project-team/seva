@@ -6,7 +6,7 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       postgres:
-        image: postgres:16
+        image: postgres:16.16@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea
         env: { POSTGRES_PASSWORD: postgres }
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
@@ -92,7 +92,7 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       postgres:
-        image: postgres:16
+        image: postgres:16.16@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea
         env: { POSTGRES_PASSWORD: postgres }
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30
@@ -143,3 +143,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t seva:ci .
+      # The documented start command, for real: it must work from nothing, and again on top of itself.
+      - name: make up from a clean machine
+        run: make up
+      - name: make up again keeps the same containers and still works
+        run: |
+          before=$(docker compose ps -q db api worker | sort)
+          make up
+          test "$before" = "$(docker compose ps -q db api worker | sort)"
+      - name: Logs on failure
+        if: failure()
+        run: make logs-once
+      - name: Stop
+        if: always()
+        run: make down
