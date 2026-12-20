@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from ..clock import IST, now
 from ..db import session_scope
+from ..domain import matching
 from ..models import (
     Agency,
     Application,
@@ -37,7 +38,7 @@ from ..models import (
 )
 
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-MAX_OFFERS_PER_WEEK = 5  # contact-frequency limit across all agencies
+MAX_OFFERS_PER_WEEK = matching.MAX_OFFERS_PER_WEEK  # contact-frequency limit across all agencies
 
 
 @dataclass
@@ -45,6 +46,8 @@ class Candidate:
     user_id: uuid.UUID  # opaque to the NGO until the person accepts and shares their profile
     member: bool
     reason: str
+    score: float = 0.0
+    factors: tuple[matching.Factor, ...] = ()
 
 
 def _free_window(profile: VolunteerProfile, start, end) -> bool:
@@ -56,51 +59,62 @@ def _free_window(profile: VolunteerProfile, start, end) -> bool:
     return False
 
 
+def _slot_label(shift: Shift) -> str:
+    ls = shift.starts_at.astimezone(IST)
+    return f"{DAYS[ls.weekday()].capitalize()} {'morning' if ls.hour < 12 else 'afternoon'}"
+
+
+def _facts(s: Session, p: VolunteerProfile, m: Membership | None, shift: Shift, taken: set, week) -> matching.Person:
+    is_member = bool(m and "volunteer" in m.roles)
+    # the costly checks run only when the cheap ones pass; their answers are yes/no, never why
+    in_window = _free_window(p, shift.starts_at, shift.ends_at)
+    free = bool(s.execute(text("select sched_is_free(:u, :a, :b)"),
+                          {"u": p.user_id, "a": shift.starts_at, "b": shift.ends_at}).scalar()) if in_window else False
+    recent = int(s.execute(select(func.count()).select_from(Offer).where(
+        Offer.user_id == p.user_id, Offer.created_at >= week)).scalar() or 0)
+    return matching.Person(
+        user_id=str(p.user_id), skills=tuple(p.skills or ()), languages=tuple(p.languages or ()),
+        causes=tuple(p.causes or ()), locality=p.locality or "", remote_ok=bool(p.remote_ok), member=is_member,
+        staff_only=bool(m and not is_member), discoverable=bool(p.discoverable), involved=p.user_id in taken,
+        in_window=in_window, free=free, recent_offers=recent)
+
+
 def match(shift_id: uuid.UUID, include_marketplace: bool) -> list[Candidate]:
+    """Eligible people for a shift, best first, each with the factors that ranked them (REQ-MKT-003).
+
+    Why someone is missing (busy elsewhere, outside their hours, contacted too often) is never returned."""
+    return match_with_audit(shift_id, include_marketplace)[0]
+
+
+def match_with_audit(shift_id: uuid.UUID, include_marketplace: bool) -> tuple[list[Candidate], dict[str, int]]:
     with session_scope(bypass_rls=True) as s:
         shift = s.get(Shift, shift_id)
         opp = s.get(Opportunity, shift.opportunity_id)
+        need = matching.Need(skills=tuple(opp.skills or ()), languages=tuple(opp.languages or ()),
+                             cause=opp.cause or "", area=opp.area or "", remote=opp.mode == "remote",
+                             when=_slot_label(shift))
         taken = set(s.execute(select(Application.user_id).where(Application.shift_id == shift_id)).scalars())
         members = {m.user_id: m for m in s.execute(select(Membership).where(
             Membership.agency_id == shift.agency_id, Membership.status == "active")).scalars()}
         week = now(s) - timedelta(days=7)
-        out: list[Candidate] = []
-        for p in s.execute(select(VolunteerProfile).order_by(VolunteerProfile.display_name)).scalars():
+        people: list[matching.Person] = []
+        bad = 0
+        for p in s.execute(select(VolunteerProfile).order_by(VolunteerProfile.user_id)).scalars():
             m = members.get(p.user_id)
-            is_member = bool(m and "volunteer" in m.roles)
-            if p.user_id in taken or (m and not is_member):
-                continue  # already involved, or staff-only in this NGO
-            if not is_member and not (include_marketplace and p.discoverable):
-                continue  # private by default: non-members are only matched if they opted in to discovery
-            if opp.skills and not set(opp.skills) & set(p.skills):
+            quick = matching.Person(user_id=str(p.user_id), member=bool(m and "volunteer" in m.roles),
+                                    staff_only=bool(m and "volunteer" not in m.roles),
+                                    discoverable=bool(p.discoverable), involved=p.user_id in taken)
+            if matching.exclusion(matching.Need(), quick, include_marketplace):
+                people.append(quick)  # left out on the cheap rules; skip the scheduling lookups
                 continue
-            if opp.languages and not set(opp.languages) & set(p.languages):
-                continue
-            if opp.mode == "remote" and not p.remote_ok:
-                continue
-            if not _free_window(p, shift.starts_at, shift.ends_at):
-                continue
-            free = s.execute(text("select sched_is_free(:u, :a, :b)"),
-                             {"u": p.user_id, "a": shift.starts_at, "b": shift.ends_at}).scalar()
-            if not free:
-                continue  # reason deliberately not recorded anywhere the NGO can see
-            recent = s.execute(select(func.count()).select_from(Offer).where(
-                Offer.user_id == p.user_id, Offer.created_at >= week)).scalar()
-            if recent >= MAX_OFFERS_PER_WEEK:
-                continue
-            fit = sorted(set(opp.skills) & set(p.skills)) or ["general"]
-            ls = shift.starts_at.astimezone(IST)
-            part = "morning" if ls.hour < 12 else "afternoon"
-            reason = f"has {', '.join(fit)}; available {DAYS[ls.weekday()].capitalize()} {part}"
-            reason += "; member" if is_member else "; marketplace volunteer who opted in to discovery"
-            out.append(Candidate(p.user_id, is_member, reason))
-        # fairness: fewer recent offers first, members before marketplace
-        def key(c: Candidate):
-            n = s.execute(select(func.count()).select_from(Offer).where(Offer.user_id == c.user_id,
-                                                                        Offer.created_at >= week)).scalar()
-            return (not c.member, n)
-        out.sort(key=key)
-        return out
+            try:
+                people.append(_facts(s, p, m, shift, taken, week))
+            except (TypeError, ValueError, KeyError, AttributeError):
+                bad += 1  # one person's malformed data never stops matching for the others
+        ranked, left_out = matching.rank(need, people, include_marketplace)
+        if bad:
+            left_out[matching.BAD_DATA] = left_out.get(matching.BAD_DATA, 0) + bad
+        return [Candidate(uuid.UUID(r.user_id), r.member, r.reason, r.score, r.factors) for r in ranked], left_out
 
 
 # ------------------------------------------------------------------ event routing
