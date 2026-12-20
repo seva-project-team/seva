@@ -53,6 +53,13 @@ Seva reads the date, time, number of volunteers, place and skills with fixed rul
 you to edit; anything it couldn't find is marked. Nothing is created until you press **Create and start
 the agent**, which publishes the activity and starts staffing it.
 
+An organization can connect **several accounts of the same kind**, for example two mail accounts. Under
+**Settings → Connectors**, each account shows who added it, what it can do, when its access expires and what
+would happen if you disconnected it. **Use this account for** sends one kind of agent work through that
+account (for example volunteer invitations from one inbox and notes to coordinators from another). Anything
+not routed uses the default account. Routing picks the account; agent permissions still decide whether the
+action is allowed.
+
 Agents write every message with a tested **skill** and pass every action through fixed **checks**. As
 Lakshmi, open **Settings → Message skills** to see the seven skills (invitation, reminder, thank-you,
 partnership note, certificate, coordinator digest, decision explanation), preview any of them for a
