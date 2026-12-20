@@ -331,7 +331,11 @@ function Policy() {
   );
 }
 
-type Skill = { id: string; version: number; task: string; audiences: string[]; languages: string[]; channels: string[]; limits: Record<string, number> };
+type Skill = {
+  id: string; version: number; origin: string; platform_version: number; suggestions: number; task: string;
+  audiences: string[]; languages: string[]; channels: string[]; required: string[]; limits: Record<string, number>; body: Record<string, string>;
+};
+type SkillVersion = { id: string; version: number; status: string; source: string; body: Record<string, string>; note: string; evidence: Record<string, unknown>; created_by: string };
 type Hook = { stage: string; order: number; name: string; version: number; description: string };
 
 export function Skills() {
@@ -340,6 +344,7 @@ export function Skills() {
   const hooks = useApi<Hook[]>(`${BASE}/hooks`);
   const [pick, setPick] = useState({ skill: "volunteer_invitation", audience: "first_time_helper", language: "kn", channel: "whatsapp" });
   const [preview, setPreview] = useState<any>(null);
+  const [draft, setDraft] = useState<Record<string, string> | null>(null);
   const audience: Record<string, string> = {
     student_volunteer: t("Student volunteer"), first_time_helper: t("First-time helper"),
     ngo_coordinator: t("NGO coordinator"), nss_officer: t("College NSS officer"),
@@ -355,14 +360,15 @@ export function Skills() {
       <div className="table-wrap" tabIndex={0} role="region" aria-label={t("Message skills")}><table>
         <thead><tr><th scope="col">{t("Skill")}</th><th scope="col">{t("Version")}</th><th scope="col">{t("Audiences")}</th><th scope="col">{t("Channels")}</th></tr></thead>
         <tbody>{skills.data?.map((x) => (
-          <tr key={x.id}><td>{x.task}</td><td>v{x.version}</td>
+          <tr key={x.id}><td>{x.task}{x.suggestions > 0 && <> <Badge status="pending" label="Suggestion waiting" /></>}</td>
+            <td>v{x.version} {x.origin === "agency" && <span className="small muted">({t("your wording")})</span>}</td>
             <td className="small">{x.audiences.map((a) => audience[a] ?? a).join(", ")}</td>
             <td className="small">{x.channels.map((c) => channel[c] ?? c).join(", ")}</td></tr>
         ))}</tbody>
       </table></div>
       <h3>{t("Preview a message")}</h3>
       <div className="row">
-        <Field label={t("Skill")}><select value={pick.skill} onChange={(e) => { setPick({ ...pick, skill: e.target.value }); setPreview(null); }}>
+        <Field label={t("Skill")}><select value={pick.skill} onChange={(e) => { setPick({ ...pick, skill: e.target.value }); setPreview(null); setDraft(null); }}>
           {skills.data?.map((x) => <option key={x.id} value={x.id}>{x.task}</option>)}</select></Field>
         <Field label={t("Audience")}><select value={pick.audience} onChange={(e) => setPick({ ...pick, audience: e.target.value })}>
           {(current?.audiences ?? []).map((a) => <option key={a} value={a}>{audience[a] ?? a}</option>)}</select></Field>
@@ -372,7 +378,7 @@ export function Skills() {
           {(current?.channels ?? []).map((c) => <option key={c} value={c}>{channel[c] ?? c}</option>)}</select></Field>
       </div>
       <Action onRun={async () => {
-        try { setPreview(await api.post(`${BASE}/skills/${pick.skill}/preview`, { audience: pick.audience, language: pick.language, channel: pick.channel })); }
+        try { setPreview(await api.post(`${BASE}/skills/${pick.skill}/preview`, { audience: pick.audience, language: pick.language, channel: pick.channel, body: draft })); }
         catch (e) { setPreview({ error: e instanceof ApiError ? e.message : String(e) }); }
       }}>{t("Preview")}</Action>
       {preview && (preview.error ? <p className="error" role="alert">{preview.error}</p> : (
@@ -384,6 +390,7 @@ export function Skills() {
             : <ul>{preview.problems.map((p: string) => <li key={p}>{p}</li>)}</ul>}
         </div>
       ))}
+      {current && <Wording skill={current} draft={draft} setDraft={setDraft} onChanged={() => { skills.reload(); setPreview(null); }} />}
       <h3>{t("Checks that always run")}</h3>
       <p className="small muted">{t("These run in this order on every agent action. No AI can skip or reorder them.")}</p>
       <State loading={hooks.loading} error={hooks.error}>
@@ -395,6 +402,53 @@ export function Skills() {
         ))}
       </State>
     </State>
+  );
+}
+
+function Wording({ skill, draft, setDraft, onChanged }: {
+  skill: Skill; draft: Record<string, string> | null; setDraft: (d: Record<string, string> | null) => void; onChanged: () => void;
+}) {
+  const { t } = useT();
+  const versions = useApi<SkillVersion[]>(`${BASE}/skills/${skill.id}/versions`);
+  const [editing, setEditing] = useState<string | null>(null); // a suggestion being edited before acceptance
+  const body = draft ?? skill.body;
+  const refresh = () => { setDraft(null); setEditing(null); versions.reload(); onChanged(); };
+  const waiting = versions.data?.filter((v) => v.status === "proposed") ?? [];
+  return (
+    <div className="card" data-testid="skill-wording">
+      <h3>{t("Your wording")}</h3>
+      <p className="small muted">
+        {skill.origin === "agency" ? t("You use your own wording (v{v}). Other organizations are not affected.", { v: String(skill.version) })
+          : t("You use the platform wording (v{v}). Your changes apply only to your organization.", { v: String(skill.platform_version) })}
+      </p>
+      {waiting.map((v) => (
+        <div key={v.id} className="card" data-testid="skill-suggestion">
+          <p><Badge status="pending" label="Suggestion waiting" /> <strong>v{v.version}</strong> {t("from the Manager")}: {v.note}</p>
+          {Object.keys(v.evidence).length > 0 && <p className="small muted">{t("Evidence")}: {Object.entries(v.evidence).map(([k, x]) => `${k}: ${x}`).join(", ")}</p>}
+          <pre className="message-preview">{v.body.en}</pre>
+          <div className="row">
+            <Action onRun={async () => { await api.post(`${BASE}/skills/versions/${v.id}/decide`, { choice: "accept" }); refresh(); }}>{t("Accept")}</Action>
+            <button className="secondary" onClick={() => { setDraft(v.body); setEditing(v.id); }}>{t("Edit")}</button>
+            <Action className="secondary" onRun={async () => { await api.post(`${BASE}/skills/versions/${v.id}/decide`, { choice: "dismiss" }); refresh(); }}>{t("Dismiss")}</Action>
+          </div>
+        </div>
+      ))}
+      <Field label={t("English")} hint={t("Keep these fields: {fields}", { fields: skill.required.map((f) => `{${f}}`).join(", ") })}>
+        <textarea rows={3} value={body.en ?? ""} onChange={(e) => setDraft({ ...body, en: e.target.value })} />
+      </Field>
+      <Field label="ಕನ್ನಡ">
+        <textarea rows={3} lang="kn" value={body.kn ?? ""} onChange={(e) => setDraft({ ...body, kn: e.target.value })} />
+      </Field>
+      <div className="row">
+        <Action disabled={!draft} onRun={async () => {
+          if (editing) await api.post(`${BASE}/skills/versions/${editing}/decide`, { choice: "edit", body: draft });
+          else await api.post(`${BASE}/skills/${skill.id}/versions`, { body: draft });
+          refresh();
+        }}>{editing ? t("Accept with my changes") : t("Save as new version")}</Action>
+        {draft && <button className="secondary" onClick={() => { setDraft(null); setEditing(null); }}>{t("Discard changes")}</button>}
+        {skill.origin === "agency" && <Action className="secondary" onRun={async () => { await api.post(`${BASE}/skills/${skill.id}/rollback`, {}); refresh(); }}>{t("Roll back")}</Action>}
+      </div>
+    </div>
   );
 }
 

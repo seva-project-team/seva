@@ -19,7 +19,16 @@ from ..connectors import registry as connectors
 from ..connectors.base import ConnectorContext, ConnectorError
 from ..connectors.mcp import McpClient, transport_for
 from ..engine import ai_config, ai_gateway, hooks, skills, steward
-from ..models import AiAccount, AiCall, AiSettingsVersion, AuditEvent, ConnectorAccount, Outbox, PolicyVersion
+from ..models import (
+    AiAccount,
+    AiCall,
+    AiSettingsVersion,
+    AuditEvent,
+    ConnectorAccount,
+    Outbox,
+    PolicyVersion,
+    SkillVersion,
+)
 from ..providers import custom as custom_providers
 from ..providers import registry as providers
 from ..providers.base import Credentials, ProviderError
@@ -468,31 +477,115 @@ def put_policy(body: PolicyIn, db=Depends(admin_db)):
 # ---------------------------------------------------------------- message skills and hooks (ADR-029)
 
 
+def _version_row(v: SkillVersion) -> dict:
+    return {"id": str(v.id), "skill": v.skill_id, "version": v.version, "status": v.status, "source": v.source,
+            "body": v.body, "note": v.note, "evidence": v.evidence, "created_by": v.created_by,
+            "decided_by": v.decided_by, "created_at": iso(v.created_at), "decided_at": iso(v.decided_at)}
+
+
 @router.get("/skills")
 def list_skills(db=Depends(staff_db)):
-    return [sk.summary() for sk in skills.SKILLS.values()]
+    """Each skill as this NGO uses it (its own wording if accepted), with any suggestions waiting."""
+    ctx, s = db
+    waiting = dict(s.execute(select(SkillVersion.skill_id, func.count()).where(SkillVersion.status == "proposed")
+                             .group_by(SkillVersion.skill_id)).all())
+    return [{**skills.effective(s, ctx.agency_id, sid).summary(), "platform_version": sk.version,
+             "suggestions": int(waiting.get(sid, 0))} for sid, sk in skills.SKILLS.items()]
 
 
 class PreviewIn(BaseModel):
     audience: str
     language: str
     channel: str
+    body: dict | None = None  # try unsaved wording
 
 
 @router.post("/skills/{skill_id}/preview")
 def preview_skill(skill_id: str, body: PreviewIn, db=Depends(staff_db)):
     """The model-free template with fictional sample facts, and the result of the output check."""
+    import dataclasses
+
+    ctx, s = db
     try:
-        sk = skills.get(skill_id)
+        sk = skills.effective(s, ctx.agency_id, skill_id)
+        if body.body:
+            sk = dataclasses.replace(sk, body={**sk.body, **body.body})
         text = skills.render(sk, body.audience, body.language, body.channel, sk.sample)
-    except skills.SkillError as e:
+    except (skills.SkillError, KeyError) as e:
         raise HTTPException(400, str(e)) from e
     text = skills.fill(text, {"name": "Priya", "role": "volunteer"})
     problems = skills.check_output(sk, text, channel=body.channel, language=body.language, facts=sk.sample)
-    return {"skill": sk.id, "version": sk.version, "text": text, "length": len(text),
-            "limit": skills.CHANNEL_LIMITS[body.channel], "bilingual": skills.needs_bilingual(body.language,
-                                                                                            body.channel),
-            "problems": problems}
+    return {"skill": sk.id, "version": sk.version, "origin": sk.origin, "text": text, "length": len(text),
+            "limit": skills.CHANNEL_LIMITS[body.channel],
+            "bilingual": skills.needs_bilingual(body.language, body.channel), "problems": problems}
+
+
+@router.get("/skills/{skill_id}/versions")
+def skill_versions(skill_id: str, db=Depends(staff_db)):
+    ctx, s = db
+    rows = s.execute(select(SkillVersion).where(SkillVersion.skill_id == skill_id)
+                     .order_by(SkillVersion.version.desc())).scalars().all()
+    return [_version_row(v) for v in rows]
+
+
+class WordingIn(BaseModel):
+    body: dict[str, str]
+    note: str = ""
+
+
+def _skill_call(fn):
+    try:
+        return fn()
+    except skills.SkillError as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@router.post("/skills/{skill_id}/versions")
+def save_skill_version(skill_id: str, body: WordingIn, db=Depends(admin_db)):
+    """An admin saves the NGO's own wording. It must pass every output check in every variant (REQ-SKL-004)."""
+    ctx, s = db
+    v = _skill_call(lambda: skills.save_version(s, ctx.agency_id, skill_id, body.body, ctx.user.name,
+                                                note=body.note))
+    _audit(s, ctx, "skill.save", f"{skill_id} v{v.version}", {"note": body.note})
+    return _version_row(v)
+
+
+@router.post("/skills/{skill_id}/rollback")
+def rollback_skill(skill_id: str, db=Depends(admin_db)):
+    ctx, s = db
+    sk = _skill_call(lambda: skills.rollback(s, ctx.agency_id, skill_id, ctx.user.name))
+    _audit(s, ctx, "skill.rollback", skill_id, {"now_using": f"{sk.origin} v{sk.version}"})
+    return sk.summary()
+
+
+class SuggestionIn(BaseModel):
+    body: dict[str, str]
+    note: str
+    evidence: dict = Field(default_factory=dict)
+
+
+@router.post("/skills/{skill_id}/suggestions")
+def suggest_skill_change(skill_id: str, body: SuggestionIn, db=Depends(staff_db)):
+    """The Manager's way to propose a skill change (ADR-021). Staff can trigger it in the demo; the change waits
+    for an admin, and lanes keep the current version meanwhile (REQ-SKL-005)."""
+    ctx, s = db
+    v = _skill_call(lambda: skills.suggest(s, ctx.agency_id, skill_id, body.body, by="agent:manager",
+                                           note=body.note, evidence=body.evidence))
+    _audit(s, ctx, "skill.suggest", f"{skill_id} v{v.version}", {"note": body.note, "evidence": body.evidence})
+    return _version_row(v)
+
+
+class DecideIn(BaseModel):
+    choice: str  # accept | edit | dismiss
+    body: dict[str, str] | None = None
+
+
+@router.post("/skills/versions/{vid}/decide")
+def decide_skill_suggestion(vid: uuid.UUID, body: DecideIn, db=Depends(admin_db)):
+    ctx, s = db
+    v = _skill_call(lambda: skills.decide(s, ctx.agency_id, vid, body.choice, ctx.user.name, body.body))
+    _audit(s, ctx, f"skill.{body.choice}", f"{v.skill_id} v{v.version}")
+    return _version_row(v)
 
 
 @router.get("/hooks")

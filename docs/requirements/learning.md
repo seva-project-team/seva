@@ -115,3 +115,29 @@ Platform admins and NGO admins shall be able to pause the loop for their scope, 
 **Acceptance criteria**
 
 - Given NGO A pauses learning, when the next cycle runs, then no proposal or rollout touches NGO A, and other agencies continue.
+
+## REQ-LRN-011: Named metrics and statistics
+
+- **Priority:** M2
+- **Source:** Project lead 2026-12-20 ("do we have a way to measure this and keep statistical information and calculations"); ADR-030
+
+The system shall compute named, versioned metric definitions from the outcome store (funnel rates from invited to replied, accepted, attended and verified; no-show, cancellation and suggestion accept rates; time to fill; Steward refusals; duplicate effects; model cost per filled place) using deterministic statistics: Wilson 95% intervals for rates, a two-proportion test and a Bayesian probability for comparing two versions, minimum sample sizes before any verdict, and guard metrics that flag a real rise in bad outcomes. Platform-wide figures shall be k-anonymised aggregates over at least five agencies.
+
+**Acceptance criteria**
+
+- Given 45 of 100 accepted with version A and 60 of 100 with version B, when compared, then B is reported better with p ≈ 0.034 and both rates carry 95% intervals.
+- Given fewer than 30 people for either version, when compared, then the verdict is "not enough data" and nothing is decided.
+- Given a no-show rate that rises from 5% to 15% with 200 people, when the guard is checked with an allowed rise of 3 points, then it is breached.
+- Given only four agencies with enough data, when a platform rollup is requested, then no figure is returned.
+
+## REQ-LRN-012: Learning metrics in Insights
+
+- **Priority:** M2
+- **Source:** Project lead 2026-12-20; ADR-024; ADR-030
+
+NGO admins and coordinators shall see their own learning metrics in Insights: each metric with its definition version and interval (or "not enough data"), the volunteer funnel, a daily series, per-skill-version rates, and an A/B comparison between two versions of a skill.
+
+**Acceptance criteria**
+
+- Given NGO A has outcome records, when its coordinator opens Insights, then A's metrics and funnel are shown and none of NGO B's records are counted.
+- Given two versions of a skill with outcomes, when compared in Insights, then the verdict, both rates with intervals and the p-value are shown.

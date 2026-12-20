@@ -59,6 +59,11 @@ If a test fails, explain why; never skip, delete or weaken a test to get green.
    never be reachable when `SEVA_ENV=production`.
 8. **Secrets** are encrypted at rest, write-only in the API, and never logged, put in prompts or stored in the
    browser.
+9. **Evidence, not guesses.** Outcomes go to the append-only `outcome_signals` store (`engine/outcomes.py`,
+   opaque subjects and numbers only). Metrics are defined in `engine/metrics.py`: change a definition, bump its
+   version. Decisions from data use `engine/stats.py` (intervals, tests, minimum samples, guards), and anything
+   the learning loop may change must pass `engine/learning_limits.py`. Never loosen those limits in the same PR
+   as a learning feature.
 
 ## 4. Tests: every change ships with them
 
