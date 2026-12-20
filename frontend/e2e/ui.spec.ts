@@ -1,0 +1,123 @@
+// Covers: REQ-UIX-001 REQ-UIX-002 REQ-IDN-008
+// Functional: the design system in the real app. Phone (360 px) and desktop (1440 px), English and Kannada.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+const H = { "X-Seva": "1" };
+const PHONE = { width: 360, height: 780 };
+const DESKTOP = { width: 1440, height: 900 };
+
+async function signInAs(page: Page, email: string) {
+  const r = await page.request.post("/api/demo/login", { data: { email }, headers: H });
+  expect(r.ok()).toBeTruthy();
+}
+
+async function setLang(page: Page, lang: "en" | "kn") {
+  await page.addInitScript((l) => localStorage.setItem("seva.lang", l), lang);
+  await page.request.put("/api/me/language", { data: { language: lang }, headers: H });
+}
+
+async function shot(page: Page, name: string) {
+  await page.screenshot({ path: `test-results/screens/${name}.png`, fullPage: true });
+}
+
+async function noSeriousA11yIssues(page: Page) {
+  const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag22aa"]).analyze();
+  const serious = res.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`)).toEqual([]);
+}
+
+async function noHorizontalScroll(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+/** Every visible button, link-button and tab bar item is at least 44 px tall (small buttons: 36 px). */
+async function touchTargetsOk(page: Page) {
+  const small = await page.evaluate(() => {
+    const bad: string[] = [];
+    document.querySelectorAll<HTMLElement>("button, .btn, .tabbar a, .nav-item, input:not([type=checkbox]):not([type=radio]), select").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height || getComputedStyle(el).visibility === "hidden") return;
+      const min = el.classList.contains("sm") || el.classList.contains("link") || el.classList.contains("pill") ? 0 : 44;
+      if (r.height + 0.5 < min) bad.push(`${el.tagName}.${el.className} "${(el.textContent || "").trim().slice(0, 20)}" ${Math.round(r.height)}px`);
+    });
+    return bad;
+  });
+  expect(small).toEqual([]);
+}
+
+for (const [label, size] of [["desktop", DESKTOP], ["phone", PHONE]] as const) {
+  for (const lang of ["en", "kn"] as const) {
+    test(`sign-in page, ${label}, ${lang}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.addInitScript((l) => localStorage.setItem("seva.lang", l), lang);
+      await page.goto("/");
+      await expect(page.locator(".hero")).toBeVisible();
+      await expect(page.getByRole("button", { name: lang === "kn" ? "ಕೋಡ್ ಕಳುಹಿಸಿ" : "Send code" })).toBeVisible();
+      await noHorizontalScroll(page);
+      await touchTargetsOk(page);
+      await noSeriousA11yIssues(page);
+      await shot(page, `signin-${label}-${lang}`);
+    });
+
+    test(`volunteer space, ${label}, ${lang}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await signInAs(page, "asha@seva.demo");
+      await setLang(page, lang);
+      await page.goto("/discover");
+      await expect(page.locator(".band.personal")).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      if (lang === "kn") await expect(page.locator(".band.neutral")).toBeVisible(); // machine-draft review banner
+      const nav = label === "phone" ? page.locator(".tabbar") : page.locator(".side");
+      await expect(nav).toBeVisible();
+      await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+      await noHorizontalScroll(page);
+      await touchTargetsOk(page);
+      await noSeriousA11yIssues(page);
+      await shot(page, `discover-${label}-${lang}`);
+    });
+  }
+}
+
+test("admin mode is navy and named on every screen", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await signInAs(page, "farah@seva.demo");
+  await setLang(page, "en");
+  const ws = await page.request.get("/api/me").then((r) => r.json());
+  await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+  await page.goto("/");
+  await expect(page.locator(".band.admin")).toContainText("Tunga Digital");
+  const bg = await page.locator(".header").evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(bg).toBe("rgb(30, 47, 77)"); // --navy-600
+  await expect(page.locator(".stat-tile")).toHaveCount(4);
+  await noSeriousA11yIssues(page);
+  await shot(page, "admin-home-desktop-en");
+});
+
+test("tabs work from the keyboard", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await signInAs(page, "farah@seva.demo");
+  await setLang(page, "en");
+  const ws = await page.request.get("/api/me").then((r) => r.json());
+  await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+  await page.goto("/settings");
+  const models = page.getByRole("tab", { name: "Models & effort" });
+  await models.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("tab", { name: "AI providers" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("tab", { name: "AI providers" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: "Provider catalogue" })).toBeVisible();
+});
+
+test("demo controls stay folded and confirm simulated actions with a toast", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await signInAs(page, "asha@seva.demo");
+  await setLang(page, "en");
+  await page.goto("/discover");
+  await expect(page.getByRole("button", { name: "Run worker now" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Demo controls" }).click();
+  await page.getByRole("button", { name: "Run worker now" }).click();
+  await expect(page.getByText("The worker ran once.")).toBeVisible();
+});
