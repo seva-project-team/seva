@@ -81,6 +81,12 @@ if it doesn't, Seva undoes that pass and retries it.
 Privacy by default: API answers are never cached by the browser, so switching from one NGO's workspace to
 another (or signing out) leaves none of the first NGO's data behind.
 
+Your data belongs to you. As any volunteer, open **Privacy → Your data** to download everything Seva holds
+about you as one file, correct your name, or delete your account. Deletion hides you from NGOs at once and
+gives you 30 days to change your mind; then the worker erases your personal details, cancels future
+commitments (the NGO only learns a place opened) and keeps the hours NGOs verified in their totals without
+your name.
+
 ## Develop without Docker
 
 You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 22 and PostgreSQL 16.
