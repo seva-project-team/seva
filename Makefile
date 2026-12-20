@@ -1,5 +1,5 @@
 # Local development without Docker (PostgreSQL 16 must be running; see README).
-.PHONY: setup db reset api worker web test lint demo
+.PHONY: setup db reset api worker web test test-unit test-integration test-functional trace lint demo
 
 setup:            ## install backend and frontend dependencies
 	cd backend && uv sync
@@ -18,9 +18,22 @@ worker:           ## durable background worker
 web:              ## frontend dev server with hot reload on :5173
 	cd frontend && npm run dev
 
-test:             ## backend tests, frontend typecheck, Kannada coverage
-	cd backend && uv run pytest -q
-	cd frontend && npm run typecheck && npm run i18n:check
+test:             ## everything CI runs: all suites, coverage gate, traceability, frontend checks
+	cd backend && uv run pytest -q --cov --cov-report=term
+	python3 scripts/trace.py
+	cd frontend && npm run typecheck && npm test && npm run i18n:check
+
+test-unit:        ## fast: pure functions, no database
+	cd backend && uv run pytest -q tests/unit
+
+test-integration: ## domain services and worker against PostgreSQL
+	cd backend && uv run pytest -q tests/integration
+
+test-functional:  ## whole features over HTTP
+	cd backend && uv run pytest -q tests/functional
+
+trace:            ## requirements traceability matrix
+	python3 scripts/trace.py --markdown docs/requirements/TRACEABILITY.md
 
 lint:
 	cd backend && uv run ruff check .

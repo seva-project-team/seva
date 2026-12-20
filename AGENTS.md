@@ -35,7 +35,8 @@ make demo     # live end-to-end M1 walkthrough (API running, worker stopped)
 docker compose up --build   # the whole stack, reproducibly
 ```
 
-Before you say a change is done: `make lint && make test` pass, and the frontend builds (`npm run build`).
+Before you say a change is done: `make lint && make test` pass (all three suites, coverage gate, traceability), and the
+frontend builds (`npm run build`).
 If a test fails, explain why; never skip, delete or weaken a test to get green.
 
 ## 3. Architecture rules you must not break
@@ -56,7 +57,30 @@ If a test fails, explain why; never skip, delete or weaken a test to get green.
 8. **Secrets** are encrypted at rest, write-only in the API, and never logged, put in prompts or stored in the
    browser.
 
-## 4. Coding standards
+## 4. Tests: every change ships with them
+
+No feature, fix or behaviour change is merged without tests in the same PR. Each feature needs all three kinds:
+
+| Suite | Folder | What it proves | Rules |
+|---|---|---|---|
+| Unit | `backend/tests/unit`, `frontend/src/__tests__` | one function or class behaves correctly | no database, no network, milliseconds |
+| Integration | `backend/tests/integration` | services work together on real PostgreSQL (row-level security, locks, worker, outbox) | seeded DB via `fresh_db`; simulated providers only |
+| Functional | `backend/tests/functional` | a user-visible feature works end to end over HTTP | drive the API like the UI does; check privacy from every role's side |
+
+- Every test names the requirement IDs it covers in its docstring, e.g. `"""REQ-SCHED-003: overlap refused privately."""`.
+  `scripts/trace.py` fails CI if an M1 requirement has no test or a test names an unknown ID.
+- A bug fix starts with a failing test that reproduces the bug.
+- Coverage may only go up. The gate is `fail_under` in `backend/pyproject.toml`; raise it when coverage rises,
+  never lower it to make a PR pass. Never skip, delete or weaken a test to get green.
+- Tests are deterministic: fixed seed data, the simulated clock, simulated providers, no sleeps waiting for luck.
+- Run `make test` before opening a PR; use `make test-unit` while iterating.
+
+## 5. Pull requests
+
+Every change to `main` goes through a PR (no direct pushes). Fill in `.github/pull_request_template.md`: summary,
+why, requirement IDs, the tests added in each suite, and how you verified it. CI must be green before merging.
+
+## 6. Coding standards
 
 - Python 3.13, FastAPI, SQLAlchemy 2, line length 120. Type hints on public functions.
 - React 19 + TypeScript, plain CSS. Every user-visible string goes through `t()`; add the Kannada text to
@@ -66,19 +90,20 @@ If a test fails, explain why; never skip, delete or weaken a test to get green.
 - Times are stored in UTC and shown in India time (IST).
 - Explain non-obvious decisions in a short comment a second-year engineering student can follow.
 
-## 5. Data and safety
+## 7. Data and safety
 
 - Fictional data only. Never add real names, phone numbers, emails or NGO registry numbers to seed, tests or docs.
 - No real outreach, publishing, payments or live account connections without the project owner's written go-ahead.
 - Volunteers must be 18+ until the guardian flow exists.
 
-## 6. Pipeline (CI)
+## 8. Pipeline (CI)
 
 `.github/workflows/ci.yml` runs on every push and pull request, offline from any AI provider:
-locked install → ruff → migrations on a fresh PostgreSQL → pytest → frontend typecheck → Kannada coverage →
-production build → Docker image build. A red pipeline blocks merging.
+locked install → ruff → migrations on a fresh PostgreSQL → unit → integration → functional tests → coverage
+gate → requirements traceability → frontend typecheck, unit tests, Kannada coverage, production build →
+Docker image build. A red pipeline blocks merging.
 
-## 7. Keeping context
+## 9. Keeping context
 
 - Update `docs/STATUS.md` (what works, tests, next task, blockers) at the end of each working session.
 - Record a new architectural decision as an ADR in `docs/architecture/` before building it.

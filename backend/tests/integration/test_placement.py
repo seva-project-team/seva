@@ -10,7 +10,7 @@ from app.db import session_scope
 from app.domain import placement as P
 from app.models import Commitment, Offer, VolunteerProfile
 
-from .helpers import ids
+from ..helpers import ids
 
 
 def personal(user):

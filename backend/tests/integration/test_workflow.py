@@ -26,7 +26,7 @@ from app.models import (
 )
 from app.seed import next_saturday
 
-from .helpers import ids
+from ..helpers import ids
 
 
 def publish_reading_club(agency, staff, capacity=5, title="Weekend maths circle"):
