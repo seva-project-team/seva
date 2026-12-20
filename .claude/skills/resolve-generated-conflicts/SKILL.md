@@ -10,7 +10,7 @@ Merge, never rebase or force-push: `git fetch origin && git merge origin/main`.
 |---|---|
 | `docs/requirements/untested-m1.txt` | Take either side, then `python3 scripts/trace.py --write-baseline` |
 | `backend/pyproject.toml` `fail_under` | Take the higher value. After tests, raise it to the new floor if coverage rose |
-| `frontend/src/locales/*.json` | Keep both sides' keys, then `npm run i18n:sort && npm run i18n:check` |
+| `frontend/src/locales/*.json` (base files; new strings go in `locales/<lang>/<feature>.json`, which don't conflict) | Keep both sides' keys, then `npm run i18n:sort && npm run i18n:check` |
 | `docs/STATUS.md` | Keep both sides' narrative; it holds no counts |
 | ADR index / arc42 ADR table | Keep both rows, in number order |
 
