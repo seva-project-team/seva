@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useNavigate } from "react-router-dom";
 import { api } from "./api";
 import { useT } from "./i18n";
+import { OfflineBar } from "./components/OfflineBar";
 import { Login, Signup } from "./pages/Auth";
 import * as Personal from "./pages/Personal";
 import * as Org from "./pages/Org";
@@ -195,6 +196,7 @@ function Shell({ me, children }: { me: Me; children: ReactNode }) {
         {personal ? t("Personal mode: only you see this") : `${t("Organization mode")}: ${org?.agency_name}`}
       </div>
       {lang === "kn" && <div className="band neutral" role="note">{t("Kannada text is machine-drafted and awaiting review.")}</div>}
+      <OfflineBar />
       <div className="body">
         <nav className="side" aria-label={t("Main")}>
           <div className="eyebrow">{personal ? t("mode.personal") : org?.agency_name}</div>

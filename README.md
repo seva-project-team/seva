@@ -97,6 +97,13 @@ only a masked hint of the contact. The link adds the person to your organization
 verified that same number or email; anyone else who opens it gets nothing. Try it: invite 9000000001, then
 open the link signed in as Asha (her number is verified) and as Nikhil (it is not).
 
+**Install it on a phone.** Seva is an installable web app: open it in Chrome on Android and choose *Install
+app* (on iPhone, Safari → Share → *Add to Home Screen*). It opens without signal. At a venue with no
+connection a coordinator can still tap **Present** or **No-show**: the check-in is kept on the phone (only
+which placement, the answer, the minutes and the time; never names or sign-in tokens) and sent automatically
+when the connection returns. If someone else recorded that person meanwhile, their record is kept and the
+phone says so. Seva's data from the server is never stored by the browser.
+
 When the agent staffs a shift, the **scheduling** lane also books it on the organization's (simulated)
 calendar. The shift page and the Home table show **Proposed time** until the calendar sends back a receipt,
 and only then **Booked**, with the receipt number. If the calendar keeps failing, the booking shows
