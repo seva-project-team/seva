@@ -10,6 +10,7 @@ Demo identities (password for all: `seva-demo`), local use only:
   ravi@seva.demo       volunteers for A, coordinates B (dual role)
   asha@seva.demo       volunteer; one account, member of A, can join B (open membership)
   nikhil@seva.demo     signed up, no NGO membership yet
+  + an upcoming Sunday shift part-way through staffing (staffing board demo)
   + past verified service (Asha, Ravi, Meena, Arjun) at A, B and a third NGO, so Passport has history
   + six discoverable volunteers used by the matching agent
 """
@@ -209,6 +210,49 @@ def _history(s, a, title, cause, skills, coordinator, past, people):
             _set_clock(s, None)
 
 
+def _staffing_demo(s, a, sat, coordinator) -> None:
+    """An upcoming Sunday shift part-way through staffing, so the staffing board has every stage to show:
+    Meena confirmed, Ravi invited (offer open), Arjun applied and Divya on the waitlist; 4 seats."""
+    title = "Sunday story reading for children"
+    if s.execute(select(Opportunity).where(Opportunity.agency_id == a.id, Opportunity.title == title)).first():
+        return
+    start = (sat + timedelta(days=1)).replace(hour=10)
+    o, _ = _opportunity(s, a, title, description="Read stories aloud with Class 4 children.",
+                        cause="education", skills=["teaching"], languages=["kn"], mode="onsite", area="Shivamogga",
+                        venue_private="Reading room, B H Road (fictional)", visibility="public", status="published",
+                        published_at=now(s), offer_policy="manual", shifts=[(start, start + timedelta(hours=2), 4)])
+    s.flush()
+    sh = s.execute(select(Shift).where(Shift.opportunity_id == o.id)).scalar_one()
+    who = {e: s.execute(select(User).where(User.email == e)).scalar_one()
+           for e in ("meena@seva.demo", "ravi@seva.demo", "arjun@seva.demo", "divya@seva.demo")}
+
+    def app(u, status):
+        p = s.get(VolunteerProfile, u.id)
+        x = Application(agency_id=a.id, shift_id=sh.id, user_id=u.id, status=status, source="self",
+                        shared_profile=share_preview(p) if p else {"display_name": u.name})
+        s.add(x)
+        s.flush()
+        return x
+
+    meena = app(who["meena@seva.demo"], "accepted")
+    s.add(Offer(agency_id=a.id, application_id=meena.id, shift_id=sh.id, user_id=meena.user_id, status="consumed",
+                expires_at=start, consumed_at=now(s)))
+    c = Commitment(agency_id=a.id, shift_id=sh.id, user_id=meena.user_id, application_id=meena.id)
+    s.add(c)
+    s.flush()
+    # claim the time in the private scheduling service, as accepting an offer does; only the volunteer may
+    # commit their own time, so act as Meena for this one call
+    s.execute(text("select set_config('app.user_id', :u, true)"), {"u": str(meena.user_id)})
+    s.execute(text("select sched_claim(:u, :a, :b, :c)"),
+              {"u": meena.user_id, "a": sh.starts_at, "b": sh.ends_at, "c": c.id})
+    s.execute(text("select set_config('app.user_id', '', true)"))
+    ravi = app(who["ravi@seva.demo"], "offered")
+    s.add(Offer(agency_id=a.id, application_id=ravi.id, shift_id=sh.id, user_id=ravi.user_id, status="open",
+                expires_at=min(now(s) + timedelta(hours=48), start)))
+    app(who["arjun@seva.demo"], "submitted")
+    app(who["divya@seva.demo"], "waitlisted")
+
+
 def run() -> None:
     if not get_settings().demo_enabled:
         print("Refusing to seed demo data when SEVA_ENV=production.")
@@ -312,6 +356,7 @@ def run() -> None:
             _set_clock(s, s.get(Shift, corrected.shift_id).ends_at + timedelta(days=1))
             verify_attendance(s, corrected.id, True, Actor(f"user:{lakshmi.id}", lakshmi.id), 90)
             _set_clock(s, None)
+        _staffing_demo(s, a, sat, lakshmi)
         print(f"Seeded. Demo Saturday: {sat.date()} (IST). Password for demo identities: {PASSWORD}")
 
 

@@ -84,9 +84,11 @@ def test_one_account_two_ngos_private_conflict_and_later_slot():
         upcoming = {r["commitment_id"] for r in cal if r["starts_at"] > c_now}
         assert upcoming == {c_a, c_b}  # the seed's past (completed) service is history, not upcoming
     with acting_on(a, users["lakshmi"]) as s:
-        assert [c.id for c in s.execute(select(Commitment).where(Commitment.status != "completed")).scalars()] == [c_a]
+        seen = {c.id for c in s.execute(select(Commitment)).scalars()}  # the seed adds A's other commitments
+        assert c_a in seen and c_b not in seen
     with acting_on(b, users["farah"]) as s:
-        assert [c.id for c in s.execute(select(Commitment).where(Commitment.status != "completed")).scalars()] == [c_b]
+        seen = {c.id for c in s.execute(select(Commitment)).scalars()}
+        assert c_b in seen and c_a not in seen
 
 
 # Covers: REQ-SCH-001 REQ-SCH-002
