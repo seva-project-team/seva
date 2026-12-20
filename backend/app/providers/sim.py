@@ -41,10 +41,10 @@ def draft_for(task: str, vars: dict, style: str, effort_rank: int) -> str:
     """Shared deterministic 'model output'. style/effort change the wording."""
     if task == "draft_invitation":
         lines = [
-            f"Namaskara {{name}},",
+            "Namaskara {name},",
             f"{vars.get('agency', 'Our team')} is organising \"{vars.get('title', 'an activity')}\" "
             f"on {vars.get('when', 'the scheduled date')} at {vars.get('where', 'the venue')}.",
-            f"We would love you to join as {{role}}.",
+            "We would love you to join as {role}.",
         ]
         if style == "warm":
             lines.append("Your help makes a real difference to our community.")
