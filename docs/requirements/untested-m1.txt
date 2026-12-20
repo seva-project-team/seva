@@ -6,7 +6,6 @@ REQ-AGT-011 Agency lanes
 REQ-AIP-004 Pinned, versioned config and budgets
 REQ-CON-002 Definition versus account grant
 REQ-CON-003 Per-action permission modes
-REQ-IDN-002 Signup without an NGO
 REQ-IDN-003 Verified invitation linking
 REQ-MKT-001 Publish allowlisted opportunity fields
 REQ-MKT-002 Discovery and search

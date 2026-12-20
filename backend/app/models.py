@@ -69,8 +69,11 @@ def ts(nullable: bool = True) -> Mapped:
 class User(Base):
     __tablename__ = "users"
     id: Mapped[uuid.UUID] = uid()
-    email: Mapped[str] = mapped_column(String(200), unique=True)
+    # email is optional: a person may sign up with a phone number alone (REQ-IDN-004)
+    email: Mapped[str | None] = mapped_column(String(200), unique=True, nullable=True)
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    phone: Mapped[str | None] = mapped_column(String(20), unique=True, nullable=True)  # E.164, e.g. +919876543210
+    phone_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     name: Mapped[str] = mapped_column(String(200))
     password_hash: Mapped[str] = mapped_column(String(300))
     is_platform_reviewer: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -86,6 +89,19 @@ class WebSession(Base):
     # "personal" or an agency id: the workspace this browser session is acting in
     workspace: Mapped[str] = mapped_column(String(40), default="personal")
     expires_at: Mapped[datetime] = ts(False)
+    created_at: Mapped[datetime] = created()
+
+
+class OtpChallenge(Base):
+    """A one-time sign-in code sent by (simulated) SMS. Only a salted hash of the code is stored."""
+
+    __tablename__ = "otp_challenges"
+    id: Mapped[uuid.UUID] = uid()
+    phone: Mapped[str] = mapped_column(String(20), index=True)
+    code_hash: Mapped[str] = mapped_column(String(128))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    expires_at: Mapped[datetime] = ts(False)
+    consumed_at: Mapped[datetime | None] = ts()
     created_at: Mapped[datetime] = created()
 
 
