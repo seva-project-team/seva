@@ -256,6 +256,9 @@ button.row-button, button.row-button:hover { background: none; box-shadow: none;
 
 /* Offline band (REQ-UIX-001): the text says it, the colour only supports it */
 .band.offline { background: var(--warn-bg); color: var(--warn-ink); }
+.band.warn { background: var(--warn-bg); color: var(--warn-ink); }
+/* Two-step sign-in recovery codes (REQ-IDN-004) */
+.codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--s-2); padding: 0; list-style: none; }
 
 /* Connector account facts (REQ-CON-002): label / value pairs that wrap on a phone */
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--s-3); margin: 0; }

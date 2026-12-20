@@ -233,195 +233,6 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
   });
 }
 
-// Covers: REQ-IDN-003
-for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
-  test(`invitation link: admin invites, verified owner accepts, ${label}, ${lang}`, async ({ browser }) => {
-    const admin = await (await browser.newContext({ viewport: size })).newPage();
-    await signInAs(admin, "farah@seva.demo");
-    await setLang(admin, lang);
-    const ws = await admin.request.get("/api/me").then((r) => r.json());
-    await admin.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
-    // clear earlier runs so this one can invite the same number again
-    for (const i of await admin.request.get("/api/agency/invitations").then((r) => r.json())) {
-      if (i.status === "pending") await admin.request.post(`/api/agency/invitations/${i.id}/revoke`, { headers: H });
-    }
-    await admin.goto("/members");
-    await admin.getByLabel(lang === "kn" ? "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ" : "Mobile number").fill("9000000001");
-    await admin.getByRole("button", { name: lang === "kn" ? "ಆಹ್ವಾನ ಲಿಂಕ್ ರಚಿಸಿ" : "Create invitation link" }).click();
-    const link = (await admin.getByTestId("invite-link").locator("code").textContent())!;
-    expect(link).toContain("/join/");
-    await noHorizontalScroll(admin);
-    await noSeriousA11yIssues(admin);
-    await shot(admin, `invite-admin-${label}-${lang}`);
-
-    const asha = await (await browser.newContext({ viewport: size })).newPage();
-    await signInAs(asha, "asha@seva.demo");
-    await setLang(asha, lang);
-    await asha.goto(new URL(link).pathname);
-    await expect(asha.getByTestId("invitation")).toContainText("Tunga");
-    await asha.getByRole("button", { name: lang === "kn" ? "ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಿ" : "Accept invitation" }).click();
-    await expect(asha.getByTestId("invitation")).toContainText(lang === "kn" ? "ಸ್ವೀಕರಿಸಲಾಗಿದೆ" : "accepted");
-    await noHorizontalScroll(asha);
-    await noSeriousA11yIssues(asha);
-    await shot(asha, `invite-accept-${label}-${lang}`);
-  });
-}
-
-// Covers: REQ-INS-001 REQ-INS-002
-for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
-  test(`activity and impact with drill-down, ${label}, ${lang}`, async ({ page }) => {
-
-// Covers: REQ-UIX-001
-test("installable: manifest, icons and a service worker that opens the app offline", async ({ page, context }) => {
-  const m = await page.request.get("/manifest.webmanifest").then((r) => r.json());
-  expect(m.display).toBe("standalone");
-  expect(m.icons.map((i: any) => i.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
-  for (const i of m.icons) expect((await page.request.get(i.src)).headers()["content-type"]).toContain("image/png");
-  await page.goto("/");
-  await expect(page.locator("link[rel=manifest]")).toHaveAttribute("href", "/manifest.webmanifest");
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await page.reload(); // the worker now controls the page and has cached the shell
-  await context.setOffline(true);
-  await page.reload();
-  await expect(page).toHaveTitle("Seva");
-  await expect(page.locator("#root")).not.toBeEmpty();
-  await context.setOffline(false);
-});
-
-// Covers: REQ-UIX-001 REQ-UIX-003
-for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
-  test(`offline band, ${label}, ${lang}`, async ({ page, context }) => {
-
-// Covers: REQ-UIX-005
-for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
-  test(`goal composer from a Kannada goal, ${label}, ${lang}`, async ({ page }) => {
-
-// Covers: REQ-CON-002
-for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
-  test(`two mail accounts with routing, ${label}, ${lang}`, async ({ page }) => {
-    await page.setViewportSize(size);
-    await signInAs(page, "farah@seva.demo");
-    await setLang(page, lang);
-    const ws = await page.request.get("/api/me").then((r) => r.json());
-    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
-    const acc = await page.request.post("/api/agency/settings/connectors", { headers: H,
-      data: { connector_id: "sim-mail", config: { label: `Coordinators ${label}` }, secret: "sim-e2e" } }).then((r) => r.json());
-    await page.goto("/settings");
-    const tab = page.getByRole("tab", { name: lang === "kn" ? "ಕನೆಕ್ಟರ್‌ಗಳು" : "Connectors" });
-    await tab.focus();
-    await page.keyboard.press("Enter");
-    const box = page.getByTestId(`account-${acc.id}`);
-    await box.getByRole("checkbox", { name: lang === "kn" ? "ಸಂಯೋಜಕರಿಗೆ ಟಿಪ್ಪಣಿಗಳು" : "Notes to coordinators" }).check();
-    await box.getByRole("button", { name: lang === "kn" ? "ಮಾರ್ಗ ಉಳಿಸಿ" : "Save routing" }).click();
-    await expect(page.getByTestId(`effect-${acc.id}`)).toContainText(lang === "kn" ? "ಸಂಯೋಜಕರಿಗೆ ಟಿಪ್ಪಣಿಗಳು" : "Notes to coordinators");
-    await noHorizontalScroll(page);
-    await noSeriousA11yIssues(page);
-    await shot(page, `connector-routing-${label}-${lang}`);
-    await page.request.post(`/api/agency/settings/connectors/${acc.id}`, { headers: H, data: { action: "disable" } });
-  });
-}
-
-// Covers: REQ-AGT-011
-for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
-  test(`calendar booking shows evidence, ${label}, ${lang}`, async ({ page }) => {
-    await page.setViewportSize(size);
-    await signInAs(page, "lakshmi@seva.demo");
-    await setLang(page, lang);
-    const ws = await page.request.get("/api/me").then((r) => r.json());
-    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
-    await page.goto("/insights");
-    const tiles = page.getByTestId("impact-tiles");
-    await expect(tiles).toBeVisible();
-    const sm = await page.request.get("/api/agency/insights/impact").then((r) => r.json());
-    await tiles.getByRole("button").first().click();
-    const panel = page.getByTestId("drilldown");
-    if (sm.fill.filled > 0) await expect(panel).toContainText(String(sm.fill.filled));
-    else await expect(panel).toContainText(lang === "kn" ? "ದಾಖಲೆಗಳಿಲ್ಲ" : "No records"); // count 0 = empty list
-    await noHorizontalScroll(page);
-    await noSeriousA11yIssues(page);
-    await shot(page, `impact-${label}-${lang}`);
-  });
-}
-
-
-    await page.goto("/");
-    await expect(page.locator("main")).toBeVisible();
-    await context.setOffline(true);
-    const bar = page.getByTestId("offline-bar");
-    await expect(bar).toContainText(lang === "kn" ? "ಆಫ್‌ಲೈನ್" : "You're offline");
-    await noHorizontalScroll(page);
-    await noSeriousA11yIssues(page);
-    await shot(page, `offline-band-${label}-${lang}`);
-    await context.setOffline(false);
-    await expect(bar).toHaveCount(0);
-  });
-}
-
-
-
-
-
-    await page.goto("/opportunities");
-    await page.getByRole("button", { name: lang === "kn" ? "ಗುರಿಯನ್ನು ವಿವರಿಸಿ" : "Describe a goal" }).click();
-    const box = page.getByTestId("goal-composer");
-    await box.locator("textarea").fill(`ಭಾನುವಾರ ಬೆಳಿಗ್ಗೆ 9 ರಿಂದ 11 ಸಾಗರದಲ್ಲಿ ಗಣಿತ ಪಾಠಕ್ಕೆ 3 ಸ್ವಯಂಸೇವಕರು ${label}`);
-    await box.getByRole("button", { name: lang === "kn" ? "ನನ್ನ ಗುರಿಯನ್ನು ಓದಿ" : "Read my goal" }).click();
-    const understood = page.getByRole("region", { name: lang === "kn" ? "ಸೇವಾ ಅರ್ಥಮಾಡಿಕೊಂಡದ್ದು" : "What Seva understood" });
-    await expect(understood).toBeVisible();
-    await expect(understood.locator('input[type="time"]').first()).toHaveValue("09:00");
-    await expect(understood.locator('input[type="number"]')).toHaveValue("3");
-    await noHorizontalScroll(page);
-    await noSeriousA11yIssues(page);
-    await shot(page, `goal-composer-${label}-${lang}`);
-    await understood.getByRole("button", { name: lang === "kn" ? "ರಚಿಸಿ ಮತ್ತು ಏಜೆಂಟ್ ಆರಂಭಿಸಿ" : "Create and start the agent" }).click();
-    await expect(page.getByRole("heading", { level: 3, name: new RegExp(label) })).toBeVisible();
-  });
-}
-
-    const ov = await page.request.get("/api/agency/overview").then((r) => r.json());
-    const sid = ov.upcoming[0].shift_id;
-    await page.request.post(`/api/agency/shifts/${sid}/agent`, { headers: H });
-    for (let i = 0; i < 3; i++) await page.request.post("/api/demo/tick", { headers: H });
-    await page.goto(`/shifts/${sid}`);
-    const box = page.getByTestId("booking");
-    await expect(box).toBeVisible();
-    await expect(box).toContainText(lang === "kn" ? "ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ" : "Booked");
-    await noHorizontalScroll(page);
-    await noSeriousA11yIssues(page);
-    await shot(page, `shift-booking-${label}-${lang}`);
-  });
-}
-
-// Covers: REQ-NGO-001
-for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
-  test(`registration wizard resumes after a reload, ${label}, ${lang}`, async ({ page }) => {
-    await page.setViewportSize(size);
-    await signInAs(page, "nikhil@seva.demo");
-    await setLang(page, lang);
-    // a draft saved earlier up to the administrator step
-    const d = await page.request.post("/api/agencies/wizard", { headers: H,
-      data: { data: { name: `Wizard Check ${label} (fictional)`, region: "Sagara", timezone: "Asia/Kolkata" } } }).then((r) => r.json());
-    await page.request.put(`/api/agencies/${d.id}/wizard/admin`, { headers: H, data: { data: {
-      responsible_admin: "Nikhil (fictional)", admin_role: "Secretary", evidence_note: "Society certificate (simulated)" } } });
-    await page.goto("/register-agency");
-    const heading = (en: string, kn: string) => page.getByRole("heading", { level: 2, name: lang === "kn" ? kn : en });
-    await expect(heading("Policies", "ನೀತಿಗಳು")).toBeVisible();
-    await noHorizontalScroll(page);
-    await noSeriousA11yIssues(page);
-    await shot(page, `register-wizard-${label}-${lang}`);
-    await page.getByRole("button", { name: lang === "kn" ? "ಉಳಿಸಿ ಮುಂದುವರಿಸಿ" : "Save and continue" }).click();
-    await expect(heading("Integrations", "ಸಂಯೋಜನೆಗಳು")).toBeVisible();
-    await page.reload(); // closing halfway: the same step comes back
-    await expect(heading("Integrations", "ಸಂಯೋಜನೆಗಳು")).toBeVisible();
-    await page.getByRole("button", { name: lang === "kn" ? "ಉಳಿಸಿ ಮುಂದುವರಿಸಿ" : "Save and continue" }).click();
-    await page.getByRole("button", { name: lang === "kn" ? "ಪರೀಕ್ಷಾ ಕಾರ್ಯಪ್ರವಾಹ ನಡೆಸಿ" : "Run the test workflow" }).click();
-    await expect(page.getByRole("list", { name: lang === "kn" ? "ಪರೀಕ್ಷಾ ಫಲಿತಾಂಶಗಳು" : "Test results" })).toBeVisible();
-    await noSeriousA11yIssues(page);
-    await page.getByRole("button", { name: lang === "kn" ? "ಪರಿಶೀಲನೆಗೆ ಸಲ್ಲಿಸಿ" : "Submit for review" }).click();
-    await expect(page.getByRole("status").filter({ hasText: lang === "kn" ? "ಪರಿಶೀಲನೆಗೆ ಸಲ್ಲಿಸಲಾಗಿದೆ" : "Submitted for review" })).toBeVisible();
-  });
-}
-
 // Covers: REQ-NGO-007
 test("switching workspace leaves no roster of the previous agency on screen", async ({ page }) => {
   await page.setViewportSize(DESKTOP);
@@ -459,5 +270,201 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
     await noHorizontalScroll(page);
     await noSeriousA11yIssues(page);
     await shot(page, `your-data-${label}-${lang}`);
+  });
+}
+
+// Covers: REQ-NGO-001
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`registration wizard resumes after a reload, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "nikhil@seva.demo");
+    await setLang(page, lang);
+    // a draft saved earlier up to the administrator step
+    const d = await page.request.post("/api/agencies/wizard", { headers: H,
+      data: { data: { name: `Wizard Check ${label} (fictional)`, region: "Sagara", timezone: "Asia/Kolkata" } } }).then((r) => r.json());
+    await page.request.put(`/api/agencies/${d.id}/wizard/admin`, { headers: H, data: { data: {
+      responsible_admin: "Nikhil (fictional)", admin_role: "Secretary", evidence_note: "Society certificate (simulated)" } } });
+    await page.goto("/register-agency");
+    const heading = (en: string, kn: string) => page.getByRole("heading", { level: 2, name: lang === "kn" ? kn : en });
+    await expect(heading("Policies", "ನೀತಿಗಳು")).toBeVisible();
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `register-wizard-${label}-${lang}`);
+    await page.getByRole("button", { name: lang === "kn" ? "ಉಳಿಸಿ ಮುಂದುವರಿಸಿ" : "Save and continue" }).click();
+    await expect(heading("Integrations", "ಸಂಯೋಜನೆಗಳು")).toBeVisible();
+    await page.reload(); // closing halfway: the same step comes back
+    await expect(heading("Integrations", "ಸಂಯೋಜನೆಗಳು")).toBeVisible();
+    await page.getByRole("button", { name: lang === "kn" ? "ಉಳಿಸಿ ಮುಂದುವರಿಸಿ" : "Save and continue" }).click();
+    await page.getByRole("button", { name: lang === "kn" ? "ಪರೀಕ್ಷಾ ಕಾರ್ಯಪ್ರವಾಹ ನಡೆಸಿ" : "Run the test workflow" }).click();
+    await expect(page.getByRole("list", { name: lang === "kn" ? "ಪರೀಕ್ಷಾ ಫಲಿತಾಂಶಗಳು" : "Test results" })).toBeVisible();
+    await noSeriousA11yIssues(page);
+    await page.getByRole("button", { name: lang === "kn" ? "ಪರಿಶೀಲನೆಗೆ ಸಲ್ಲಿಸಿ" : "Submit for review" }).click();
+    await expect(page.getByRole("status").filter({ hasText: lang === "kn" ? "ಪರಿಶೀಲನೆಗೆ ಸಲ್ಲಿಸಲಾಗಿದೆ" : "Submitted for review" })).toBeVisible();
+  });
+}
+
+// Covers: REQ-AGT-011
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`calendar booking shows evidence, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "lakshmi@seva.demo");
+    await setLang(page, lang);
+    const ws = await page.request.get("/api/me").then((r) => r.json());
+    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    const ov = await page.request.get("/api/agency/overview").then((r) => r.json());
+    const sid = ov.upcoming[0].shift_id;
+    await page.request.post(`/api/agency/shifts/${sid}/agent`, { headers: H });
+    for (let i = 0; i < 3; i++) await page.request.post("/api/demo/tick", { headers: H });
+    await page.goto(`/shifts/${sid}`);
+    const box = page.getByTestId("booking");
+    await expect(box).toBeVisible();
+    await expect(box).toContainText(lang === "kn" ? "ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ" : "Booked");
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `shift-booking-${label}-${lang}`);
+  });
+}
+
+// Covers: REQ-CON-002
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`two mail accounts with routing, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "farah@seva.demo");
+    await setLang(page, lang);
+    const ws = await page.request.get("/api/me").then((r) => r.json());
+    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    const acc = await page.request.post("/api/agency/settings/connectors", { headers: H,
+      data: { connector_id: "sim-mail", config: { label: `Coordinators ${label}` }, secret: "sim-e2e" } }).then((r) => r.json());
+    await page.goto("/settings");
+    const tab = page.getByRole("tab", { name: lang === "kn" ? "ಕನೆಕ್ಟರ್‌ಗಳು" : "Connectors" });
+    await tab.focus();
+    await page.keyboard.press("Enter");
+    const box = page.getByTestId(`account-${acc.id}`);
+    await box.getByRole("checkbox", { name: lang === "kn" ? "ಸಂಯೋಜಕರಿಗೆ ಟಿಪ್ಪಣಿಗಳು" : "Notes to coordinators" }).check();
+    await box.getByRole("button", { name: lang === "kn" ? "ಮಾರ್ಗ ಉಳಿಸಿ" : "Save routing" }).click();
+    await expect(page.getByTestId(`effect-${acc.id}`)).toContainText(lang === "kn" ? "ಸಂಯೋಜಕರಿಗೆ ಟಿಪ್ಪಣಿಗಳು" : "Notes to coordinators");
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `connector-routing-${label}-${lang}`);
+    await page.request.post(`/api/agency/settings/connectors/${acc.id}`, { headers: H, data: { action: "disable" } });
+  });
+}
+
+// Covers: REQ-UIX-005
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`goal composer from a Kannada goal, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "lakshmi@seva.demo");
+    await setLang(page, lang);
+    const ws = await page.request.get("/api/me").then((r) => r.json());
+    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    await page.goto("/opportunities");
+    await page.getByRole("button", { name: lang === "kn" ? "ಗುರಿಯನ್ನು ವಿವರಿಸಿ" : "Describe a goal" }).click();
+    const box = page.getByTestId("goal-composer");
+    await box.locator("textarea").fill(`ಭಾನುವಾರ ಬೆಳಿಗ್ಗೆ 9 ರಿಂದ 11 ಸಾಗರದಲ್ಲಿ ಗಣಿತ ಪಾಠಕ್ಕೆ 3 ಸ್ವಯಂಸೇವಕರು ${label}`);
+    await box.getByRole("button", { name: lang === "kn" ? "ನನ್ನ ಗುರಿಯನ್ನು ಓದಿ" : "Read my goal" }).click();
+    const understood = page.getByRole("region", { name: lang === "kn" ? "ಸೇವಾ ಅರ್ಥಮಾಡಿಕೊಂಡದ್ದು" : "What Seva understood" });
+    await expect(understood).toBeVisible();
+    await expect(understood.locator('input[type="time"]').first()).toHaveValue("09:00");
+    await expect(understood.locator('input[type="number"]')).toHaveValue("3");
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `goal-composer-${label}-${lang}`);
+    await understood.getByRole("button", { name: lang === "kn" ? "ರಚಿಸಿ ಮತ್ತು ಏಜೆಂಟ್ ಆರಂಭಿಸಿ" : "Create and start the agent" }).click();
+    await expect(page.getByRole("heading", { level: 3, name: new RegExp(label) })).toBeVisible();
+  });
+}
+
+// Covers: REQ-UIX-001
+test("installable: manifest, icons and a service worker that opens the app offline", async ({ page, context }) => {
+  const m = await page.request.get("/manifest.webmanifest").then((r) => r.json());
+  expect(m.display).toBe("standalone");
+  expect(m.icons.map((i: any) => i.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
+  for (const i of m.icons) expect((await page.request.get(i.src)).headers()["content-type"]).toContain("image/png");
+  await page.goto("/");
+  await expect(page.locator("link[rel=manifest]")).toHaveAttribute("href", "/manifest.webmanifest");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.reload(); // the worker now controls the page and has cached the shell
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page).toHaveTitle("Seva");
+  await expect(page.locator("#root")).not.toBeEmpty();
+  await context.setOffline(false);
+});
+
+// Covers: REQ-UIX-001 REQ-UIX-003
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`offline band, ${label}, ${lang}`, async ({ page, context }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "lakshmi@seva.demo");
+    await setLang(page, lang);
+    const ws = await page.request.get("/api/me").then((r) => r.json());
+    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    await page.goto("/");
+    await expect(page.locator("main")).toBeVisible();
+    await context.setOffline(true);
+    const bar = page.getByTestId("offline-bar");
+    await expect(bar).toContainText(lang === "kn" ? "ಆಫ್‌ಲೈನ್" : "You're offline");
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `offline-band-${label}-${lang}`);
+    await context.setOffline(false);
+    await expect(bar).toHaveCount(0);
+  });
+}
+
+// Covers: REQ-INS-001 REQ-INS-002
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`activity and impact with drill-down, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "lakshmi@seva.demo");
+    await setLang(page, lang);
+    const ws = await page.request.get("/api/me").then((r) => r.json());
+    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    await page.goto("/insights");
+    const tiles = page.getByTestId("impact-tiles");
+    await expect(tiles).toBeVisible();
+    const sm = await page.request.get("/api/agency/insights/impact").then((r) => r.json());
+    await tiles.getByRole("button").first().click();
+    const panel = page.getByTestId("drilldown");
+    if (sm.fill.filled > 0) await expect(panel).toContainText(String(sm.fill.filled));
+    else await expect(panel).toContainText(lang === "kn" ? "ದಾಖಲೆಗಳಿಲ್ಲ" : "No records"); // count 0 = empty list
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `impact-${label}-${lang}`);
+  });
+}
+
+// Covers: REQ-IDN-003
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`invitation link: admin invites, verified owner accepts, ${label}, ${lang}`, async ({ browser }) => {
+    const admin = await (await browser.newContext({ viewport: size })).newPage();
+    await signInAs(admin, "farah@seva.demo");
+    await setLang(admin, lang);
+    const ws = await admin.request.get("/api/me").then((r) => r.json());
+    await admin.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    // clear earlier runs so this one can invite the same number again
+    for (const i of await admin.request.get("/api/agency/invitations").then((r) => r.json())) {
+      if (i.status === "pending") await admin.request.post(`/api/agency/invitations/${i.id}/revoke`, { headers: H });
+    }
+    await admin.goto("/members");
+    await admin.getByLabel(lang === "kn" ? "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ" : "Mobile number").fill("9000000001");
+    await admin.getByRole("button", { name: lang === "kn" ? "ಆಹ್ವಾನ ಲಿಂಕ್ ರಚಿಸಿ" : "Create invitation link" }).click();
+    const link = (await admin.getByTestId("invite-link").locator("code").textContent())!;
+    expect(link).toContain("/join/");
+    await noHorizontalScroll(admin);
+    await noSeriousA11yIssues(admin);
+    await shot(admin, `invite-admin-${label}-${lang}`);
+
+    const asha = await (await browser.newContext({ viewport: size })).newPage();
+    await signInAs(asha, "asha@seva.demo");
+    await setLang(asha, lang);
+    await asha.goto(new URL(link).pathname);
+    await expect(asha.getByTestId("invitation")).toContainText("Tunga");
+    await asha.getByRole("button", { name: lang === "kn" ? "ಆಹ್ವಾನ ಸ್ವೀಕರಿಸಿ" : "Accept invitation" }).click();
+    await expect(asha.getByTestId("invitation")).toContainText(lang === "kn" ? "ಸ್ವೀಕರಿಸಲಾಗಿದೆ" : "accepted");
+    await noHorizontalScroll(asha);
+    await noSeriousA11yIssues(asha);
+    await shot(asha, `invite-accept-${label}-${lang}`);
   });
 }
