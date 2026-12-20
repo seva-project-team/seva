@@ -175,14 +175,66 @@ def _credit_to_volunteer(s: Session, ev: BrokerEvent) -> None:
     _notify(s, uid, "credit", f"{m // 60}h {m % 60}m of service verified", "Added to your Passport.", ev.dedupe_key)
 
 
+def _record_reply(s: Session, ev: BrokerEvent) -> None:
+    """Record the volunteer's reply in the agency's outcome store, credited to the message that asked."""
+    from ..models import Commitment
+    from . import outcomes
+
+    agency_id = uuid.UUID(ev.to_scope.split(":")[1]) if ev.to_scope.startswith("agency:") else None
+    if ev.type == "CommitmentConfirmed":
+        c = s.get(Commitment, uuid.UUID(ev.payload["commitment_id"]))
+        offer = s.execute(select(Offer).where(Offer.application_id == c.application_id)
+                          .order_by(Offer.created_at.desc()).limit(1)).scalar_one_or_none()
+        agency_id, subject, signal = c.agency_id, f"offer:{offer.id}" if offer else ev.subject, "offer_accepted"
+    else:
+        offer = s.get(Offer, uuid.UUID(ev.payload["offer_id"]))
+        agency_id = agency_id or offer.agency_id
+        subject = f"offer:{offer.id}"
+        signal = "offer_declined" if ev.type == "OfferDeclined" else "offer_expired"
+    outcomes.record_reply(s, agency_id=agency_id, signal=signal, subject=subject, dedupe_key=f"event:{ev.dedupe_key}")
+
+
+def _record_offer(s: Session, ev: BrokerEvent) -> None:
+    """Record that an offer was made, the first step of the volunteer funnel."""
+    from . import outcomes
+
+    offer = s.get(Offer, uuid.UUID(ev.payload["offer_id"]))
+    app = s.get(Application, offer.application_id)
+    outcomes.record(s, agency_id=offer.agency_id, signal="offer_made", subject=f"offer:{offer.id}",
+                    dedupe_key=f"event:{ev.dedupe_key}", data={"source": app.source if app else ""})
+
+
+def _record_fill(s: Session, ev: BrokerEvent) -> None:
+    """When a shift becomes full, record how long it took from publishing (time to fill)."""
+    from . import outcomes
+
+    shift = s.get(Shift, uuid.UUID(ev.payload["shift_id"]))
+    opp = s.get(Opportunity, shift.opportunity_id)
+    if shift.status == "full" and opp.published_at:
+        hours = max(0.0, (now(s) - opp.published_at).total_seconds() / 3600)
+        outcomes.record(s, agency_id=shift.agency_id, signal="shift_filled", value=round(hours, 3),
+                        subject=f"shift:{shift.id}", dedupe_key=f"filled:{shift.id}")
+
+
+def _record_cancellation(s: Session, ev: BrokerEvent) -> None:
+    """Record a cancelled place in the agency's outcome store (who cancelled, never why)."""
+    from ..models import Commitment
+    from . import outcomes
+
+    c = s.get(Commitment, uuid.UUID(ev.payload["commitment_id"]))
+    outcomes.record(s, agency_id=c.agency_id, signal="cancellation", subject=f"commitment:{c.id}",
+                    dedupe_key=f"event:{ev.dedupe_key}",
+                    data={"by": "agency" if ev.actor_scope.startswith("agency:") else "volunteer"})
+
+
 EVENT_HOOKS: dict[str, tuple] = {
     "OpportunityPublished": (_start_staffing,),
     "ApplicationSubmitted": (_wake_recruitment,),
-    "OfferDeclined": (_wake_recruitment,),
-    "OfferExpired": (_wake_recruitment,),
-    "CommitmentCancelled": (_wake_recruitment, _notify_agency_cancellation),
-    "InvitationOffered": (_offer_to_volunteer,),
-    "CommitmentConfirmed": (_wake_recruitment, _confirm_to_volunteer),
+    "OfferDeclined": (_wake_recruitment, _record_reply),
+    "OfferExpired": (_wake_recruitment, _record_reply),
+    "CommitmentCancelled": (_wake_recruitment, _notify_agency_cancellation, _record_cancellation),
+    "InvitationOffered": (_offer_to_volunteer, _record_offer),
+    "CommitmentConfirmed": (_wake_recruitment, _confirm_to_volunteer, _record_reply, _record_fill),
     "CreditVerified": (_credit_to_volunteer,),
 }
 
