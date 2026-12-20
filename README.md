@@ -47,6 +47,12 @@ simulated providers work, and real ones (OpenRouter, Indian providers such as Sa
 self-hosted AI4Bharat IndicTrans2) are listed as *Planned* with their facts. You can also describe a custom
 OpenAI-compatible provider; Seva checks its address but never calls it until a reviewed adapter exists.
 
+Coordinators can start from a sentence. On **Opportunities → Describe a goal**, type what you need in
+English or Kannada (for example "ಶನಿವಾರ ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ 12 ಶಿವಮೊಗ್ಗದಲ್ಲಿ ಗಣಿತ ಪಾಠಕ್ಕೆ 5 ಸ್ವಯಂಸೇವಕರು ಬೇಕು").
+Seva reads the date, time, number of volunteers, place and skills with fixed rules (no AI) and shows them for
+you to edit; anything it couldn't find is marked. Nothing is created until you press **Create and start
+the agent**, which publishes the activity and starts staffing it.
+
 Agents write every message with a tested **skill** and pass every action through fixed **checks**. As
 Lakshmi, open **Settings → Message skills** to see the seven skills (invitation, reminder, thank-you,
 partnership note, certificate, coordinator digest, decision explanation), preview any of them for a
