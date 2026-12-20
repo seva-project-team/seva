@@ -28,9 +28,12 @@ def test_stale_baseline_entry_warns_by_default_and_fails_when_strict(monkeypatch
 
 
 def test_new_untested_m1_requirement_always_fails(monkeypatch, tmp_path):
-    real = (ROOT / "docs/requirements/untested-m1.txt").read_text().splitlines(keepends=True)
-    gaps = [ln for ln in real if ln.startswith("REQ-")]
-    assert gaps, "the baseline lists at least one known gap"
-    # dropping a requirement that still has no test must fail; feature PRs cover gaps over time, so try each
-    results = [_run(monkeypatch, tmp_path, "".join(ln for ln in real if ln != g)) for g in gaps]
-    assert 1 in results
+    """An M1 requirement that has no test and is not in the baseline fails the build, strict or not.
+    Simulated by hiding the tests of one M1 requirement, so this keeps working once every M1 item is covered."""
+    reqs = trace.requirements()
+    victim = next(rid for rid, r in reqs.items() if r["priority"].startswith("M1"))
+    real_refs = trace.references
+    monkeypatch.setattr(trace, "references", lambda: {k: v for k, v in real_refs().items() if k != victim})
+    header = "# M1 requirements without a test yet.\n"
+    assert _run(monkeypatch, tmp_path, header) == 1
+    assert _run(monkeypatch, tmp_path, header + f"{victim} {reqs[victim]['title']}\n") == 0  # a known gap passes
