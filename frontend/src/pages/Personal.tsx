@@ -265,7 +265,10 @@ export function Assistant() {
       )}
       {tab === "settings" && (
         <State loading={cfg.loading} error={cfg.error}>
-          {cfg.data && (
+          {cfg.data?.has_profile === false && (
+            <div className="card notice info" role="status">{t("This account is set up for NGO work only, so it has no volunteer profile. Use a volunteer account to join organizations or apply.")}</div>
+          )}
+          {cfg.data && cfg.data.has_profile !== false && (
             <div className="card stack">
               <Field label={t("What may your assistant do?")}>
                 <select value={mode ?? cfg.data.mode} onChange={(e) => setMode(e.target.value)}>
@@ -471,7 +474,10 @@ export function Profile() {
     <>
       <h1>{t("nav.profile")}</h1>
       <State loading={loading} error={error}>
-        {v && (
+        {data?.has_profile === false && (
+          <div className="card notice info" role="status" data-testid="no-profile">{t("This account is set up for NGO work only, so it has no volunteer profile. Use a volunteer account to join organizations or apply.")}</div>
+        )}
+        {v && v.has_profile !== false && (
           <div className="card stack">
             <Field label={t("Display name")}><input value={v.display_name} onChange={(e) => setF({ ...v, display_name: e.target.value })} /></Field>
             <Field label={t("Skills")} hint={t("Comma separated")}><input value={v.skills.join(", ")} onChange={(e) => setF({ ...v, skills: csv(e.target.value) })} /></Field>
@@ -483,7 +489,7 @@ export function Profile() {
             <label className="inline"><input type="checkbox" checked={v.discoverable} onChange={(e) => setF({ ...v, discoverable: e.target.checked })} /> {t("Let NGOs I haven't joined invite me (my identity stays hidden until I accept)")}</label>
             {saved && <div className="notice ok" role="status">{t("Saved.")}</div>}
             <Action onRun={async () => {
-              const { assistant_mode: _m, assistant_ai: _a, ...body } = v;
+              const { assistant_mode: _m, assistant_ai: _a, has_profile: _h, ...body } = v;
               await api.put("/api/me/profile", body);
               setF(null); setSaved(true); reload();
             }}>{t("action.save")}</Action>
