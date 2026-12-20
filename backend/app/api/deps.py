@@ -82,6 +82,8 @@ def require_csrf(request: Request) -> None:
         raise HTTPException(403, "Missing X-Seva header.")
 
 
+# Use these as Depends(x, scope="function"): the commit in their teardown must finish before the response is
+# sent, or a page that reloads straight after a POST can read the old state (tests/unit/test_commit_before_response).
 def personal_db(ctx: Ctx = Depends(current)) -> Iterator[tuple[Ctx, Session]]:
     with session_scope(user_id=ctx.user.id) as s:
         yield ctx, s

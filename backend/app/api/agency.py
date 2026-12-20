@@ -49,7 +49,7 @@ def actor(ctx) -> P.Actor:
 
 
 @router.get("/overview")
-def overview(db=Depends(staff_db)):
+def overview(db=Depends(staff_db, scope="function")):
     ctx, s = db
     a = s.get(Agency, ctx.agency_id)
     shifts = s.execute(select(Shift, Opportunity).join(Opportunity, Opportunity.id == Shift.opportunity_id)
@@ -102,7 +102,7 @@ class GoalIn(BaseModel):
 
 
 @router.post("/goals/parse")
-def parse_goal(body: GoalIn, db=Depends(staff_db)):
+def parse_goal(body: GoalIn, db=Depends(staff_db, scope="function")):
     """Goal composer (REQ-UIX-005): deterministic rules turn the goal into a draft the coordinator edits.
     Nothing is created here; the edited draft goes to POST /opportunities."""
     ctx, s = db
@@ -110,7 +110,7 @@ def parse_goal(body: GoalIn, db=Depends(staff_db)):
 
 
 @router.get("/opportunities")
-def opportunities(db=Depends(staff_db)):
+def opportunities(db=Depends(staff_db, scope="function")):
     ctx, s = db
     out = []
     for o in s.execute(select(Opportunity).order_by(Opportunity.created_at.desc())).scalars():
@@ -127,7 +127,7 @@ def opportunities(db=Depends(staff_db)):
 
 
 @router.post("/opportunities")
-def create_opportunity(body: OpportunityIn, db=Depends(staff_db)):
+def create_opportunity(body: OpportunityIn, db=Depends(staff_db, scope="function")):
     ctx, s = db
     data = body.model_dump(exclude={"shifts", "publish"})
     o = Opportunity(agency_id=ctx.agency_id, created_by=ctx.user.id, status="draft", **data)
@@ -145,14 +145,14 @@ def create_opportunity(body: OpportunityIn, db=Depends(staff_db)):
 
 
 @router.post("/opportunities/{oid}/publish")
-def publish(oid: uuid.UUID, db=Depends(staff_db)):
+def publish(oid: uuid.UUID, db=Depends(staff_db, scope="function")):
     ctx, s = db
     o = P.publish(s, oid, actor(ctx))
     return {"status": o.status}
 
 
 @router.post("/opportunities/{oid}/close")
-def close(oid: uuid.UUID, db=Depends(staff_db)):
+def close(oid: uuid.UUID, db=Depends(staff_db, scope="function")):
     ctx, s = db
     o = s.get(Opportunity, oid)
     if not o:
@@ -162,7 +162,7 @@ def close(oid: uuid.UUID, db=Depends(staff_db)):
 
 
 @router.get("/shifts/{sid}")
-def shift_detail(sid: uuid.UUID, db=Depends(staff_db)):
+def shift_detail(sid: uuid.UUID, db=Depends(staff_db, scope="function")):
     """The roster: only this NGO's own records. Marketplace volunteers stay anonymous until they accept."""
     ctx, s = db
     sh = s.get(Shift, sid)
@@ -198,7 +198,7 @@ def shift_detail(sid: uuid.UUID, db=Depends(staff_db)):
 
 
 @router.get("/shifts/{sid}/matches")
-def shift_matches(sid: uuid.UUID, db=Depends(staff_db)):
+def shift_matches(sid: uuid.UUID, db=Depends(staff_db, scope="function")):
     """Suggested people for an open shift, best first, with the factors behind each rank (REQ-MKT-003).
 
     Members are named as they shared themselves with this NGO; marketplace volunteers stay anonymous until they
@@ -226,14 +226,14 @@ def shift_matches(sid: uuid.UUID, db=Depends(staff_db)):
 
 
 @router.post("/applications/{aid}/offer")
-def offer(aid: uuid.UUID, db=Depends(staff_db)):
+def offer(aid: uuid.UUID, db=Depends(staff_db, scope="function")):
     ctx, s = db
     o = P.make_offer(s, aid, actor(ctx))
     return {"offer_id": str(o.id)}
 
 
 @router.post("/commitments/{cid}/cancel")
-def cancel(cid: uuid.UUID, db=Depends(staff_db)):
+def cancel(cid: uuid.UUID, db=Depends(staff_db, scope="function")):
     ctx, s = db
     P.cancel_commitment(s, cid, actor(ctx), reason="cancelled by organization")
     return {"status": "cancelled"}
@@ -248,7 +248,7 @@ class AttendanceIn(BaseModel):
 
 
 @router.post("/commitments/{cid}/attendance")
-def attendance(cid: uuid.UUID, body: AttendanceIn, db=Depends(staff_db)):
+def attendance(cid: uuid.UUID, body: AttendanceIn, db=Depends(staff_db, scope="function")):
     ctx, s = db
     if body.offline:
         try:
@@ -269,7 +269,7 @@ def attendance(cid: uuid.UUID, body: AttendanceIn, db=Depends(staff_db)):
 
 
 @router.post("/shifts/{sid}/agent")
-def start_agent(sid: uuid.UUID, db=Depends(staff_db)):
+def start_agent(sid: uuid.UUID, db=Depends(staff_db, scope="function")):
     ctx, s = db
     if not s.get(Shift, sid):
         raise HTTPException(404, "Not found.")
@@ -282,7 +282,7 @@ def start_agent(sid: uuid.UUID, db=Depends(staff_db)):
 
 
 @router.get("/members")
-def members(db=Depends(staff_db)):
+def members(db=Depends(staff_db, scope="function")):
     ctx, s = db
     rows = s.execute(select(Membership).order_by(Membership.created_at)).scalars().all()
     return [{"id": str(m.id), "name": m.shared_profile.get("display_name", "Member"), "roles": m.roles,
@@ -295,7 +295,7 @@ class MemberDecisionIn(BaseModel):
 
 
 @router.post("/members/{mid}/decide")
-def decide_member(mid: uuid.UUID, body: MemberDecisionIn, db=Depends(staff_db)):
+def decide_member(mid: uuid.UUID, body: MemberDecisionIn, db=Depends(staff_db, scope="function")):
     ctx, s = db
     m = P.decide_membership(s, mid, body.approve, actor(ctx))
     return {"status": m.status}
@@ -312,7 +312,7 @@ def _task_out(t: LaneTask) -> dict:
 
 
 @router.get("/runs")
-def runs(db=Depends(staff_db)):
+def runs(db=Depends(staff_db, scope="function")):
     ctx, s = db
     rs = s.execute(select(WorkflowRun).order_by(WorkflowRun.created_at.desc()).limit(50)).scalars().all()
     return [{"id": str(r.id), "objective": r.objective, "status": r.status, "created_at": iso(r.created_at),
@@ -321,7 +321,7 @@ def runs(db=Depends(staff_db)):
 
 
 @router.get("/runs/{rid}")
-def run_detail(rid: uuid.UUID, db=Depends(staff_db)):
+def run_detail(rid: uuid.UUID, db=Depends(staff_db, scope="function")):
     ctx, s = db
     r = s.get(WorkflowRun, rid)
     if not r:
@@ -347,7 +347,7 @@ class RunControlIn(BaseModel):
 
 
 @router.post("/runs/{rid}/control")
-def run_control(rid: uuid.UUID, body: RunControlIn, db=Depends(staff_db)):
+def run_control(rid: uuid.UUID, body: RunControlIn, db=Depends(staff_db, scope="function")):
     ctx, s = db
     r = s.get(WorkflowRun, rid)
     if not r:
@@ -368,7 +368,7 @@ def run_control(rid: uuid.UUID, body: RunControlIn, db=Depends(staff_db)):
 
 
 @router.get("/activity")
-def activity(db=Depends(staff_db)):
+def activity(db=Depends(staff_db, scope="function")):
     ctx, s = db
     rows = s.execute(select(ActivityLog).where(ActivityLog.agency_id == ctx.agency_id)
                      .order_by(ActivityLog.at.desc()).limit(100)).scalars().all()
@@ -377,7 +377,7 @@ def activity(db=Depends(staff_db)):
 
 
 @router.get("/decisions")
-def decisions(db=Depends(staff_db)):
+def decisions(db=Depends(staff_db, scope="function")):
     ctx, s = db
     rows = s.execute(select(Decision).order_by(Decision.created_at.desc()).limit(50)).scalars().all()
     return [{"id": str(d.id), "kind": d.kind, "title": d.title, "explanation": d.explanation, "tried": d.tried,
@@ -391,14 +391,14 @@ class ResolveIn(BaseModel):
 
 
 @router.post("/decisions/{did}/resolve")
-def resolve(did: uuid.UUID, body: ResolveIn, db=Depends(staff_db)):
+def resolve(did: uuid.UUID, body: ResolveIn, db=Depends(staff_db, scope="function")):
     ctx, s = db
     d = D.resolve(s, did, body.choice, ctx.user.name)
     return {"status": d.status, "choice": d.choice}
 
 
 @router.get("/outbox")
-def outbox(db=Depends(staff_db)):
+def outbox(db=Depends(staff_db, scope="function")):
     ctx, s = db
     rows = s.execute(select(Outbox).order_by(Outbox.created_at.desc()).limit(100)).scalars().all()
     return [{"id": str(o.id), "connector": o.connector_id, "action": o.action, "status": o.status,
@@ -410,7 +410,7 @@ def outbox(db=Depends(staff_db)):
 
 
 @router.get("/dead-letter")
-def dead_letter(db=Depends(staff_db)):
+def dead_letter(db=Depends(staff_db, scope="function")):
     ctx, s = db
     return deadletter.items(s)
 
@@ -427,19 +427,19 @@ def _dl(fn):
 
 
 @router.post("/dead-letter/{kind}/{item_id}/replay")
-def dead_letter_replay(kind: str, item_id: uuid.UUID, db=Depends(admin_db)):
+def dead_letter_replay(kind: str, item_id: uuid.UUID, db=Depends(admin_db, scope="function")):
     ctx, s = db
     return _dl(lambda: deadletter.replay(s, kind, item_id, ctx.user.name))
 
 
 @router.post("/dead-letter/{kind}/{item_id}/discard")
-def dead_letter_discard(kind: str, item_id: uuid.UUID, body: DiscardIn, db=Depends(admin_db)):
+def dead_letter_discard(kind: str, item_id: uuid.UUID, body: DiscardIn, db=Depends(admin_db, scope="function")):
     ctx, s = db
     return _dl(lambda: deadletter.discard(s, kind, item_id, ctx.user.name, body.reason))
 
 
 @router.get("/hours")
-def hours(db=Depends(staff_db)):
+def hours(db=Depends(staff_db, scope="function")):
     """Verified service issued by THIS NGO only."""
     ctx, s = db
     recs = s.execute(select(ServiceRecord).where(ServiceRecord.status == "verified")).scalars().all()
@@ -455,7 +455,7 @@ def hours(db=Depends(staff_db)):
 
 
 @router.get("/hours.csv")
-def hours_csv(db=Depends(staff_db)):
+def hours_csv(db=Depends(staff_db, scope="function")):
     ctx, s = db
     buf = io.StringIO()
     w = csv.writer(buf)
@@ -485,20 +485,20 @@ def _inv(fn):
 
 
 @router.get("/invitations")
-def invitation_list(db=Depends(admin_db)):
+def invitation_list(db=Depends(admin_db, scope="function")):
     ctx, s = db
     return invitations.listing(s)
 
 
 @router.post("/invitations")
-def invitation_create(body: InviteIn, db=Depends(admin_db)):
+def invitation_create(body: InviteIn, db=Depends(admin_db, scope="function")):
     ctx, s = db
     return _inv(lambda: invitations.create(s, ctx.agency_id, body.channel, body.target, body.roles,
                                            ctx.user.name))
 
 
 @router.post("/invitations/{inv_id}/revoke")
-def invitation_revoke(inv_id: uuid.UUID, db=Depends(admin_db)):
+def invitation_revoke(inv_id: uuid.UUID, db=Depends(admin_db, scope="function")):
     ctx, s = db
     return _inv(lambda: invitations.revoke(s, inv_id, ctx.user.name))
 
@@ -525,14 +525,14 @@ def _suggestion_call(fn):
 
 
 @router.get("/suggestions")
-def list_suggestions(db=Depends(staff_db)):
+def list_suggestions(db=Depends(staff_db, scope="function")):
     """What the Manager suggests, newest first. Suggestions the Steward refused are never listed."""
     _, s = db
     return {"suggestions": [_suggestion_out(r) for r in suggestions.visible(s)], "rates": suggestions.rates(s)}
 
 
 @router.post("/suggestions/sweep")
-def sweep_suggestions(db=Depends(admin_db)):
+def sweep_suggestions(db=Depends(admin_db, scope="function")):
     """Ask the Manager to look at this NGO's evidence now (it also does this after each staffing run)."""
     ctx, s = db
     made = suggestions.sweep(s, ctx.agency_id)
@@ -540,13 +540,13 @@ def sweep_suggestions(db=Depends(admin_db)):
 
 
 @router.post("/suggestions/{sid}/decide")
-def decide_suggestion(sid: uuid.UUID, body: SuggestionDecisionIn, db=Depends(admin_db)):
+def decide_suggestion(sid: uuid.UUID, body: SuggestionDecisionIn, db=Depends(admin_db, scope="function")):
     ctx, s = db
     row = _suggestion_call(lambda: suggestions.decide(s, ctx.agency_id, sid, body.choice, ctx.actor, body.change))
     return _suggestion_out(row)
 
 
 @router.post("/suggestions/{sid}/rollback")
-def rollback_suggestion(sid: uuid.UUID, db=Depends(admin_db)):
+def rollback_suggestion(sid: uuid.UUID, db=Depends(admin_db, scope="function")):
     ctx, s = db
     return _suggestion_out(_suggestion_call(lambda: suggestions.rollback(s, ctx.agency_id, sid, ctx.actor)))
