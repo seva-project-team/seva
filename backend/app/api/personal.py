@@ -61,8 +61,24 @@ class ProfileIn(BaseModel):
     discoverable: bool = False
 
 
-def _profile_out(p: VolunteerProfile) -> dict:
-    return {"display_name": p.display_name, "skills": p.skills, "languages": p.languages, "causes": p.causes,
+NO_PROFILE = ("This account is set up for NGO work only, so it has no volunteer profile. "
+              "Use a volunteer account to join organizations or apply.")
+
+
+def _volunteer(s, user_id) -> VolunteerProfile:
+    """The caller's volunteer profile, or a clear 409 for staff-only accounts (issue #42). Staff-only accounts
+    (NGO admins, coordinators, the platform reviewer) are not given a profile automatically."""
+    p = s.get(VolunteerProfile, user_id)
+    if p is None:
+        raise HTTPException(409, NO_PROFILE)
+    return p
+
+
+def _profile_out(p: VolunteerProfile | None) -> dict:
+    if p is None:
+        return {"has_profile": False, "message": NO_PROFILE}
+    return {"has_profile": True, "display_name": p.display_name, "skills": p.skills, "languages": p.languages,
+            "causes": p.causes,
             "locality": p.locality, "remote_ok": p.remote_ok, "availability": p.availability,
             "weekly_hour_limit": p.weekly_hour_limit, "discoverable": p.discoverable,
             "assistant_mode": p.assistant_mode, "assistant_ai": p.assistant_ai}
@@ -77,7 +93,7 @@ def get_profile(db=Depends(personal_db, scope="function")):
 @router.put("/profile")
 def put_profile(body: ProfileIn, db=Depends(personal_db, scope="function")):
     ctx, s = db
-    p = s.get(VolunteerProfile, ctx.user.id)
+    p = _volunteer(s, ctx.user.id)
     for k, v in body.model_dump().items():
         setattr(p, k, [x.strip() for x in v if x.strip()] if isinstance(v, list) and k != "availability" else v)
     p.updated_at = now(s)
@@ -156,13 +172,13 @@ def discover(q: str = "", cause: str = "", skill: str = "", mode: str = "", lang
             continue
         if date and r["starts_at"].astimezone(IST).date().isoformat() != date:
             continue
-        fit = sorted(set(r["skills"] or []) & set(prof.skills))
+        fit = sorted(set(r["skills"] or []) & set(prof.skills if prof else []))
         free = s.execute(text("select sched_is_free(:u,:a,:b)"),
                          {"u": ctx.user.id, "a": r["starts_at"], "b": r["ends_at"]}).scalar()
         why = []
         if fit:
             why.append("matches your skills: " + ", ".join(fit))
-        if set(r["languages"] or []) & set(prof.languages):
+        if prof and set(r["languages"] or []) & set(prof.languages):
             why.append("in a language you speak")
         out.append({**{k: (iso(v) if isinstance(v, datetime) else (str(v) if isinstance(v, uuid.UUID) else v))
                        for k, v in r.items()},
@@ -191,7 +207,7 @@ class JoinIn(BaseModel):
 @public.post("/organizations/{agency_id}/join")
 def join(agency_id: uuid.UUID, body: JoinIn, db=Depends(personal_db, scope="function")):
     ctx, s = db
-    prof = s.get(VolunteerProfile, ctx.user.id)
+    prof = _volunteer(s, ctx.user.id)
     set_scope(s, agency_id, ctx.user.id)
     m = P.request_membership(s, ctx.user.id, agency_id, P.share_preview(prof, body.share_fields))
     if body.email_contact:
@@ -228,7 +244,7 @@ class ApplyIn(BaseModel):
 @public.post("/shifts/{shift_id}/apply")
 def apply(shift_id: uuid.UUID, body: ApplyIn, db=Depends(personal_db, scope="function")):
     ctx, s = db
-    prof = s.get(VolunteerProfile, ctx.user.id)
+    prof = _volunteer(s, ctx.user.id)
     info = P.visible_shift(s, shift_id)
     if not info:
         raise HTTPException(404, "This shift isn't open to you.")
@@ -401,7 +417,8 @@ def assistant(db=Depends(personal_db, scope="function")):
             profiles.append({"account_id": str(a.id), "label": a.label, "scope": a.scope,
                              "provider": a.provider_id, "simulated": bool(ad and ad.simulated),
                              "models": a.models_cache})
-    return {"mode": p.assistant_mode, "ai": p.assistant_ai, "profiles": profiles,
+    return {"mode": p.assistant_mode if p else None, "ai": p.assistant_ai if p else None,
+            "has_profile": p is not None, "profiles": profiles,
             "modes": [{"id": "discover_only", "label": "Recommend only (default)"},
                       {"id": "draft_application", "label": "Prepare applications for me to send"},
                       {"id": "submit_within_rules", "label": "Apply within my rules (planned, M2)",
@@ -414,7 +431,7 @@ def assistant(db=Depends(personal_db, scope="function")):
 @router.put("/assistant")
 def put_assistant(body: AssistantIn, db=Depends(personal_db, scope="function")):
     ctx, s = db
-    p = s.get(VolunteerProfile, ctx.user.id)
+    p = _volunteer(s, ctx.user.id)
     p.assistant_mode = body.mode
     p.assistant_ai = {"account_id": body.account_id, "model": body.model, "effort": body.effort}
     return {"ok": True}
