@@ -1,7 +1,9 @@
-# One command: docker compose up --build   then open http://localhost:8000
+# One command: make up (or: docker compose up --build), then open http://localhost:8000
+name: seva  # fixed, so containers and data have the same names whatever the folder is called
+
 services:
   db:
-    image: postgres:16
+    image: postgres:16.16@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea
     environment:
       POSTGRES_PASSWORD: postgres
     volumes:
@@ -13,7 +15,8 @@ services:
       retries: 30
 
   migrate:  # runs migrations and the repeatable demo seed, then exits
-    build: .
+    build: .  # built once here; api and worker run this same image
+    image: seva:local
     env_file: .env.example
     environment: &db
       SEVA_DATABASE_URL: postgresql+psycopg://seva_app:seva_app@db:5432/seva
@@ -23,15 +26,22 @@ services:
       db: { condition: service_healthy }
 
   api:
-    build: .
+    image: seva:local
+    pull_policy: never  # local image, never looked up in a registry
     env_file: .env.example
     environment: *db
     ports: ["8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
     depends_on:
       migrate: { condition: service_completed_successfully }
 
   worker:  # durable background workflow (agents, outbox, broker)
-    build: .
+    image: seva:local
+    pull_policy: never
     env_file: .env.example
     environment: *db
     command: python -m app.worker

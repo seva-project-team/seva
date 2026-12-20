@@ -32,7 +32,7 @@ make test     # backend tests, frontend typecheck, Kannada coverage
 make lint     # ruff
 make api / make worker / make web
 make demo     # live end-to-end M1 walkthrough (API running, worker stopped)
-docker compose up --build   # the whole stack, reproducibly
+make up       # the whole stack in Docker: build, migrate, seed, serve, check (safe to repeat)
 ```
 
 Before you say a change is done: `make lint && make test` pass (all three suites, coverage gate, traceability), and the
@@ -117,7 +117,7 @@ start, demo people, how to develop and test, layout, where the docs are); detail
 locked install → ruff → migrations on a fresh PostgreSQL → unit → integration → functional tests → coverage
 gate → requirements traceability → frontend typecheck, unit tests, Kannada coverage, production build →
 UI tests in Chromium (layout, touch targets, axe accessibility; screenshots kept as an artifact) →
-Docker image build. A red pipeline blocks merging.
+Docker image build and `make up` twice. A red pipeline blocks merging.
 
 ## 9. Keeping context
 
