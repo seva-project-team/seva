@@ -1,6 +1,6 @@
 # Backlog (design frozen 2026-12-20)
 
-Priority agreed with Vivek: finish M1 fully, pilot with one NSS unit, then grow.
+Priority agreed with Siri Sanicum: finish M1 fully, pilot with one NSS unit, then grow.
 
 ## Now: M1 (complete, see STATUS.md)
 - One volunteer account across two NGOs; private conflict handling; signup → conflict → later slot.
@@ -19,7 +19,7 @@ Priority agreed with Vivek: finish M1 fully, pilot with one NSS unit, then grow.
 ## After the pilot (parked)
 - Marketplace map, NGO-to-NGO network, social sharing of impact.
 - NGO discovery and onboarding agent (public registries such as NGO Darpan; a person approves every first
-  message; **no real outreach without Vivek's go-ahead**).
+  message; **no real outreach without Siri Sanicum's go-ahead**).
 - Personal assistant auto-apply (behind explicit consent; never auto-accept).
 - Real providers and connectors (WhatsApp Business needs approval and per-message cost).
 - Guardian flow for volunteers under 18.

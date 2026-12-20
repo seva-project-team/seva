@@ -72,7 +72,7 @@ Each model call shall record provider, account label, model, requested and appli
 ## REQ-AIP-007: Indian-language providers and custom providers
 
 - **Priority:** M3 (catalogue entries and safety checks built in M1)
-- **Source:** Vivek, 2026-12-20; ADR-027
+- **Source:** Siri Sanicum, 2026-12-20; ADR-027
 
 The catalogue shall list OpenRouter, Indian providers (Sarvam AI chat and translation, Krutrim Cloud) and self-hosted AI4Bharat IndicTrans2, each with its endpoint, region when stated, capabilities, fit for the Kannada translation lane and an official docs link, and shall let an agency admin describe a custom OpenAI-compatible provider (name, https base URL, key header, model IDs, capabilities). A custom base URL shall be accepted only if it uses https on the default port, carries no credentials, names a host on the platform's approved-host list and resolves only to public internet addresses. No catalogue entry or custom provider shall be callable until a reviewed adapter is installed.
 
