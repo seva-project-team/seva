@@ -87,6 +87,12 @@ volunteers: it sends nothing and calls no AI model, and payments, spending or re
 person's OK always fail it. Only then can you submit to the platform reviewer. If the reviewer asks for a
 correction, the same wizard opens again.
 
+Your data belongs to you. As any volunteer, open **Privacy → Your data** to download everything Seva holds
+about you as one file, correct your name, or delete your account. Deletion hides you from NGOs at once and
+gives you 30 days to change your mind; then the worker erases your personal details, cancels future
+commitments (the NGO only learns a place opened) and keeps the hours NGOs verified in their totals without
+your name.
+
 ## Develop without Docker
 
 You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 22 and PostgreSQL 16.
