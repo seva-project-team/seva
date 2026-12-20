@@ -12,7 +12,5 @@ description: Add or change a numbered requirement in docs/requirements and keep 
    - `**Acceptance criteria**` as Given / When / Then bullets.
 3. Update the count in `docs/requirements/README.md` (the area table and the total) and the count in `docs/architecture/arc42.md` §1.
 4. Name the id in the tests that prove it: `# Covers: REQ-XXX-NNN` (Python) or `// Covers: ...` (TypeScript).
-5. Run `python3 scripts/trace.py`.
-   - If it says an M1 id is now covered, run `python3 scripts/trace.py --write-baseline`. The baseline only ever shrinks.
-   - Always refresh the matrix: `python3 scripts/trace.py --markdown docs/requirements/TRACEABILITY.md`.
+5. Run `python3 scripts/trace.py`. It must pass. Covered baseline entries are only reported: leave `untested-m1.txt` alone in feature PRs, because cleanup PRs trim it (AGENTS.md §11). The matrix is generated (`make trace`) and never committed.
 6. Never tag a test with an id it doesn't actually prove.

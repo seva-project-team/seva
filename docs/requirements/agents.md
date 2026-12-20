@@ -128,7 +128,7 @@ The system shall provide recruitment, communications, scheduling, online activit
 
 ## REQ-AGT-012: Learning lane (stretch)
 
-- **Priority:** M5
+- **Priority:** M3 to M4 (detailed in learning.md, REQ-LRN-001 to REQ-LRN-010)
 - **Source:** V2 §7
 
 A learning lane shall propose versioned improvements from observed failures, replay them against held-out scenarios and reject regressions, never expanding authority, modifying production code or training across agencies.
