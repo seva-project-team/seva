@@ -54,6 +54,14 @@ dependencies come from lock files.
 | Ravi | Volunteer at one NGO, coordinator at the other | Switch between the two with the workspace menu. |
 | Nikhil | New volunteer, no NGO yet | Discover opportunities and join an NGO, or **Register an organization**. |
 | Priya | Platform reviewer | Approve a newly registered NGO (simulated check). |
+| Sunita | Admin, Sahyadri Green Collective (a third NGO, past events only) | Its roster holds verified hours for Asha and Meena. |
+
+**Passport history.** The seed adds about ten weeks of past, coordinator-verified service, so the Passport has
+something to show: Asha has hours at Malnad Learning Trust and Sahyadri Green Collective (with one record the
+NGO corrected, shown next to the version it replaced), and Ravi, Meena and Arjun have hours too. Nikhil has
+none. The Passport shows totals per NGO, where the time went by cause and by skill, and hours by month; tap a
+month to list only its records. All of it is fictional and goes through the same verification path as a real
+shift.
 
 The yellow bar at the top only exists in the demo. Use it to move the clock forward (for example, to record
 attendance after a shift) or to run the agents immediately.

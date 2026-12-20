@@ -114,6 +114,11 @@ def test_attendance_and_cross_ngo_hours():
         advance(s, 8 * 24 * 3600)  # jump past the demo Saturday
     lakshmi = staff("lakshmi@seva.demo", ag["malnad-learning"])
     farah = staff("farah@seva.demo", ag["tunga-digital"])
+    asha = client_for("asha@seva.demo")
+    # the seed gives Asha past verified service (demo history), so compare against what was there before
+    before = asha.get("/api/me/passport").json()["total_minutes"]
+    a_before = lakshmi.get("/api/agency/hours").json()["total_minutes"]
+    b_before = farah.get("/api/agency/hours").json()["total_minutes"]
     for c, sid in ((lakshmi, shifts["Saturday maths tutoring"][0]), (farah, shifts["Computer basics workshop"][1])):
         roster = c.get(f"/api/agency/shifts/{sid}").json()
         for p in roster["people"]:
@@ -121,10 +126,9 @@ def test_attendance_and_cross_ngo_hours():
                 r = c.post(f"/api/agency/commitments/{p['commitment_id']}/attendance", json={"present": True},
                            headers=H)
                 assert r.status_code == 200, r.text
-    asha = client_for("asha@seva.demo")
-    assert asha.get("/api/me/passport").json()["total_minutes"] == 240  # 2h at A + 2h at B
-    assert lakshmi.get("/api/agency/hours").json()["total_minutes"] == 120
-    assert farah.get("/api/agency/hours").json()["total_minutes"] == 120
+    assert asha.get("/api/me/passport").json()["total_minutes"] == before + 240  # 2h at A + 2h at B
+    assert lakshmi.get("/api/agency/hours").json()["total_minutes"] == a_before + 120
+    assert farah.get("/api/agency/hours").json()["total_minutes"] == b_before + 120
 
 
 # Covers: REQ-UIX-002
