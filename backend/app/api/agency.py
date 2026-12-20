@@ -357,7 +357,8 @@ def hours(db=Depends(staff_db)):
              for m in s.execute(select(Membership)).scalars()}
     apps = {a.user_id: a.shared_profile.get("display_name") for a in s.execute(select(Application)).scalars()}
     return {"total_minutes": sum(by_person.values()),
-            "people": [{"name": names.get(u) or apps.get(u) or "Volunteer", "minutes": m} for u, m in by_person.items()]}
+            "people": [{"name": names.get(u) or apps.get(u) or "Volunteer", "minutes": m}
+                       for u, m in by_person.items()]}
 
 
 @router.get("/hours.csv")
