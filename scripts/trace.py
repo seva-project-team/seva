@@ -1,7 +1,7 @@
 """Requirements traceability matrix (deterministic, no network, runs in CI).
 
 Reads requirement IDs (e.g. REQ-SCHED-003) defined in docs/requirements/*.md and finds which tests
-mention them (in a docstring or comment) under backend/tests and frontend/src.
+mention them (in a docstring or comment) under backend/tests, frontend/src and frontend/e2e.
 
 A requirement is defined by a markdown heading that starts with its ID, and its priority is read from
 a line like "Priority: M1" below it. The build fails if any M1 requirement has no test, or if a test
@@ -43,7 +43,8 @@ def requirements() -> dict[str, dict]:
 
 def references() -> dict[str, set[str]]:
     refs: dict[str, set[str]] = {}
-    files = [*(ROOT / "backend" / "tests").rglob("test_*.py"), *(ROOT / "frontend" / "src").rglob("*.test.ts*")]
+    files = [*(ROOT / "backend" / "tests").rglob("test_*.py"), *(ROOT / "frontend" / "src").rglob("*.test.ts*"),
+             *(ROOT / "frontend" / "e2e").rglob("*.spec.ts")]
     for f in files:
         for rid in REQ_ID.findall(f.read_text(encoding="utf-8")):
             refs.setdefault(rid, set()).add(str(f.relative_to(ROOT)))

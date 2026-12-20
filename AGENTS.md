@@ -63,9 +63,9 @@ No feature, fix or behaviour change is merged without tests in the same PR. Each
 
 | Suite | Folder | What it proves | Rules |
 |---|---|---|---|
-| Unit | `backend/tests/unit`, `frontend/src/__tests__` | one function or class behaves correctly | no database, no network, milliseconds |
-| Integration | `backend/tests/integration` | services work together on real PostgreSQL (row-level security, locks, worker, outbox) | seeded DB via `fresh_db`; simulated providers only |
-| Functional | `backend/tests/functional` | a user-visible feature works end to end over HTTP | drive the API like the UI does; check privacy from every role's side |
+| Unit | `backend/tests/unit`, `frontend/src/__tests__` (components in jsdom) | one function or class behaves correctly | no database, no network, milliseconds |
+| Integration | `backend/tests/integration`, `frontend/src/__tests__/shell.test.tsx` | services work together on real PostgreSQL (row-level security, locks, worker, outbox) | seeded DB via `fresh_db`; simulated providers only |
+| Functional | `backend/tests/functional`, `frontend/e2e` (Playwright) | a user-visible feature works end to end over HTTP or in the browser | drive the API like the UI does; check privacy from every role's side; UI at 360 and 1440 px, English and Kannada |
 
 - Every test names the requirement IDs it covers in its docstring, e.g. `"""REQ-SCHED-003: overlap refused privately."""`.
   `scripts/trace.py` fails CI if an M1 requirement has no test or a test names an unknown ID.
@@ -87,7 +87,10 @@ start, demo people, how to develop and test, layout, where the docs are); detail
 ## 6. Coding standards
 
 - Python 3.13, FastAPI, SQLAlchemy 2, line length 120. Type hints on public functions.
-- React 19 + TypeScript, plain CSS. Every user-visible string goes through `t()`; add the Kannada text to
+- React 19 + TypeScript, plain CSS built from `frontend/src/styles/tokens.css` (spec: `docs/design-system.md`,
+  ADR-028). Use tokens only, never raw colours (a test fails on hex values). Build screens from the shared
+  components in `components/ui.tsx`; use Radix primitives for menus, tabs, dialogs and toasts, and Lucide icons.
+- Every user-visible string goes through `t()`; add the Kannada text to
   `frontend/src/locales/kn.json` (`npm run i18n:check` must pass). Kannada is machine-drafted until a native
   speaker reviews it.
 - Status is never shown by colour alone (badge = icon + text). Phone-first layouts.
@@ -105,6 +108,7 @@ start, demo people, how to develop and test, layout, where the docs are); detail
 `.github/workflows/ci.yml` runs on every push and pull request, offline from any AI provider:
 locked install → ruff → migrations on a fresh PostgreSQL → unit → integration → functional tests → coverage
 gate → requirements traceability → frontend typecheck, unit tests, Kannada coverage, production build →
+UI tests in Chromium (layout, touch targets, axe accessibility; screenshots kept as an artifact) →
 Docker image build. A red pipeline blocks merging.
 
 ## 9. Keeping context

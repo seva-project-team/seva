@@ -72,6 +72,7 @@ sudo -u postgres psql -d seva_test -c "CREATE EXTENSION btree_gist; GRANT USAGE 
 make test        # everything CI runs
 make test-unit   # quick check while you work
 make demo        # replays the whole demo story against a running app (stop the worker first)
+make e2e         # UI tests in a real browser (needs `make api` running; first run: npx playwright install chromium)
 ```
 
 `make test` runs the unit, integration and functional suites, a coverage check, the requirements check
@@ -87,9 +88,12 @@ backend/            Python API, database, agents and tests
   app/connectors/   email, calendar, meetings, MCP (simulated)
   tests/            unit/, integration/, functional/
 frontend/           React web app (English and Kannada)
+  src/styles/       design tokens (colours, type, spacing) from docs/design-system.md
+  e2e/              browser tests at phone and desktop sizes
 docs/
   requirements/     what Seva must do (numbered requirements)
   architecture/     how it is built: arc42 design, C4 diagrams, decisions (ADRs)
+  design-system.md  how Seva looks: tokens, components, accessibility rules
   STATUS.md         what works now and what is next
   BACKLOG.md        priority order
 infra/              database setup

@@ -239,7 +239,7 @@ export function Assistant() {
     <>
       <h1>{t("nav.assistant")}</h1>
       <p className="muted">{t("Your personal assistant finds and explains good fits. It recommends by default and never accepts on your behalf.")}</p>
-      <Tabs tabs={[["inbox", "Inbox"], ["activity", "What it did"], ["settings", "Settings"]]} value={tab} onChange={setTab} />
+      <Tabs tabs={[["inbox", "Inbox"], ["activity", "What it did"], ["settings", "Settings"]]} value={tab} onChange={setTab}>
       {tab === "inbox" && (
         <State loading={notes.loading} error={notes.error} empty={notes.data?.length === 0}>
           <div className="row" style={{ justifyContent: "flex-end" }}>
@@ -277,6 +277,7 @@ export function Assistant() {
           )}
         </State>
       )}
+      </Tabs>
     </>
   );
 }
@@ -301,7 +302,7 @@ export function Passport() {
             {data.records.length === 0 ? <p className="muted">{t("No verified service yet. Hours appear once a coordinator confirms attendance.")}</p> : (
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>{t("Date")}</th><th>{t("Activity")}</th><th>{t("Organization")}</th><th>{t("Time")}</th><th>{t("Status")}</th></tr></thead>
+                  <thead><tr><th scope="col">{t("Date")}</th><th scope="col">{t("Activity")}</th><th scope="col">{t("Organization")}</th><th scope="col">{t("Time")}</th><th scope="col">{t("Status")}</th></tr></thead>
                   <tbody>
                     {data.records.map((r: any) => (
                       <tr key={r.id}><td>{when(r.date)}</td><td>{r.title}</td><td>{r.organization}</td><td>{hm(r.minutes)}</td><td><Badge status={r.status} /></td></tr>
@@ -337,7 +338,7 @@ export function Privacy() {
       <State loading={consents.loading} error={consents.error} empty={consents.data?.length === 0}>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>{t("Organization")}</th><th>{t("Purpose")}</th><th>{t("Channel")}</th><th>{t("Status")}</th><th /></tr></thead>
+            <thead><tr><th scope="col">{t("Organization")}</th><th scope="col">{t("Purpose")}</th><th scope="col">{t("Channel")}</th><th scope="col">{t("Status")}</th><th /></tr></thead>
             <tbody>
               {consents.data?.map((c) => (
                 <tr key={c.id}>

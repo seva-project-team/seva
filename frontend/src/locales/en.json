@@ -30,5 +30,15 @@
   "state.empty": "Nothing here yet.",
   "state.offline": "You're offline. Showing the last loaded data.",
   "sim.banner": "Simulation: no real messages, bookings or payments happen in this demo.",
-  "home.compose": "What would you like to organise?"
+  "home.compose": "What would you like to organise?",
+  "tab.discover": "Discover",
+  "tab.applications": "Applied",
+  "tab.calendar": "Calendar",
+  "tab.assistant": "Assistant",
+  "tab.passport": "Passport",
+  "tab.home": "Home",
+  "tab.opportunities": "Activities",
+  "tab.agents": "Agents",
+  "tab.decisions": "Decisions",
+  "tab.members": "People"
 }
