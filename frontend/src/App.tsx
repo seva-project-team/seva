@@ -7,6 +7,7 @@ import * as Personal from "./pages/Personal";
 import * as Org from "./pages/Org";
 import { SettingsPage } from "./pages/Settings";
 import { InsightsPage } from "./pages/Insights";
+import { Join } from "./pages/Join";
 import { PlatformPage, RegisterAgency } from "./pages/Platform";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
@@ -51,6 +52,7 @@ export default function App() {
         {!me ? (
           <Routes>
             <Route path="/signup" element={<Signup />} />
+            <Route path="/join/:token" element={<Join standalone />} />
             <Route path="*" element={<Login />} />
           </Routes>
         ) : (
@@ -83,6 +85,7 @@ export default function App() {
                   <Route path="/settings" element={<SettingsPage />} />
                 </>
               )}
+              <Route path="/join/:token" element={<Join />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Shell>
