@@ -1,6 +1,7 @@
 // Sorts the locale files by key ("_review" stays first). Sorted files let parallel PRs add strings
 // in different places instead of all appending at the end, so they rarely conflict. Run: npm run i18n:sort
 import { readFileSync, writeFileSync } from "node:fs";
+import { localeFiles } from "./i18n-files.mjs";
 
 export function sortedJson(text) {
   const d = JSON.parse(text);
@@ -9,5 +10,5 @@ export function sortedJson(text) {
 }
 
 if (process.argv[1] && process.argv[1].endsWith("i18n-sort.mjs")) {
-  for (const f of ["src/locales/en.json", "src/locales/kn.json"]) writeFileSync(f, sortedJson(readFileSync(f, "utf8")));
+  for (const f of [...localeFiles("en"), ...localeFiles("kn")]) writeFileSync(f, sortedJson(readFileSync(f, "utf8")));
 }

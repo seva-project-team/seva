@@ -1,8 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import en from "./locales/en.json";
-import kn from "./locales/kn.json";
+import { en, kn } from "./locales";
 
-// Kannada strings are machine-drafted and flagged for native-speaker review (see kn.json "_review").
+// Kannada strings are machine-drafted and flagged for native-speaker review (see locales/kn.json "_review"; feature files live in locales/kn/).
 type Dict = Record<string, string>;
 const dicts: Record<string, Dict> = { en: en as Dict, kn: kn as Dict };
 
