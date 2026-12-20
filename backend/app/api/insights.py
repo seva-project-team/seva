@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 
 from ..clock import now
-from ..engine import metrics, outcomes, skills, stats
+from ..engine import impact, metrics, outcomes, skills, stats
 from ..models import OutcomeSignal
 from .deps import Ctx, require_csrf, reviewer, staff_db
 
@@ -30,6 +30,25 @@ def learning_metrics(days: int = Query(30, ge=1, le=365), db=Depends(staff_db)):
                              "better": m.better, "guard": m.guard} for m in metrics.METRICS.values()],
             "metrics": metrics.compute(s, since), "funnel": metrics.funnel(s, since),
             "skills": outcomes.skill_summary(s)}
+
+
+@router.get("/agency/insights/impact")
+def impact_summary(db=Depends(staff_db)):
+    """Fill rate per activity, show-up rate, verified hours by month, pending decisions (REQ-INS-001)."""
+    ctx, s = db
+    return impact.summary(s)
+
+
+@router.get("/agency/insights/impact/records")
+def impact_records(kind: str = Query(..., pattern="^(fill|show_up|hours|decisions)$"), shift: uuid.UUID | None = None,
+                   month: str | None = Query(None, pattern=r"^\d{4}-\d{2}$"), db=Depends(staff_db)):
+    """The records behind one number; the count always matches the figure (REQ-INS-002)."""
+    ctx, s = db
+    try:
+        rows = impact.records(s, kind, shift_id=shift, month=month)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    return {"kind": kind, "count": len(rows), "records": rows}
 
 
 @router.get("/agency/insights/daily")
