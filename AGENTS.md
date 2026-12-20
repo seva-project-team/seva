@@ -80,6 +80,10 @@ No feature, fix or behaviour change is merged without tests in the same PR. Each
 Every change to `main` goes through a PR (no direct pushes). Fill in `.github/pull_request_template.md`: summary,
 why, requirement IDs, the tests added in each suite, and how you verified it. CI must be green before merging.
 
+Keep `README.md` current in the same PR: if a change affects how to run, try, test or find something
+described there, update it. The README stays short and only says what a newcomer needs (what Seva is, quick
+start, demo people, how to develop and test, layout, where the docs are); details belong in `docs/`.
+
 ## 6. Coding standards
 
 - Python 3.13, FastAPI, SQLAlchemy 2, line length 120. Type hints on public functions.

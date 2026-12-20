@@ -17,6 +17,7 @@
 - [ ] `make lint` passes
 - [ ] `make test` passes (all suites, coverage gate, traceability, frontend)
 - [ ] Manual check (screens or commands, if UI or workflow changed):
+- [ ] README.md still correct (updated here if this change affects running, testing, demo people or layout)
 
 ## Risks and follow-ups
 <!-- Privacy, data isolation, migrations, anything a reviewer should look at closely. -->

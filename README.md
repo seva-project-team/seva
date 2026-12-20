@@ -1,68 +1,92 @@
 # Seva
 
-Seva is a volunteer management system for NGOs, built as a VTU project in Shivamogga.
-One volunteer keeps **one account** and can help **many NGOs**. Each NGO works in its own
-isolated workspace, and background **agents** do routine staffing work, asking a person only
-when a decision falls outside the NGO's rules.
+Seva helps NGOs organise volunteers. It is a student project (VTU, Shivamogga).
 
-Everything in this repository uses **fictional data** and **simulated** AI providers and
-connectors. No real email, booking, payment or AI call happens.
+- **One volunteer, one account, many NGOs.** A volunteer signs up once and can help several NGOs, with one
+  personal calendar across all of them.
+- **Each NGO is private.** An NGO sees only its own people and shifts, never what a volunteer does elsewhere.
+- **Agents do the routine work.** Background agents fill shifts and send invitations within the NGO's rules,
+  and ask a person when something falls outside them.
+- **English and Kannada,** phone-first.
 
-## Run it
+> Everything here is a demo: fictional people and NGOs, simulated AI models and simulated email, calendar
+> and SMS. Nothing real is sent, booked or charged.
 
-**With Docker (one command):**
+## Quick start
+
+You need Docker.
 
 ```bash
+git clone https://github.com/vivekbasappa/seva.git
+cd seva
 docker compose up --build
-# open http://localhost:8000 and pick a demo identity (password for all: seva-demo)
 ```
 
-This starts PostgreSQL, runs migrations and the repeatable demo seed, then starts the API
-(which also serves the web app) and the background worker.
+Open http://localhost:8000 and pick a demo person from the list. The password for everyone is `seva-demo`.
 
-**Without Docker** (needs Python 3.13, [uv](https://docs.astral.sh/uv/), Node 22, PostgreSQL 16):
+## Try the demo
+
+| Sign in as | Role | Try this |
+|---|---|---|
+| Asha | Volunteer | Join *Tunga Digital Seva*, apply to both Saturday shifts and accept the first offer. The second one is refused, and only Asha sees why. Then check *My calendar* and *Passport*. |
+| Lakshmi | Coordinator, Malnad Learning Trust | Offer places, ask the agent to staff a shift, record attendance. |
+| Farah | Admin, Tunga Digital Seva | Her roster shows only her NGO's records. |
+| Ravi | Volunteer at one NGO, coordinator at the other | Switch between the two with the workspace menu. |
+| Nikhil | New volunteer, no NGO yet | Discover opportunities and join an NGO. |
+| Priya | Platform reviewer | Approve a newly registered NGO (simulated check). |
+
+The yellow bar at the top only exists in the demo. Use it to move the clock forward (for example, to record
+attendance after a shift) or to run the agents immediately.
+
+## Develop without Docker
+
+You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 22 and PostgreSQL 16.
 
 ```bash
-sudo -u postgres psql -f infra/db-init.sql     # roles + database (once)
-make setup && make reset                        # dependencies, migrations, seed
-make api      # terminal 1: http://localhost:8000
-make worker   # terminal 2: background agents
-make test     # unit + integration + functional suites, coverage gate, traceability, frontend checks
+sudo -u postgres psql -f infra/db-init.sql   # once: database roles and the seva database
+make setup                                   # install exact, locked dependencies
+make reset                                   # create tables and load the demo data
+make api                                     # terminal 1: app on http://localhost:8000
+make worker                                  # terminal 2: background agents
 ```
 
-## The M1 demo story
+For tests you also need an empty `seva_test` database (`make test` resets and fills it itself):
 
-| Who (demo identity) | What to try |
-|---|---|
-| Asha, `asha@seva.demo` | Volunteer. Join the second NGO, apply to both Saturday shifts, accept one, then see the **private conflict** on the other. Check *My calendar* and *Passport*. |
-| Lakshmi, `lakshmi@seva.demo` | Coordinator of Malnad Learning Trust. Offer places, ask the agent to staff a shift, record attendance. |
-| Farah, `farah@seva.demo` | Admin of Tunga Digital Seva. Sees only her NGO's roster: never Asha's other NGO. |
-| Ravi, `ravi@seva.demo` | Volunteers at one NGO and coordinates the other: switch workspace from the side menu. |
-| Nikhil, `nikhil@seva.demo` | New person with no NGO yet. |
-| Priya, `reviewer@seva.demo` | Platform reviewer: verifies new NGOs (simulated). |
-
-The yellow bar at the top is demo-only: it moves the demo clock forward and runs the worker on demand.
-
-To replay the whole story automatically, including killing the worker mid-invitation and proving
-no duplicate email is sent: `make demo` (with the API running and the worker stopped).
-
-## Repository map
-
-```
-backend/   FastAPI app, SQLAlchemy models, Alembic migrations, agents, tests
-  app/domain/placement.py   apply → offer → accept → attend, with private overlap checks
-  app/engine/               Manager, Steward, lanes, broker, outbox, AI gateway
-  app/providers/            AI provider adapters (two simulated ones)
-  app/connectors/           connector manifests, simulated mail/calendar/meet, MCP client
-  migrations/security.py    row-level security policies and private SQL functions
-frontend/  React + TypeScript web app (English and Kannada)
-infra/     database bootstrap
-docs/      specification (V2 is authoritative), status, backlog
+```bash
+sudo -u postgres psql -c "CREATE DATABASE seva_test OWNER seva_owner"
+sudo -u postgres psql -d seva_test -c "CREATE EXTENSION btree_gist; GRANT USAGE ON SCHEMA public TO seva_app"
 ```
 
-## Where to read more
+## Test
 
-- `docs/requirements/`: the authoritative requirements (REQ IDs, Given/When/Then).
-- `docs/STATUS.md`: what works today, test results, what's next.
-- `docs/BACKLOG.md`: frozen priority order.
-- `docs/architecture/`: the arc42 design document, C4 diagrams and ADRs.
+```bash
+make test        # everything CI runs
+make test-unit   # quick check while you work
+make demo        # replays the whole demo story against a running app (stop the worker first)
+```
+
+`make test` runs the unit, integration and functional suites, a coverage check, the requirements check
+(every test names the requirement it covers) and the frontend checks. Every pull request must pass it.
+
+## Project layout
+
+```
+backend/            Python API, database, agents and tests
+  app/domain/       volunteering rules: apply, offer, accept, attend
+  app/engine/       agents: Manager, Steward, lanes, outbox, AI gateway
+  app/providers/    AI model adapters (simulated)
+  app/connectors/   email, calendar, meetings, MCP (simulated)
+  tests/            unit/, integration/, functional/
+frontend/           React web app (English and Kannada)
+docs/
+  requirements/     what Seva must do (numbered requirements)
+  architecture/     how it is built: arc42 design, C4 diagrams, decisions (ADRs)
+  STATUS.md         what works now and what is next
+  BACKLOG.md        priority order
+infra/              database setup
+```
+
+## Contributing
+
+Read [AGENTS.md](AGENTS.md) first. In short: every change goes through a pull request, comes with tests,
+names the requirements it covers, and updates this README if anything here changes.
