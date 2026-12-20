@@ -18,7 +18,7 @@ from ..config import get_settings
 from ..connectors import registry as connectors
 from ..connectors.base import ConnectorContext, ConnectorError
 from ..connectors.mcp import McpClient, transport_for
-from ..engine import ai_config, ai_gateway, hooks, skills, steward
+from ..engine import ai_config, ai_gateway, hooks, routing, skills, steward
 from ..models import (
     AiAccount,
     AiCall,
@@ -339,12 +339,40 @@ def connector_catalogue(db=Depends(staff_db)):
             state = "connected"
         else:
             state = "available"
-        out.append({"manifest": m, "state": state,
-                    "accounts": [{"id": str(a.id), "label": a.label, "status": a.status, "scopes": a.scopes,
-                                  "last_ok_at": iso(a.last_ok_at), "last_error": a.last_error,
-                                  "is_default": a.is_default, "mcp_tools": a.mcp_tools,
-                                  "config": a.config} for a in mine]})
+        out.append({"manifest": m, "state": state, "routes": _route_options(m["category"]),
+                    "accounts": [_connector_out(a, m, accs) for a in mine]})
     return out
+
+
+def _route_options(category: str) -> list[dict]:
+    return [{"route": r, "purpose": p} for r, p in routing.ROUTES.get(category, [])]
+
+
+def _candidates(accs, category: str) -> list[routing.Candidate]:
+    out = []
+    ordered = sorted(accs, key=lambda a: (not a.is_default, a.created_at))
+    for i, a in enumerate(ordered):
+        m = connectors.manifest(a.connector_id)
+        if m and m["category"] == category and m.get("implemented"):
+            out.append(routing.Candidate(a.id, a.status, a.is_default, list((a.config or {}).get("routes", [])), i))
+    return out
+
+
+def _connector_out(a: ConnectorAccount, m: dict, accs) -> dict:
+    """Owner, capabilities, grant expiry and disconnect effects next to each account (REQ-CON-002)."""
+    caps = [{"id": x["id"], "name": x["name"]} for x in m.get("actions", [])
+            if set(x.get("scopes", [])) <= set(a.scopes or [])]
+    effect = routing.disconnect_effect(_candidates(accs, m["category"]), a.id, m["category"]) \
+        if a.status != "disabled" else {"account": str(a.id), "routes": [], "stops": []}
+    labels = {str(x.id): x.label for x in accs}
+    for r in effect["routes"]:
+        r["falls_back_to_label"] = labels.get(r["falls_back_to"] or "", "")
+    cfg = a.config or {}
+    return {"id": str(a.id), "label": a.label, "status": a.status, "scopes": a.scopes,
+            "last_ok_at": iso(a.last_ok_at), "last_error": a.last_error, "is_default": a.is_default,
+            "mcp_tools": a.mcp_tools, "config": {k: v for k, v in cfg.items() if k not in ("routes", "added_by")},
+            "owner": cfg.get("added_by", ""), "capabilities": caps, "routes": list(cfg.get("routes", [])),
+            "grant_expires_at": cfg.get("grant_expires_at"), "disconnect_effect": effect}
 
 
 class ConnectorIn(BaseModel):
@@ -371,10 +399,14 @@ def add_connector(body: ConnectorIn, db=Depends(admin_db)):
             transport_for(body.config.get("endpoint", ""))
         except ConnectorError as e:
             raise HTTPException(400, str(e)) from e
+    same_kind = [x for x in s.execute(select(ConnectorAccount).where(
+        ConnectorAccount.agency_id == ctx.agency_id)).scalars()
+        if (connectors.manifest(x.connector_id) or {}).get("category") == m["category"] and x.status != "disabled"]
     a = ConnectorAccount(agency_id=ctx.agency_id, connector_id=m["id"], label=body.config.get("label", m["name"]),
-                         config={k: v for k, v in body.config.items() if k != "secret"},
+                         config={**{k: v for k, v in body.config.items() if k not in ("secret", "routes", "added_by")},
+                                 "added_by": ctx.user.name},
                          secret_encrypted=encrypt_secret(body.secret), scopes=body.scopes or sorted(allowed),
-                         status="connected")
+                         status="connected", is_default=not any(x.is_default for x in same_kind))
     s.add(a)
     s.flush()
     _audit(s, ctx, "connector.add", a.label, {"connector": m["id"], "scopes": a.scopes})
@@ -382,9 +414,10 @@ def add_connector(body: ConnectorIn, db=Depends(admin_db)):
 
 
 class ConnectorAction(BaseModel):
-    action: str = Field(pattern="^(test|disable|reconnect|rotate|make_default|discover|select_tools)$")
+    action: str = Field(pattern="^(test|disable|reconnect|rotate|make_default|discover|select_tools|route)$")
     secret: str | None = None
     tools: list[str] = []
+    routes: list[str] = []
 
 
 @router.post("/connectors/{cid}")
@@ -424,13 +457,26 @@ def connector_action(cid: uuid.UUID, body: ConnectorAction, db=Depends(admin_db)
         for other in s.execute(select(ConnectorAccount).where(ConnectorAccount.agency_id == ctx.agency_id)).scalars():
             if connectors.manifest(other.connector_id)["category"] == m["category"]:
                 other.is_default = other.id == a.id
+    elif body.action == "route":
+        bad = set(body.routes) - routing.valid_routes(m["category"])
+        if bad:
+            raise HTTPException(400, f"These can't be routed to a {m['category']} account: {sorted(bad)}")
+        if a.status == "disabled" and body.routes:
+            raise HTTPException(409, "Reconnect this account before routing work to it.")
+        for other in s.execute(select(ConnectorAccount).where(ConnectorAccount.agency_id == ctx.agency_id,
+                                                              ConnectorAccount.id != a.id)).scalars():
+            if connectors.manifest(other.connector_id)["category"] == m["category"]:
+                kept = [r for r in (other.config or {}).get("routes", []) if r not in body.routes]
+                other.config = {**(other.config or {}), "routes": kept}  # one account per route
+        a.config = {**(a.config or {}), "routes": sorted(set(body.routes))}
+        result["routes"] = a.config["routes"]
     elif body.action == "discover" and m.get("mcp"):
         result["tools"] = McpClient(transport_for(a.config.get("endpoint", ""))).discover()
     elif body.action == "select_tools" and m.get("mcp"):
         current = {t["name"]: t for t in McpClient(transport_for(a.config.get("endpoint", ""))).discover()}
         a.mcp_tools = {n: {"selected": n in body.tools, "schema_hash": current[n]["schema_hash"]}
                        for n in current}
-    _audit(s, ctx, f"connector.{body.action}", a.label)
+    _audit(s, ctx, f"connector.{body.action}", a.label, {"routes": body.routes} if body.action == "route" else None)
     return {"status": a.status, **result}
 
 
