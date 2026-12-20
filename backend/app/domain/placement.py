@@ -196,7 +196,9 @@ def apply(s: Session, user_id: uuid.UUID, shift_id: uuid.UUID, shared: dict, sou
     info = visible_shift(s, shift_id)
     if not info or info["shift_status"] not in ("open", "full"):
         raise DomainError("not_available", "This shift isn't open to you.", 404)
-    app = Application(agency_id=info["agency_id"], shift_id=shift_id, user_id=user_id, status="submitted",
+    # REQ-MKT-006: a full shift still takes applications, but they join the waitlist in arrival order
+    status = "waitlisted" if info["shift_status"] == "full" else "submitted"
+    app = Application(agency_id=info["agency_id"], shift_id=shift_id, user_id=user_id, status=status,
                       source=source, shared_profile=shared, match_reason=match_reason)
     s.add(app)
     try:
@@ -206,7 +208,7 @@ def apply(s: Session, user_id: uuid.UUID, shift_id: uuid.UUID, shared: dict, sou
         raise DomainError("duplicate", "You already have an active application for this shift.", 409) from e
     actor = Actor(f"user:{user_id}" if source != "assistant" else f"assistant:{user_id}", user_id)
     _transition(s, agency_id=app.agency_id, user_id=user_id, entity="application", entity_id=app.id, frm="none",
-                to="submitted", actor=actor)
+                to=status, actor=actor)
     emit(s, type="ApplicationSubmitted", actor_scope=f"personal:{user_id}", to_scope=f"agency:{app.agency_id}",
          subject=f"application:{app.id}", correlation_id=f"shift:{shift_id}",
          payload={"application_id": str(app.id), "shift_id": str(shift_id)}, dedupe_key=f"applied:{app.id}")
@@ -341,6 +343,36 @@ def decline_offer(s: Session, user_id: uuid.UUID, offer_id: uuid.UUID) -> Offer:
     return offer
 
 
+def seats_to_offer(capacity: int, confirmed: int, open_offers: int) -> int:
+    """How many new offers a shift can make without promising more seats than it has.
+
+    Open offers count as promised: if 3 of 4 seats are confirmed and 1 offer is still open, the answer is 0.
+    """
+    return max(0, capacity - confirmed - open_offers)
+
+
+def promote_from_waitlist(s: Session, shift_id: uuid.UUID) -> Offer | None:
+    """REQ-SCH-007: after a seat frees up, offer it to the earliest eligible waitlisted applicant.
+
+    Only an offer is made: the person still accepts it, and acceptance re-checks capacity and their calendar,
+    so the confirmed count can never exceed capacity.
+    """
+    shift = s.execute(select(Shift).where(Shift.id == shift_id).with_for_update()).scalar_one()
+    if shift.status != "open" or shift.starts_at <= now(s):
+        return None
+    confirmed = s.execute(select(func.count()).select_from(Commitment).where(
+        Commitment.shift_id == shift_id, Commitment.status == "confirmed")).scalar()
+    open_offers = s.execute(select(func.count()).select_from(Offer).where(
+        Offer.shift_id == shift_id, Offer.status == "open")).scalar()
+    if seats_to_offer(shift.capacity, confirmed, open_offers) == 0:
+        return None
+    nxt = s.execute(select(Application).where(Application.shift_id == shift_id, Application.status == "waitlisted")
+                    .order_by(Application.created_at).limit(1)).scalar_one_or_none()
+    if not nxt:
+        return None
+    return make_offer(s, nxt.id, Actor("system:waitlist", None))
+
+
 def cancel_commitment(s: Session, commitment_id: uuid.UUID, actor: Actor, reason: str = "",
                       release: bool = True) -> Commitment:
     c = s.get(Commitment, commitment_id)
@@ -360,6 +392,8 @@ def cancel_commitment(s: Session, commitment_id: uuid.UUID, actor: Actor, reason
     shift = s.get(Shift, c.shift_id)
     if shift.status == "full":
         shift.status = "open"
+    s.flush()
+    promote_from_waitlist(s, c.shift_id)
     emit(s, type="CommitmentCancelled", actor_scope=(f"personal:{c.user_id}" if actor.label.startswith(("user:",
          "assistant:")) and actor.user_id == c.user_id else f"agency:{c.agency_id}"),
          to_scope=f"agency:{c.agency_id}", subject=f"commitment:{c.id}", correlation_id=f"shift:{c.shift_id}",
