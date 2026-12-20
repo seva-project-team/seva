@@ -1,3 +1,4 @@
+// Covers: REQ-UIX-002
 // Unit tests: translation files. Every Kannada key must exist in English or be an English sentence key.
 import { describe, expect, it } from "vitest";
 import en from "../locales/en.json";

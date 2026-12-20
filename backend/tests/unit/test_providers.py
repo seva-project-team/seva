@@ -8,6 +8,7 @@ from app.providers.sim import SimBanyan, SimLantern
 KEY = Credentials("sim-test-key", "")
 
 
+# Covers: REQ-AIP-003
 def test_budget_spec_accepts_only_numbers_in_range():
     spec = ReasoningSpec("budget", "thinking.budget_tokens", min_budget=1024, max_budget=16384, unit="tokens")
     assert spec.accepts("4096")
@@ -15,11 +16,13 @@ def test_budget_spec_accepts_only_numbers_in_range():
     assert not spec.accepts("high")
 
 
+# Covers: REQ-AIP-003
 def test_level_spec_accepts_only_named_levels():
     spec = ReasoningSpec("levels", "reasoning_effort", ("low", "medium", "high"))
     assert spec.accepts("medium") and not spec.accepts("4096")
 
 
+# Covers: REQ-AIP-001 REQ-AIP-003
 def test_lantern_sends_thinking_budget_only_for_reasoning_models():
     a = SimLantern()
     models = {m.id: m for m in a.discover_models(KEY)}
@@ -31,6 +34,7 @@ def test_lantern_sends_thinking_budget_only_for_reasoning_models():
     assert "thinking" not in without
 
 
+# Covers: REQ-AIP-001 REQ-AIP-003
 def test_banyan_sends_named_effort():
     a = SimBanyan()
     m = {m.id: m for m in a.discover_models(KEY)}["banyan-large"]
@@ -38,11 +42,13 @@ def test_banyan_sends_named_effort():
     assert body["reasoning"] == {"effort": "medium"}
 
 
+# Covers: REQ-AIP-003
 def test_unsupported_effort_is_rejected_not_silently_sent():
     with pytest.raises(ProviderError):
         SimLantern().generate(KEY, GenerateRequest("lantern-1", [{"role": "user", "content": "hi"}], "4096"))
 
 
+# Covers: REQ-AIP-005
 def test_simulated_providers_reject_non_sim_keys():
     with pytest.raises(ProviderError):
         SimBanyan().validate_credentials(Credentials("real-looking-key", ""))

@@ -44,6 +44,7 @@ def publish_reading_club(agency, staff, capacity=5, title="Weekend maths circle"
         return sh.id
 
 
+# Covers: REQ-AGT-001 REQ-AGT-004 REQ-AGT-006 REQ-AIP-002 REQ-AIP-006 REQ-REL-003
 def test_background_staffing_with_one_decision_and_resume():
     users, ag, _ = ids()
     a = ag["malnad-learning"]
@@ -79,6 +80,7 @@ def test_background_staffing_with_one_decision_and_resume():
         assert d2.used_at is not None  # one-time approval consumed
 
 
+# Covers: REQ-AIP-003
 def test_model_without_effort_omits_field():
     users, ag, _ = ids()
     a = ag["malnad-learning"]
@@ -95,6 +97,7 @@ def test_model_without_effort_omits_field():
         assert call.applied_effort == "not_supported"
 
 
+# Covers: REQ-REL-003 REQ-REL-004 REQ-REL-005
 def test_no_duplicate_after_crash_between_queue_and_delivery():
     users, ag, _ = ids()
     a = ag["malnad-learning"]
@@ -123,6 +126,7 @@ def test_no_duplicate_after_crash_between_queue_and_delivery():
         assert n == 1
 
 
+# Covers: REQ-REL-001
 def test_worker_lease_recovery_for_tasks():
     users, ag, _ = ids()
     a = ag["malnad-learning"]
