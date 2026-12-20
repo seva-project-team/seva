@@ -112,3 +112,12 @@ Docker image build. A red pipeline blocks merging.
 - Update `docs/STATUS.md` (what works, tests, next task, blockers) at the end of each working session.
 - Record a new architectural decision as an ADR in `docs/architecture/` before building it.
 - Commit messages: imperative summary line, then what and why.
+
+## 10. Hooks and skills for AI coding agents
+
+`.claude/settings.json` wires deterministic hooks from `scripts/claude_hooks.py`:
+
+- **after every edit:** ruff (with safe fixes) on the edited Python file; a Kannada-coverage reminder after UI or locale edits.
+- **before `git commit`:** ruff, `scripts/trace.py` and the i18n check. The commit is blocked if any fails, or if app code changed with no test changed. There is also a README reminder when user-facing parts change.
+
+`.claude/skills/` holds repeatable playbooks: `add-requirement`, `add-ai-provider`, `add-connector`, `open-pr` and `resolve-generated-conflicts`. Follow the matching skill instead of improvising. The hooks back up these rules; they don't replace `make lint && make test`.
