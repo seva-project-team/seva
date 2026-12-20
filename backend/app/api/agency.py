@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from ..clock import now
 from ..domain import matching
 from ..domain import placement as P
-from ..engine import booking, broker, deadletter, goal, invitations, lifecycle, offline
+from ..engine import booking, broker, deadletter, goal, invitations, lifecycle, offline, suggestions
 from ..engine import decisions as D
 from ..engine.manager import start_run_for_shift
 from ..models import (
@@ -501,3 +501,52 @@ def invitation_create(body: InviteIn, db=Depends(admin_db)):
 def invitation_revoke(inv_id: uuid.UUID, db=Depends(admin_db)):
     ctx, s = db
     return _inv(lambda: invitations.revoke(s, inv_id, ctx.user.name))
+
+
+# ---------------------------------------------------------------- Manager suggestions (ADR-021, REQ-AGT-010)
+
+
+def _suggestion_out(r) -> dict:
+    return {"id": str(r.id), "lane": r.lane, "kind": r.kind, "title": r.title, "change": r.change,
+            "evidence": r.evidence, "status": r.status, "applied": r.applied, "decided_by": r.decided_by,
+            "decided_at": iso(r.decided_at), "created_at": iso(r.created_at)}
+
+
+class SuggestionDecisionIn(BaseModel):
+    choice: str = Field(pattern="^(accept|edit|dismiss)$")
+    change: dict | None = None
+
+
+def _suggestion_call(fn):
+    try:
+        return fn()
+    except suggestions.SuggestionError as e:
+        raise HTTPException(e.status, str(e)) from e
+
+
+@router.get("/suggestions")
+def list_suggestions(db=Depends(staff_db)):
+    """What the Manager suggests, newest first. Suggestions the Steward refused are never listed."""
+    _, s = db
+    return {"suggestions": [_suggestion_out(r) for r in suggestions.visible(s)], "rates": suggestions.rates(s)}
+
+
+@router.post("/suggestions/sweep")
+def sweep_suggestions(db=Depends(admin_db)):
+    """Ask the Manager to look at this NGO's evidence now (it also does this after each staffing run)."""
+    ctx, s = db
+    made = suggestions.sweep(s, ctx.agency_id)
+    return {"new": len([r for r in made if r.status == "pending"])}
+
+
+@router.post("/suggestions/{sid}/decide")
+def decide_suggestion(sid: uuid.UUID, body: SuggestionDecisionIn, db=Depends(admin_db)):
+    ctx, s = db
+    row = _suggestion_call(lambda: suggestions.decide(s, ctx.agency_id, sid, body.choice, ctx.actor, body.change))
+    return _suggestion_out(row)
+
+
+@router.post("/suggestions/{sid}/rollback")
+def rollback_suggestion(sid: uuid.UUID, db=Depends(admin_db)):
+    ctx, s = db
+    return _suggestion_out(_suggestion_call(lambda: suggestions.rollback(s, ctx.agency_id, sid, ctx.actor)))
