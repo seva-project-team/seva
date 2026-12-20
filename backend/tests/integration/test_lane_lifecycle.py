@@ -11,7 +11,7 @@ from app.engine import lanes, lifecycle
 from app.models import LaneTask, WorkflowRun
 
 from ..helpers import ids
-from .test_workflow import publish_reading_club
+from .test_workflow import _no_quiet_hours, publish_reading_club  # noqa: F401  (autouse: runs at any hour)
 
 
 def trail_steps(t):
