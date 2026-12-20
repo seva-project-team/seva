@@ -19,13 +19,13 @@ from __future__ import annotations
 import sys
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
-from .clock import IST, now
+from .clock import IST, now, real_now
 from .config import get_settings
 from .db import session_scope
 from .domain.placement import Actor, share_preview, verify_attendance
-from .engine import steward
+from .engine import outcomes, steward
 from .models import (
     Agency,
     AgencyTransition,
@@ -37,6 +37,7 @@ from .models import (
     ConnectorAccount,
     ConsentGrant,
     Membership,
+    Offer,
     Opportunity,
     PolicyVersion,
     ServiceRecord,
@@ -153,6 +154,12 @@ def _opportunity(s, a, title, **kw):
     return o, True
 
 
+def _set_clock(s, when) -> None:
+    """Point the simulated clock at a past moment (None: back to real time). Demo seed only."""
+    off = 0 if when is None else int((when - real_now()).total_seconds())
+    s.execute(text("update sim_clock set offset_seconds = :o where id = 1"), {"o": off})
+
+
 def _history(s, a, title, cause, skills, coordinator, past, people):
     """Completed past events with coordinator-verified attendance (the real verification path).
 
@@ -177,13 +184,29 @@ def _history(s, a, title, cause, skills, coordinator, past, people):
         s.add(sh)
         s.flush()
         for u, minutes in people:
-            app = Application(agency_id=a.id, shift_id=sh.id, user_id=u.id, status="accepted", source="self")
+            app = Application(agency_id=a.id, shift_id=sh.id, user_id=u.id, status="accepted", source="self",
+                              created_at=start - timedelta(days=4), updated_at=start - timedelta(days=2))
             s.add(app)
             s.flush()
-            c = Commitment(agency_id=a.id, shift_id=sh.id, user_id=u.id, application_id=app.id)
+            offer = Offer(agency_id=a.id, application_id=app.id, shift_id=sh.id, user_id=u.id, status="consumed",
+                          expires_at=start - timedelta(days=1), consumed_at=start - timedelta(days=2),
+                          created_at=start - timedelta(days=3))
+            s.add(offer)
+            c = Commitment(agency_id=a.id, shift_id=sh.id, user_id=u.id, application_id=app.id,
+                           created_at=start - timedelta(days=2))
             s.add(c)
             s.flush()
+            # signals are stamped with the (simulated) clock, so set it back to when each step happened:
+            # offer and acceptance days before, attendance verified an hour after the shift
+            _set_clock(s, offer.created_at)
+            outcomes.record(s, agency_id=a.id, signal="offer_made", subject=f"offer:{offer.id}",
+                            dedupe_key=f"seed:offer_made:{offer.id}")
+            _set_clock(s, offer.consumed_at)
+            outcomes.record(s, agency_id=a.id, signal="offer_accepted", subject=f"offer:{offer.id}",
+                            dedupe_key=f"seed:offer_accepted:{offer.id}")
+            _set_clock(s, sh.ends_at + timedelta(hours=1))
             verify_attendance(s, c.id, True, actor, minutes)
+            _set_clock(s, None)
 
 
 def run() -> None:
@@ -286,7 +309,9 @@ def run() -> None:
         if corrected and s.execute(select(func.count()).select_from(ServiceRecord).join(
                 Attendance, Attendance.id == ServiceRecord.attendance_id)
                 .where(Attendance.commitment_id == corrected.id)).scalar() == 1:
+            _set_clock(s, s.get(Shift, corrected.shift_id).ends_at + timedelta(days=1))
             verify_attendance(s, corrected.id, True, Actor(f"user:{lakshmi.id}", lakshmi.id), 90)
+            _set_clock(s, None)
         print(f"Seeded. Demo Saturday: {sat.date()} (IST). Password for demo identities: {PASSWORD}")
 
 
