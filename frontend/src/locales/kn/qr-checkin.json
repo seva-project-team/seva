@@ -1,0 +1,23 @@
+{
+  "Also check that people are near this phone (uses this phone's location once per code)": "ಜನರು ಈ ಫೋನ್‌ನ ಹತ್ತಿರ ಇದ್ದಾರೆಯೇ ಎಂದೂ ಪರಿಶೀಲಿಸಿ (ಪ್ರತಿ ಕೋಡ್‌ಗೆ ಒಮ್ಮೆ ಈ ಫೋನ್‌ನ ಸ್ಥಳ ಬಳಸುತ್ತದೆ)",
+  "Arrived at {time}.": "{time} ಕ್ಕೆ ಬಂದಿದ್ದೀರಿ.",
+  "Arrived {time}": "{time} ಕ್ಕೆ ಬಂದರು",
+  "Check in": "ಹಾಜರಿ ನೋಂದಿಸಿ",
+  "Check-in QR code": "ಹಾಜರಿ QR ಕೋಡ್",
+  "Check-in QR code for this activity": "ಈ ಚಟುವಟಿಕೆಯ ಹಾಜರಿ QR ಕೋಡ್",
+  "Go to my calendar": "ನನ್ನ ಕ್ಯಾಲೆಂಡರ್‌ಗೆ ಹೋಗಿ",
+  "Hide code": "ಕೋಡ್ ಮರೆಮಾಡಿ",
+  "I'm here: check in": "ನಾನು ಬಂದಿದ್ದೇನೆ: ಹಾಜರಿ ನೋಂದಿಸಿ",
+  "Location check on.": "ಸ್ಥಳ ಪರಿಶೀಲನೆ ಆನ್ ಆಗಿದೆ.",
+  "Near the venue.": "ಸ್ಥಳದ ಹತ್ತಿರ.",
+  "Share my location once to show I'm at the venue (Seva keeps only near or not near)": "ನಾನು ಸ್ಥಳದಲ್ಲಿದ್ದೇನೆ ಎಂದು ತೋರಿಸಲು ನನ್ನ ಸ್ಥಳವನ್ನು ಒಮ್ಮೆ ಹಂಚಿ (ಸೇವಾ ಹತ್ತಿರ ಅಥವಾ ಹತ್ತಿರವಿಲ್ಲ ಎಂಬುದನ್ನು ಮಾತ್ರ ಇಡುತ್ತದೆ)",
+  "Show check-in code": "ಹಾಜರಿ ಕೋಡ್ ತೋರಿಸಿ",
+  "Show this at the venue. Confirmed volunteers scan it to say they've arrived. It changes every few minutes, so a photo of it stops working. Arriving isn't verified hours: you still confirm attendance below.": "ಇದನ್ನು ಸ್ಥಳದಲ್ಲಿ ತೋರಿಸಿ. ದೃಢಪಡಿಸಿದ ಸ್ವಯಂಸೇವಕರು ಬಂದಿದ್ದೇವೆ ಎಂದು ತಿಳಿಸಲು ಸ್ಕ್ಯಾನ್ ಮಾಡುತ್ತಾರೆ. ಇದು ಕೆಲವು ನಿಮಿಷಗಳಿಗೊಮ್ಮೆ ಬದಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಇದರ ಫೋಟೋ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ಬಂದದ್ದು ಪರಿಶೀಲಿತ ಗಂಟೆಗಳಲ್ಲ: ಕೆಳಗೆ ಹಾಜರಾತಿಯನ್ನು ನೀವೇ ದೃಢಪಡಿಸಬೇಕು.",
+  "Tell the coordinator you've arrived.": "ನೀವು ಬಂದಿದ್ದೀರಿ ಎಂದು ಸಂಯೋಜಕರಿಗೆ ತಿಳಿಸಿ.",
+  "Valid until {time}. A new code appears automatically.": "{time} ವರೆಗೆ ಮಾನ್ಯ. ಹೊಸ ಕೋಡ್ ತಾನಾಗಿಯೇ ಬರುತ್ತದೆ.",
+  "You're already checked in": "ನೀವು ಈಗಾಗಲೇ ಹಾಜರಿ ನೋಂದಿಸಿದ್ದೀರಿ",
+  "You're checked in": "ನಿಮ್ಮ ಹಾಜರಿ ನೋಂದಾಯಿಸಲಾಗಿದೆ",
+  "Your hours are added to your Passport once the coordinator confirms attendance.": "ಸಂಯೋಜಕರು ಹಾಜರಾತಿಯನ್ನು ದೃಢಪಡಿಸಿದ ನಂತರ ನಿಮ್ಮ ಗಂಟೆಗಳು ಪಾಸ್‌ಪೋರ್ಟ್‌ಗೆ ಸೇರುತ್ತವೆ.",
+  "near the venue": "ಸ್ಥಳದ ಹತ್ತಿರ",
+  "not near the venue": "ಸ್ಥಳದ ಹತ್ತಿರವಿಲ್ಲ"
+}

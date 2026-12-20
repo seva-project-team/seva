@@ -51,6 +51,9 @@ Coordinators shall verify attendance using expiring event QR codes, optional one
 **Acceptance criteria**
 
 - Given a QR scan only, when no coordinator verification exists, then hours are not counted.
+- Given a confirmed volunteer scans the code shown for their shift, then they are checked in once; a second scan says they are already checked in.
+- Given an expired or unknown code, or a code for a different activity, when it is scanned, then the check-in is refused with the reason.
+- Given a volunteer shares their location for the proximity check, then Seva keeps only whether they were near the venue, never the location.
 
 ## REQ-PAS-005: Corrections, feedback and issuer offboarding
 
