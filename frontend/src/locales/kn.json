@@ -306,5 +306,16 @@
   "+1 day": "+1 ದಿನ",
   "+1 week": "+1 ವಾರ",
   "Attendance can be recorded once the shift starts (use +1 week in the demo bar to jump ahead).": "ಪಾಳಿ ಆರಂಭವಾದ ನಂತರ ಹಾಜರಾತಿ ದಾಖಲಿಸಬಹುದು (ಮುಂದೆ ಹೋಗಲು ಡೆಮೊ ಪಟ್ಟಿಯಲ್ಲಿ +1 ವಾರ ಬಳಸಿ).",
-  "Open shifts from verified NGOs. Calendar fit is checked privately against all your commitments.": "ದೃಢೀಕೃತ ಸಂಸ್ಥೆಗಳ ತೆರೆದ ಪಾಳಿಗಳು. ನಿಮ್ಮ ಎಲ್ಲ ಬದ್ಧತೆಗಳೊಂದಿಗೆ ಕ್ಯಾಲೆಂಡರ್ ಹೊಂದಾಣಿಕೆಯನ್ನು ಖಾಸಗಿಯಾಗಿ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ."
+  "Open shifts from verified NGOs. Calendar fit is checked privately against all your commitments.": "ದೃಢೀಕೃತ ಸಂಸ್ಥೆಗಳ ತೆರೆದ ಪಾಳಿಗಳು. ನಿಮ್ಮ ಎಲ್ಲ ಬದ್ಧತೆಗಳೊಂದಿಗೆ ಕ್ಯಾಲೆಂಡರ್ ಹೊಂದಾಣಿಕೆಯನ್ನು ಖಾಸಗಿಯಾಗಿ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ.",
+  "Please enter a 10-digit Indian mobile number.": "ದಯವಿಟ್ಟು 10 ಅಂಕಿಗಳ ಭಾರತೀಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.",
+  "Sign in with your phone": "ನಿಮ್ಮ ಫೋನ್ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+  "Mobile number": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+  "New here? The same steps create your account.": "ಹೊಸಬರೇ? ಇದೇ ಹಂತಗಳು ನಿಮ್ಮ ಖಾತೆಯನ್ನು ರಚಿಸುತ್ತವೆ.",
+  "Send code": "ಕೋಡ್ ಕಳುಹಿಸಿ",
+  "We sent a 6-digit code to {phone}.": "{phone} ಗೆ 6 ಅಂಕಿಗಳ ಕೋಡ್ ಕಳುಹಿಸಿದ್ದೇವೆ.",
+  "Simulated SMS (demo only): your code is {code}": "ಅನುಕರಿಸಿದ SMS (ಡೆಮೊ ಮಾತ್ರ): ನಿಮ್ಮ ಕೋಡ್ {code}",
+  "Code": "ಕೋಡ್",
+  "This number is new to Seva. Tell us your name to create your account.": "ಈ ಸಂಖ್ಯೆ ಸೇವಾಗೆ ಹೊಸದು. ಖಾತೆ ರಚಿಸಲು ನಿಮ್ಮ ಹೆಸರನ್ನು ತಿಳಿಸಿ.",
+  "Change number": "ಸಂಖ್ಯೆ ಬದಲಿಸಿ",
+  "Or sign in with email": "ಅಥವಾ ಇಮೇಲ್ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ"
 }

@@ -6,7 +6,7 @@ const keys = new Set();
 const walk = (d) => readdirSync(d).forEach((f) => {
   const p = join(d, f);
   if (statSync(p).isDirectory()) return walk(p);
-  if (p.endsWith(".tsx")) for (const m of readFileSync(p, "utf8").matchAll(/\bt\(("(?:[^"\\]|\\.)*")\)/g)) keys.add(JSON.parse(m[1]));
+  if (p.endsWith(".tsx")) for (const m of readFileSync(p, "utf8").matchAll(/\bt\(("(?:[^"\\]|\\.)*")[,)]/g)) keys.add(JSON.parse(m[1]));
 });
 walk("src");
 const missing = [...keys].filter((k) => !(k in kn));
