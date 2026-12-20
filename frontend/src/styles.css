@@ -232,3 +232,5 @@ td pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
 .evidence { min-width: 200px; max-width: 320px; }
 .evidence ul { margin: 0; padding-left: var(--s-4); }
 .evidence summary { cursor: pointer; color: var(--brand-700); margin-top: var(--s-1); }
+/* Offline band (REQ-UIX-001): the text says it, the colour only supports it */
+.band.offline { background: var(--warn-bg); color: var(--warn-ink); }
