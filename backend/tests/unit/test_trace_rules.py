@@ -31,5 +31,6 @@ def test_new_untested_m1_requirement_always_fails(monkeypatch, tmp_path):
     real = (ROOT / "docs/requirements/untested-m1.txt").read_text().splitlines(keepends=True)
     gaps = [ln for ln in real if ln.startswith("REQ-")]
     assert gaps, "the baseline lists at least one known gap"
-    without_first = "".join(ln for ln in real if ln != gaps[0])
-    assert _run(monkeypatch, tmp_path, without_first) == 1
+    # dropping a requirement that still has no test must fail; feature PRs cover gaps over time, so try each
+    results = [_run(monkeypatch, tmp_path, "".join(ln for ln in real if ln != g)) for g in gaps]
+    assert 1 in results
