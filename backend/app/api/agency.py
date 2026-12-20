@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 
 from ..clock import now
 from ..domain import placement as P
-from ..engine import booking, deadletter, goal, lifecycle
+from ..engine import booking, deadletter, goal, lifecycle, offline
 from ..engine import decisions as D
 from ..engine.manager import start_run_for_shift
 from ..models import (
@@ -213,13 +213,30 @@ def cancel(cid: uuid.UUID, db=Depends(staff_db)):
 class AttendanceIn(BaseModel):
     present: bool
     minutes: int | None = Field(None, ge=0, le=24 * 60)
+    # set by the phone when this check-in was tapped offline and is being synced later (REQ-UIX-001)
+    offline: bool = False
+    recorded_at: datetime | None = None
 
 
 @router.post("/commitments/{cid}/attendance")
 def attendance(cid: uuid.UUID, body: AttendanceIn, db=Depends(staff_db)):
     ctx, s = db
+    if body.offline:
+        try:
+            existing = offline.check(s, cid, body.present, body.minutes, body.recorded_at)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        except offline.AlreadyRecorded as e:
+            raise HTTPException(409, {"code": "already_recorded", "message": str(e), "status": e.status,
+                                      "minutes": e.minutes}) from e
+        if existing:
+            return {"status": existing.status, "minutes": existing.minutes, "synced": "already_recorded"}
     a = P.verify_attendance(s, cid, body.present, actor(ctx), body.minutes)
-    return {"status": a.status, "minutes": a.minutes}
+    out = {"status": a.status, "minutes": a.minutes}
+    if body.offline:
+        out["synced"] = "recorded"
+        out["recorded_at"] = body.recorded_at.isoformat() if body.recorded_at else None
+    return out
 
 
 @router.post("/shifts/{sid}/agent")
