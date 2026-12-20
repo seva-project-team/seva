@@ -21,7 +21,8 @@ unit and integration tests, Kannada coverage, the UI tests in Chromium, the trac
 The traceability matrix and UI screenshots are attached to each CI run as artifacts.
 
 - Live walkthrough (`make demo`) against the running API: all checks pass.
-- Docker: image builds; compose brings up db → migrate+seed → api + worker; `/api/health` OK.
+- Docker: `make up` builds one image from digest-pinned bases and brings up db → migrate+seed → api + worker, then
+  checks health, the web page and a demo sign-in. CI runs it twice to prove it can be repeated.
 
 ## Simulated vs implemented
 
