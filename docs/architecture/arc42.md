@@ -872,7 +872,7 @@ The detailed acceptance criteria for each requirement live in [`docs/requirement
 
 ## 11. Risks and technical debt
 
-The code already follows the V2 model; the remaining gaps (Manager suggestions, passport certificates) are listed in 11.2. The largest risk is that NGO workflows are assumed from desk research, not field interviews.
+The code already follows the V2 model; the remaining gaps (passport certificates, the Learning lane) are listed in 11.2. The largest risk is that NGO workflows are assumed from desk research, not field interviews.
 
 ### 11.1 Risks
 
@@ -900,11 +900,11 @@ suites. What still differs from the accepted ADRs:
 | Gap | ADR / requirement | What must change |
 | --- | --- | --- |
 | Phone + one-time code sign-in, rate limits and admin two-step sign-in (authenticator app, recovery codes) are built; SMS is simulated | ADR-023, REQ-IDN-004 | Connect a real SMS provider only with the owner's approval |
-| Manager suggestions are designed only | ADR-021 | Add `manager_suggestions` table (RLS), lane inbox, accept/edit/dismiss, Steward check |
+| Manager suggestions are built for two kinds of lane change (skill wording from reply rates, a lane's model after repeated failures), with the Steward screen, accept/edit/dismiss, rollback and accept rates per lane; other lane settings come with the Learning lane | ADR-021, REQ-AGT-010 | Add more change kinds as lanes gain versioned settings |
 | Passport shows verified totals; no certificates or share links | ADR-018, REQ-PAS-001 | First after M1 |
 | Insights shows activity and impact charts with drill-down and learning metrics from the append-only outcome store; the learning loop itself (proposals, replay, staged rollout) is M3 | ADR-024, ADR-030, REQ-LRN-002 to 007 | Build the Learning lane on top of the outcome store, statistics and hard limits |
 | Every failure case REQ-QA-001 lists has a named test (mapped in tests/unit/test_qa_cases.py) and scenario D runs end to end over HTTP; scenarios A–C need M2 features (share links, certificates, injected-fault workshop) and the demo walkthrough is not yet a single browser test | REQ-QA-003 | Add scenarios A–C with the M2 features, then one Playwright walkthrough |
-| Skills and hooks are built, including NGO wording with rollback and suggested skill changes that wait for an admin; suggestions are made by hand in the demo because the Manager suggestions flow and the Learning lane are not built | ADR-021, ADR-030, REQ-SKL-005 | Let the Manager (and later the Learning lane) create skill suggestions from observed reply rates |
+| Skills and hooks are built, including NGO wording with rollback; the Manager suggests a better wording when reply rates show a clear difference (statistics module, minimum sample) | ADR-029, ADR-030, REQ-SKL-005 | The Learning lane (M3) proposes new wordings, not only a return to the standard one |
 | Kannada text is machine-drafted | REQ-UIX-002 | Native-speaker review |
 
 The full list of M1 requirements that have no test yet is `docs/requirements/untested-m1.txt`; CI keeps it from
