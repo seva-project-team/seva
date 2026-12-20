@@ -26,7 +26,8 @@ The traceability matrix and UI screenshots are attached to each CI run as artifa
 ## Simulated vs implemented
 
 Implemented for real: data model, row-level security, placement and conflict logic, worker, outbox,
-Steward policy engine, AI gateway, settings, UI, i18n, message skills and the hook pipeline (ADR-029).
+Steward policy engine, AI gateway, settings, UI, i18n, message skills and the hook pipeline (ADR-029), the
+append-only outcome store with versioned metrics and statistics (ADR-030).
 Simulated (labelled in the UI): AI providers (Lantern, Banyan), mail/calendar/meet/SMS connectors (incl. sign-in codes),
 NGO verification, email verification, MCP server. Real vendors are listed as Planned, including OpenRouter, Sarvam AI,
 Krutrim and AI4Bharat IndicTrans2 (ADR-027); custom providers are address-checked and saved as Requires setup, never called.
@@ -42,7 +43,8 @@ deletion, invitation linking, browser tests for the M1 scenarios, automatic skil
 
 Design approved 2026-12-20; closing the §11.2 gaps one PR at a time. Done: phone + one-time code sign-in,
 AI provider catalogue (OpenRouter, Indian providers, custom provider), modern UI, conflict-proof generated files,
-agent skills and hooks (ADR-029), NGO skill wording and suggested skill changes. Next: the self-learning loop
+agent skills and hooks (ADR-029), NGO skill wording and suggested skill changes, the measurement layer for
+self-learning (outcome store, metrics, statistics, hard limits, Insights). Next: the self-learning loop
 (ADR-030), dead-letter review, lane lifecycle, data workflows, invitation linking, PWA shell, Manager suggestions;
 then passport certificates and simple Insights charts.
 

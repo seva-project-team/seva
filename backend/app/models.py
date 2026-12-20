@@ -25,6 +25,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -664,6 +665,26 @@ class SkillVersion(Base):
     created_at: Mapped[datetime] = created()
 
 
+class OutcomeSignal(Base):
+    """Append-only outcome signals for evidence-based improvement (ADR-030, REQ-LRN-001). Agency-scoped:
+    no NGO ever sees another's outcomes. The app role may insert and read, never update or delete."""
+
+    __tablename__ = "outcome_signals"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    agency_id: Mapped[uuid.UUID] = agency_fk()
+    run_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
+    task_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    lane: Mapped[str] = mapped_column(String(40), default="")
+    signal: Mapped[str] = mapped_column(String(40), index=True)
+    value: Mapped[float] = mapped_column(Float, default=1.0)
+    skill_id: Mapped[str] = mapped_column(String(60), default="")
+    skill_version: Mapped[int] = mapped_column(Integer, default=0)
+    subject: Mapped[str] = mapped_column(String(80), default="")  # opaque, e.g. "offer:<id>"
+    dedupe_key: Mapped[str] = mapped_column(String(200), unique=True)
+    data: Mapped[dict] = mapped_column(JSONB, default=dict)
+    at: Mapped[datetime] = created()
+
+
 class ActivityLog(Base):
     __tablename__ = "activity_log"
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -732,7 +753,7 @@ DUAL_TABLES = [  # agency rows that the person they are about may also read (per
     "consent_grants",
 ]
 # Tables added after revision 0001 get their policies in their own migration (0001 reads the lists above):
-LATER_AGENCY_TABLES = ["skill_versions"]  # 0003
+LATER_AGENCY_TABLES = ["skill_versions", "outcome_signals"]  # 0003, 0004
 MIXED_SCOPE_TABLES = [  # rows are either agency-scoped or personal-scoped
     "lane_tasks", "activity_log", "ai_calls", "audit_events",
 ]
