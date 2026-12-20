@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api, hm, range, when } from "../api";
 import { useT } from "../i18n";
 import { Action, Badge, csv, Field, StatTile, State, Tabs, useApi } from "../components/ui";
+import { GoalComposer } from "../components/GoalComposer";
 
 export function Home() {
   const { t } = useT();
@@ -122,9 +123,13 @@ export function Opportunities() {
   const { t } = useT();
   const { data, error, loading, reload } = useApi<any[]>("/api/agency/opportunities");
   const [creating, setCreating] = useState(false);
+  const [composing, setComposing] = useState(false);
   return (
     <>
-      <div className="spread"><h1>{t("nav.opportunities")}</h1>{!creating && <button onClick={() => setCreating(true)}>{t("New opportunity")}</button>}</div>
+      <div className="spread"><h1>{t("nav.opportunities")}</h1>{!creating && !composing && (
+        <div className="row"><button onClick={() => setComposing(true)}>{t("Describe a goal")}</button><button className="secondary" onClick={() => setCreating(true)}>{t("New opportunity")}</button></div>
+      )}</div>
+      {composing && <GoalComposer onDone={() => { setComposing(false); reload(); }} />}
       {creating && <NewOpportunity onDone={() => { setCreating(false); reload(); }} />}
       <State loading={loading} error={error} empty={data?.length === 0}>
         {data?.map((o) => (
