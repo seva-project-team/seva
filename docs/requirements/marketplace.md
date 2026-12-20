@@ -34,6 +34,10 @@ The system shall broker matches using opaque IDs, filtering on hard eligibility,
 **Acceptance criteria**
 
 - Given NGO A publishes, when the broker proposes Priya, then A receives an opaque candidate signal only if Priya allowed discovery.
+- Given Priya has a confirmed place at NGO A that overlaps NGO B's shift, when B asks for suggestions, then Priya is left out and nothing B can read says why.
+- Given the same people, shift and matching weights, when the broker ranks twice (in any input order), then the order and scores are identical.
+- Given a suggestion, when a coordinator reads it, then it lists the factors that ranked the person (skills, own volunteer, cause, language, nearby, not asked recently) with each factor's share of the score.
+- Given one person's profile data is malformed, when the broker ranks, then that person is skipped and everyone else is still ranked.
 
 ## REQ-MKT-004: Contact frequency and no repeat invitations
 
