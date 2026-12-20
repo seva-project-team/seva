@@ -40,7 +40,9 @@ for (const [label, size, lang, volunteer] of [["desktop", DESKTOP, "en", "kiran"
     await coord.goto(`/shifts/${sid}`);
     const card = coord.getByTestId("checkin-qr");
     await card.getByRole("button", { name: kn ? "ಹಾಜರಿ ಕೋಡ್ ತೋರಿಸಿ" : "Show check-in code" }).click();
-    await expect(card.getByRole("img")).toBeVisible();
+    const qr = card.getByRole("img");
+    await expect(qr).toBeVisible();
+    await expect.poll(() => qr.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);  // really drawn
     await noHorizontalScroll(coord);
     await noSeriousA11yIssues(coord);
     await shot(coord, `qr-checkin-code-${label}-${lang}`);
