@@ -28,6 +28,7 @@ from ..models import (
     AiCall,
     Application,
     Attendance,
+    Checkin,
     Commitment,
     ConsentGrant,
     Follow,
@@ -56,7 +57,7 @@ EXPORT_TABLES = {
     "applications": Application, "offers": Offer, "commitments": Commitment, "attendance": Attendance,
     "service_records": ServiceRecord, "transitions": Transition, "notifications": Notification,
     "follows": Follow, "assistant_activity": ActivityLog, "assistant_model_calls": AiCall,
-    "share_links": ShareLink,
+    "share_links": ShareLink, "checkins": Checkin,
 }
 OPEN_APPLICATION = ("submitted", "shortlisted", "offered", "waitlisted")
 
@@ -181,7 +182,7 @@ def purge(s: Session, user_id: uuid.UUID) -> dict:
     s.execute(text("select set_config('app.user_id', :u, true)"), {"u": str(user_id)})
     for cid in s.execute(select(Commitment.id).where(Commitment.user_id == user_id)).scalars():
         s.execute(text("select sched_release(:c)"), {"c": cid})
-    for model in (Notification, Follow, ConsentGrant, WebSession, AiAccount, ShareLink):
+    for model in (Notification, Follow, ConsentGrant, WebSession, AiAccount, ShareLink, Checkin):
         s.execute(delete(model).where(model.user_id == user_id))
     s.execute(delete(VolunteerProfile).where(VolunteerProfile.user_id == user_id))
     user.name, user.email, user.phone = DELETED_NAME, None, None

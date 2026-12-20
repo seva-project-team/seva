@@ -371,3 +371,10 @@ tr.muted td { color: var(--n-600); }
 .never-list { margin: var(--s-2) 0 0; padding-left: 1.2rem; display: grid; gap: 4px; color: var(--n-700); }
 .preview-never { border-top: 1px solid var(--n-100); padding-top: var(--s-3); }
 @media (max-width: 480px) { .preview-list div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* QR check-in (REQ-PAS-004) */
+.qr.big { width: min(260px, 70vw); height: auto; aspect-ratio: 1; }
+.qr-stage { align-items: flex-start; }
+.checkin-chip { color: var(--ok-ink, var(--brand-800)); margin-top: 2px; }
+.checkin-ok { display: flex; align-items: center; gap: var(--s-2); color: var(--ok-ink, var(--brand-800)); margin: 0; }
+.narrow-col { max-width: 36rem; }
