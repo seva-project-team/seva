@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from sqlalchemy import func, select, text
@@ -38,7 +38,7 @@ from ..models import (
     VolunteerProfile,
     WorkflowRun,
 )
-from . import ai_config, ai_gateway, broker, skills, steward
+from . import ai_config, ai_gateway, broker, lifecycle, skills, steward
 from .actions import propose, request_decision
 from .timeline import log
 
@@ -49,21 +49,30 @@ class Ctx:
     task: LaneTask
     run: WorkflowRun | None
     now: datetime
+    lap: lifecycle.Pass | None = field(default=None)
+
+    def __post_init__(self) -> None:
+        self.lap = lifecycle.begin(self.task, self.now)
 
     def step(self, name: str) -> None:
-        self.task.step = name
+        lifecycle.advance(self.task, self.lap, name, self.now)
+
+    def finish(self) -> None:
+        lifecycle.finish(self.task, self.lap)
 
     def say(self, kind: str, message: str, **data) -> None:
         log(self.s, kind, message, task=self.task, data=data)
 
     def wait(self, status: str, until: datetime | None, message: str = "") -> None:
+        lifecycle.check_wait(status)
         self.task.status, self.task.next_wake_at = status, until
         if message and self.task.state.get("_last_wait") != message:
             self.task.state = {**self.task.state, "_last_wait": message}
             self.say("waiting", message)
 
     def done(self, message: str, **evidence) -> None:
-        self.task.status, self.task.step, self.task.next_wake_at = "completed", "report", None
+        self.step("report")
+        self.task.status, self.task.next_wake_at = "completed", None
         if evidence:
             self.task.evidence = [*self.task.evidence, {"at": self.now.isoformat(), **evidence}]
         self.say("completed", message, **evidence)
@@ -121,22 +130,26 @@ def lane_recruit(c: Ctx) -> None:
                                                    Application.status == "submitted")
                          .order_by(Application.created_at)).scalars().all()
         for app in apps[:remaining]:
+            c.step("authorize")
             v = steward.evaluate(s, steward.ActionRequest(agency_id=shift.agency_id, connector_id="seva",
                                                           action="make_offer", lane="recruitment"))
             if v.allowed:
+                c.step("execute")
                 P.make_offer(s, app.id, actor)
                 offered += 1
         remaining -= offered
 
     # 2. invite eligible members (within default authority)
     if remaining > 0:
+        c.step("plan")
         cands = broker.match(shift.id, include_marketplace=True)
         members = [x for x in cands if x.member]
         market = [x for x in cands if not x.member]
         c.step("authorize")
         v = steward.evaluate(s, steward.ActionRequest(agency_id=shift.agency_id, connector_id="seva",
                                                       action="invite_members", lane="recruitment"))
-        if v.allowed:
+        if v.allowed and members[:remaining]:
+            c.step("execute")
             for cand in members[:remaining]:
                 _invite(s, shift, cand, actor)
                 offered += 1
@@ -147,6 +160,7 @@ def lane_recruit(c: Ctx) -> None:
         if remaining > 0 and market:
             n = min(remaining, len(market))
             scope = _marketplace_scope(shift, n)
+            c.step("authorize")
             v2 = steward.evaluate(s, steward.ActionRequest(agency_id=shift.agency_id, connector_id="seva",
                                                            action="invite_marketplace", lane="recruitment"))
             approval = steward.find_approval(s, shift.agency_id, scope) if not v2.allowed else None
@@ -155,6 +169,7 @@ def lane_recruit(c: Ctx) -> None:
                     approval.used_at = c.now
                     c.say("authorized", f"Inviting {n} marketplace volunteer(s): one-time approval by "
                                         f"{approval.decided_by}.", decision_id=str(approval.id))
+                c.step("execute")
                 for cand in market[:n]:
                     _invite(s, shift, cand, actor)
                     offered += 1
@@ -162,6 +177,7 @@ def lane_recruit(c: Ctx) -> None:
                 prior = s.execute(select(steward.Decision).where(
                     steward.Decision.scope_hash == steward.scope_hash(scope))).scalars().first()
                 if prior and prior.status == "resolved" and prior.choice == "refuse":
+                    _validate_offers(c, shift, open_offers, offered)
                     c.wait("waiting_participant", None,
                            "Reaching non-members was declined; continuing with members only.")
                     if offered:
@@ -181,11 +197,13 @@ def lane_recruit(c: Ctx) -> None:
                              {"id": "refuse", "label": "Members only",
                               "consequence": f"Proceed with {confirmed + open_offers + offered} filled or invited."}],
                     scope=scope)
+                _validate_offers(c, shift, open_offers, offered)
                 c.wait("waiting_human", None, "Waiting for one decision; other work continues.")
                 if offered:
                     wake(s, c.run.id, "invite")
                 return
 
+    _validate_offers(c, shift, open_offers, offered)
     c.step("report")
     if offered:
         c.say("invited", f"Offered {offered} seat(s); invitations handed to Communications.", count=offered)
@@ -193,6 +211,30 @@ def lane_recruit(c: Ctx) -> None:
         wake(s, c.run.id, "invite")
     c.wait("waiting_participant", None,
            f"{_confirmed(s, shift.id)}/{shift.capacity} confirmed; waiting for responses.")
+
+
+def _validate_offers(c: Ctx, shift: Shift, before: int, offered: int) -> None:
+    """Validate against the authoritative records: every seat we offered is an open Offer row."""
+    if not c.lap.executed:
+        return
+    c.step("validate")
+    now_open = c.s.execute(select(func.count()).select_from(Offer).where(
+        Offer.shift_id == shift.id, Offer.status == "open")).scalar()
+    if now_open < before + offered:
+        raise lifecycle.LifecycleError(f"Expected {before + offered} open offers, found {now_open}.")
+    c.evidence(validated="offers", open_offers=now_open)
+
+
+def _validate_outbox(c: Ctx, keys: list[str]) -> None:
+    """Validate against the outbox: every action we queued this pass has its row (by idempotency key)."""
+    if not c.lap.executed:
+        return
+    c.step("validate")
+    found = set(c.s.execute(select(Outbox.idempotency_key).where(Outbox.idempotency_key.in_(keys))).scalars())
+    missing = [k for k in keys if k not in found]
+    if missing:
+        raise lifecycle.LifecycleError(f"Queued actions missing from the outbox: {', '.join(missing)}.")
+    c.evidence(validated="outbox", keys=len(keys))
 
 
 def _confirmed(s: Session, shift_id) -> int:
@@ -246,9 +288,10 @@ def lane_invite(c: Ctx) -> None:
         c.wait("waiting_participant", None, "")
         return
     facts = {"agency": agency.name, "title": opp.title, "when": fmt_ist(shift.starts_at), "where": opp.area}
-    c.step("authorize")
     queued = skipped = 0
+    keys: list[str] = []
     for o in pending:
+        c.step("authorize")
         consent = s.execute(select(ConsentGrant.id).where(
             ConsentGrant.user_id == o.user_id, ConsentGrant.purpose == "contact", ConsentGrant.channel == "email",
             ConsentGrant.revoked_at.is_(None), ConsentGrant.agency_id == shift.agency_id)).first()
@@ -284,19 +327,41 @@ def lane_invite(c: Ctx) -> None:
                     key=f"offer:{o.id}:email", subject_user_id=o.user_id, consent_ok=True, is_message=True,
                     skill=draft["ref"], facts=facts, audience_public=not member)
         if p.outcome in ("queued", "exists"):
+            if p.outcome == "queued":
+                c.step("execute")
             queued += 1
+            keys.append(f"offer:{o.id}:email")
+            lifecycle.record_action_key(c.task, f"offer:{o.id}:email")
         elif p.outcome == "review":
+            _validate_outbox(c, keys)
             return  # the after-hooks paused this lane and raised a review item
         elif p.outcome in ("no_connector", "defer", "ask", "deny"):
+            _validate_outbox(c, keys)
             c.wait("waiting_provider" if p.outcome not in ("ask", "deny") else "waiting_human", p.defer_until,
                    f"Invitation emails paused: {p.reason}")
             return
-    c.step("execute")
+    _validate_outbox(c, keys)
+    _reconcile_outbox(c)
+    c.step("report")
     if queued:
         c.say("queued", f"Queued {queued} invitation email(s) in the outbox"
                         + (f"; {skipped} in-app only (no email opt-in)." if skipped else "."), count=queued)
         c.evidence(emails_queued=queued, in_app_only=skipped)
     c.wait("waiting_participant", None, "")
+
+
+def _reconcile_outbox(c: Ctx) -> None:
+    """Compare what this lane meant to send with what the outbox says happened; note drift as evidence."""
+    keys = (c.task.state or {}).get("_action_keys", [])
+    if not keys:
+        return
+    c.step("reconcile")
+    rows = c.s.execute(select(Outbox.idempotency_key, Outbox.status).where(Outbox.idempotency_key.in_(keys))).all()
+    stuck = sorted(k for k, st in rows if st in ("dead", "cancelled", "blocked"))
+    if stuck and (c.task.state or {}).get("_stuck") != stuck:
+        c.task.state = {**c.task.state, "_stuck": stuck}
+        c.evidence(reconciled="outbox", not_delivered=len(stuck))
+        c.say("reconciled", f"{len(stuck)} invitation(s) were not delivered; see Needs review or Outgoing messages.")
 
 
 # ------------------------------------------------------------------ NGO: manager oversight
@@ -305,6 +370,7 @@ def lane_invite(c: Ctx) -> None:
 def lane_oversee(c: Ctx) -> None:
     s = c.s
     shift = s.get(Shift, uuid.UUID(c.task.input["shift_id"]))
+    c.step("observe")
     if c.now >= shift.starts_at or shift.status in ("cancelled", "completed"):
         others = s.execute(select(LaneTask).where(LaneTask.run_id == c.run.id, LaneTask.key != "oversee")).scalars()
         for t in others:
@@ -313,6 +379,7 @@ def lane_oversee(c: Ctx) -> None:
         c.run.status = "completed"
         c.done(f"Objective window closed: {_confirmed(s, shift.id)}/{shift.capacity} confirmed.")
         return
+    c.step("reconcile")
     failed = s.execute(select(LaneTask).where(LaneTask.run_id == c.run.id, LaneTask.status == "failed")).scalars()
     for t in failed:
         request_decision(s, task=t, agency_id=shift.agency_id, kind="lane_failed",
@@ -320,6 +387,7 @@ def lane_oversee(c: Ctx) -> None:
                          tried=[f"{t.attempt} attempts"], affected="Only this part of the work",
                          options=[{"id": "approve", "label": "Retry once"}, {"id": "refuse", "label": "Skip"}],
                          scope={"kind": "lane_failed", "task": str(t.id), "attempt": t.attempt})
+    c.step("report")
     c.wait("waiting_participant", shift.starts_at, "")
 
 
