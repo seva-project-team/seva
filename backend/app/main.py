@@ -1,0 +1,48 @@
+"""FastAPI application: API routes plus (optionally) the built frontend."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+
+from .api import agency, auth, demo, personal, platform, settings
+from .config import get_settings
+from .db import session_scope
+from .domain.placement import DomainError
+
+app = FastAPI(title="Seva API", version="0.1.0")
+
+
+@app.exception_handler(DomainError)
+def domain_error(request: Request, exc: DomainError):
+    # `private` details are only ever produced for the person who triggered the action
+    return JSONResponse(status_code=exc.status, content={"detail": exc.message, "code": exc.code,
+                                                         "private": exc.private})
+
+
+@app.get("/api/health")
+def health():
+    with session_scope() as s:
+        s.execute(text("select 1"))
+    return {"ok": True, "env": get_settings().env}
+
+
+for r in (auth.router, personal.router, personal.public, agency.router, settings.router, platform.router):
+    app.include_router(r)
+if get_settings().demo_enabled:
+    app.include_router(demo.router)
+
+static = get_settings().static_dir
+if static and Path(static).is_dir():
+    app.mount("/assets", StaticFiles(directory=Path(static) / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        f = Path(static) / path
+        if path and f.is_file():
+            return FileResponse(f)
+        return FileResponse(Path(static) / "index.html")

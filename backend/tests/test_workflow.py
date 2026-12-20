@@ -2,7 +2,6 @@
 one out-of-scope decision with resumption, personal assistant, settings reaching the worker,
 and no duplicate after a crash between queueing and delivery."""
 
-from datetime import timedelta
 
 from sqlalchemy import func, select, text
 
