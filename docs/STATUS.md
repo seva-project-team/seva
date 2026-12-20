@@ -15,8 +15,8 @@ _Last updated 2026-12-20. Governing spec: `docs/requirements/` and `docs/archite
 
 ## Test results (latest run)
 
-- Backend: **37 passed**: 20 unit, 10 integration, 7 functional. Coverage 74% (gate 74%, only moves up). Ruff clean.
-- Frontend: 6 unit tests (vitest), typecheck clean, production build OK, Kannada coverage 265/265 strings.
+- Backend: **60 passed** (unit, integration, functional). Coverage 75.8% (gate 75%, only moves up). Ruff clean.
+- Frontend: 9 unit tests (vitest), typecheck clean, production build OK, Kannada coverage 276/276 strings.
 - Live walkthrough (`make demo`) against the running API: all checks pass.
 - Docker: image builds; compose brings up db → migrate+seed → api + worker; `/api/health` OK.
 
@@ -24,21 +24,21 @@ _Last updated 2026-12-20. Governing spec: `docs/requirements/` and `docs/archite
 
 Implemented for real: data model, row-level security, placement and conflict logic, worker, outbox,
 Steward policy engine, AI gateway, settings, UI, i18n.
-Simulated (labelled in the UI): AI providers (Lantern, Banyan), mail/calendar/meet/SMS connectors,
+Simulated (labelled in the UI): AI providers (Lantern, Banyan), mail/calendar/meet/SMS connectors (incl. sign-in codes),
 NGO verification, email verification, MCP server. Real vendors are listed as Planned.
 
 ## Known gaps
 
-The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2 (sign-in by phone
-OTP, PWA and offline check-in, shared lane lifecycle, dead-letter review, Manager suggestions, data export and
+The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2 (admin MFA, PWA and offline check-in, shared lane lifecycle, dead-letter review, Manager suggestions, data export and
 deletion, invitation linking, waitlist promotion, browser tests, Kannada review). M1 requirements without a test:
-`docs/requirements/untested-m1.txt` (33 of 65 today); `docs/requirements/TRACEABILITY.md` is the full matrix.
+`docs/requirements/untested-m1.txt` (32 of 65 today); `docs/requirements/TRACEABILITY.md` is the full matrix.
 
 ## Next task
 
-Feature coding is paused until Vivek reviews the design set. After that: close the §11.2 gaps that block M1
-(phone OTP, PWA shell, lane lifecycle, dead-letter review, data workflows) with tests for each untested M1
-requirement, then passport certificates and simple Insights charts.
+Design approved 2026-12-20; closing the §11.2 gaps one PR at a time. Done: phone + one-time code sign-in
+(simulated SMS, rate limits, RLS on every data table). Next: AI provider catalogue (OpenRouter, Indian providers,
+custom provider), dead-letter review, lane lifecycle, data workflows, invitation linking, PWA shell, Manager
+suggestions; then passport certificates and simple Insights charts.
 
 ## Blockers
 

@@ -13,7 +13,8 @@ from sqlalchemy import select
 from ..clock import now
 from ..config import get_settings
 from ..db import session_scope
-from ..models import Membership, User, VolunteerProfile, WebSession
+from ..domain import otp
+from ..models import Membership, OtpChallenge, User, VolunteerProfile, WebSession
 from ..security import hash_password, new_token, verify_password
 from .deps import Ctx, current, require_csrf
 
@@ -78,6 +79,108 @@ def login(body: LoginIn, resp: Response):
     return {"ok": True}
 
 
+# ---------------------------------------------------------------- phone number + one-time code (REQ-IDN-004)
+
+
+class OtpRequestIn(BaseModel):
+    phone: str = Field(max_length=30)
+
+
+class OtpVerifyIn(BaseModel):
+    phone: str = Field(max_length=30)
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+    # only needed the first time a phone number is used: creates the account
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    adult_confirmed: bool | None = None
+
+
+def _phone_or_400(raw: str) -> str:
+    phone = otp.normalise_phone(raw)
+    if not phone:
+        raise HTTPException(400, "Please enter a 10-digit Indian mobile number.")
+    return phone
+
+
+@router.post("/auth/otp/request")
+def otp_request(body: OtpRequestIn):
+    """Send a one-time code by SMS. SMS is simulated: the demo shows the code on screen.
+
+    The answer is the same whether or not the number already has an account, so it can't be used
+    to find out who is registered.
+    """
+    st = get_settings()
+    if not st.demo_enabled:
+        # no real SMS provider is connected yet (ADR-023); never pretend a code was sent
+        raise HTTPException(503, "Phone sign-in needs an SMS provider, which is not connected yet.")
+    phone = _phone_or_400(body.phone)
+    code = otp.new_code()
+    with session_scope(bypass_rls=True) as s:
+        t = now(s)
+        recent = s.execute(select(OtpChallenge.created_at).where(
+            OtpChallenge.phone == phone, OtpChallenge.created_at > t - otp.REQUEST_WINDOW)).scalars().all()
+        if not otp.can_request(list(recent), t):
+            raise HTTPException(429, "Too many codes requested. Please wait 15 minutes and try again.")
+        # a new code replaces any earlier one for this number
+        for old in s.execute(select(OtpChallenge).where(
+                OtpChallenge.phone == phone, OtpChallenge.consumed_at.is_(None))).scalars():
+            old.consumed_at = t
+        s.add(OtpChallenge(phone=phone, code_hash=otp.hash_code(code, phone, st.secret_key),
+                           attempts=0, expires_at=t + otp.CODE_TTL, created_at=t))
+    return {"ok": True, "sent_to": otp.mask_phone(phone), "expires_in_seconds": int(otp.CODE_TTL.total_seconds()),
+            "simulated": True, "demo_code": code}
+
+
+@router.post("/auth/otp/verify")
+def otp_verify(body: OtpVerifyIn, resp: Response):
+    """Check the code. Signs in an existing account, or creates one (name + 18+ needed) for a new number."""
+    st = get_settings()
+    phone = _phone_or_400(body.phone)
+    with session_scope(bypass_rls=True) as s:
+        t = now(s)
+        ch = s.execute(select(OtpChallenge).where(OtpChallenge.phone == phone)
+                       .order_by(OtpChallenge.created_at.desc()).limit(1).with_for_update()).scalar_one_or_none()
+        if not ch:
+            raise HTTPException(400, "Please request a code first.")
+        refusal = otp.verify_refusal(ch.attempts, ch.expires_at, ch.consumed_at is not None, t)
+        if refusal == "locked":
+            raise HTTPException(429, "Too many wrong codes. Please request a new code.")
+        if refusal:
+            raise HTTPException(400, "This code has expired or was already used. Please request a new one.")
+        ch_id = ch.id
+        if not otp.code_matches(body.code, phone, st.secret_key, ch.code_hash):
+            ch.attempts += 1
+            wrong_left = otp.MAX_ATTEMPTS - ch.attempts
+        else:
+            wrong_left = None
+    if wrong_left is not None:
+        # raised after the block so the counted attempt is committed, not rolled back
+        raise HTTPException(400, f"That code is not right. {wrong_left} tries left." if wrong_left else
+                            "That code is not right. Please request a new code.")
+    with session_scope(bypass_rls=True) as s:
+        t = now(s)
+        ch = s.get(OtpChallenge, ch_id, with_for_update=True)
+        if ch.consumed_at is not None:  # a parallel request used it first
+            raise HTTPException(400, "This code has expired or was already used. Please request a new one.")
+        u = s.execute(select(User).where(User.phone == phone)).scalar_one_or_none()
+        if u is None:
+            if not body.name:
+                # the code stays valid so the person can add their name and send it again
+                return {"ok": False, "needs_profile": True}
+            if not body.adult_confirmed:
+                raise HTTPException(400, "The pilot is for adults (18+) only.")
+            u = User(email=None, phone=phone, phone_verified=True, name=body.name.strip(), password_hash="")
+            s.add(u)
+            s.flush()
+            s.add(VolunteerProfile(user_id=u.id, display_name=body.name.strip().split()[0], discoverable=False))
+        elif u.is_demo and not st.demo_enabled:
+            raise HTTPException(403, "Demo identities are disabled in production.")
+        u.phone_verified = True
+        ch.consumed_at = t
+        uid = u.id
+    _start_session(resp, uid)
+    return {"ok": True}
+
+
 @router.post("/auth/logout")
 def logout(resp: Response, ctx: Ctx = Depends(current)):
     with session_scope(bypass_rls=True) as s:
@@ -92,6 +195,7 @@ def logout(resp: Response, ctx: Ctx = Depends(current)):
 def me(ctx: Ctx = Depends(current)):
     return {
         "user": {"id": str(ctx.user.id), "name": ctx.user.name, "email": ctx.user.email,
+                 "phone": otp.mask_phone(ctx.user.phone) if ctx.user.phone else None,
                  "is_platform_reviewer": ctx.user.is_platform_reviewer, "is_demo": ctx.user.is_demo,
                  "language": ctx.user.preferred_language},
         "workspace": ctx.workspace,
