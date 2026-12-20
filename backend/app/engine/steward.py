@@ -104,6 +104,33 @@ def find_approval(s: Session, agency_id: uuid.UUID, scope: dict) -> Decision | N
     )).scalar_one_or_none()
 
 
+def quiet_hours_resume(s: Session, pol: PolicyVersion) -> datetime | None:
+    """When messaging may resume if we are inside the agency's quiet hours, else None."""
+    quiet = pol.rules.get("quiet_hours_ist")
+    if not quiet:
+        return None
+    local = now(s).astimezone(IST)
+    start, end = int(quiet[0]), int(quiet[1])
+    if not (local.hour >= start or local.hour < end):
+        return None
+    resume = local.replace(hour=end, minute=0, second=0, microsecond=0)
+    if local.hour >= start:
+        resume += timedelta(days=1)
+    return resume
+
+
+def frequency_exceeded(s: Session, req: ActionRequest, pol: PolicyVersion) -> bool:
+    limit = int(pol.rules.get("max_messages_per_volunteer_per_day", 0) or 0)
+    if not limit or not req.recipient_ids:
+        return False
+    since = now(s) - timedelta(days=1)
+    sent = s.execute(select(func.count()).select_from(Outbox).where(
+        Outbox.agency_id == req.agency_id, Outbox.connector_id == req.connector_id,
+        Outbox.created_at >= since, Outbox.status.in_(["sent", "pending", "sending"]),
+        Outbox.subject_user_id.in_([uuid.UUID(x) for x in req.recipient_ids]))).scalar()
+    return sent >= limit * len(req.recipient_ids)
+
+
 def evaluate(s: Session, req: ActionRequest) -> Verdict:
     agency = s.get(Agency, req.agency_id)
     pol = current_policy(s, req.agency_id)
@@ -141,27 +168,14 @@ def evaluate(s: Session, req: ActionRequest) -> Verdict:
                        "audience_scope", v)
 
     if req.is_message:
-        quiet = pol.rules.get("quiet_hours_ist")
-        if quiet:
-            local = now(s).astimezone(IST)
-            start, end = int(quiet[0]), int(quiet[1])
-            in_quiet = local.hour >= start or local.hour < end
-            if in_quiet:
-                resume = local.replace(hour=end, minute=0, second=0, microsecond=0)
-                if local.hour >= start:
-                    resume += timedelta(days=1)
-                return Verdict("defer", f"Quiet hours ({start}:00–{end}:00 IST); will send at {end}:00 IST.",
-                               "quiet_hours", v, defer_until=resume)
-        limit = int(pol.rules.get("max_messages_per_volunteer_per_day", 0) or 0)
-        if limit and req.recipient_ids:
-            since = now(s) - timedelta(days=1)
-            sent = s.execute(select(func.count()).select_from(Outbox).where(
-                Outbox.agency_id == req.agency_id, Outbox.connector_id == req.connector_id,
-                Outbox.created_at >= since, Outbox.status.in_(["sent", "pending", "sending"]),
-                Outbox.subject_user_id.in_([uuid.UUID(x) for x in req.recipient_ids]))).scalar()
-            if sent >= limit * len(req.recipient_ids):
-                return Verdict("defer", "Daily message limit reached for this volunteer.", "frequency_limit", v,
-                               defer_until=now(s) + timedelta(hours=12))
+        resume = quiet_hours_resume(s, pol)
+        if resume:
+            q = pol.rules["quiet_hours_ist"]
+            return Verdict("defer", f"Quiet hours ({int(q[0])}:00–{int(q[1])}:00 IST); "
+                                    f"will send at {int(q[1])}:00 IST.", "quiet_hours", v, defer_until=resume)
+        if frequency_exceeded(s, req, pol):
+            return Verdict("defer", "Daily message limit reached for this volunteer.", "frequency_limit", v,
+                           defer_until=now(s) + timedelta(hours=12))
 
     if mode == "draft":
         return Verdict("draft", f"'{key}' is set to Draft only: prepared but not sent.", f"action_mode:{key}=draft", v)

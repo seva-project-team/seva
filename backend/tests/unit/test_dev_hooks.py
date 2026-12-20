@@ -39,9 +39,12 @@ def test_readme_reminder_for_user_facing_changes():
     assert not hooks.commit_reminders(["backend/app/domain/otp.py"])
 
 
+# Covers: REQ-SKL-010
 def test_settings_wire_the_hooks():
     s = json.loads((ROOT / ".claude" / "settings.json").read_text())
     assert "pre-commit" in s["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+    gates = (ROOT / "scripts" / "claude_hooks.py").read_text()
+    assert '"ruff", "check"' in gates and "scripts/trace.py" in gates  # lint and traceability before a commit
     assert "after-edit" in s["hooks"]["PostToolUse"][0]["hooks"][0]["command"]
     for skill in ROOT.glob(".claude/skills/*/SKILL.md"):
         head = skill.read_text().split("---")[1]

@@ -12,12 +12,13 @@ export function SettingsPage() {
     <>
       <h1>{t("nav.settings")}</h1>
       <Tabs value={tab} onChange={setTab} tabs={[["providers", "AI providers"], ["models", "Models & effort"], ["test", "Test console"],
-        ["connectors", "Connectors"], ["policy", "Agent permissions"], ["usage", "Usage"], ["audit", "Audit log"]]}>
+        ["connectors", "Connectors"], ["policy", "Agent permissions"], ["skills", "Message skills"], ["usage", "Usage"], ["audit", "Audit log"]]}>
       {tab === "providers" && <Providers />}
       {tab === "models" && <Models />}
       {tab === "test" && <TestConsole />}
       {tab === "connectors" && <Connectors />}
       {tab === "policy" && <Policy />}
+      {tab === "skills" && <Skills />}
       {tab === "usage" && <Usage />}
       {tab === "audit" && <Audit />}
       </Tabs>
@@ -326,6 +327,73 @@ function Policy() {
           <Action disabled={Object.keys(changes).length === 0} onRun={async () => { await api.put(`${BASE}/policy`, { actions: changes }); setChanges({}); reload(); }}>{t("Save new version")}</Action>
         </>
       )}
+    </State>
+  );
+}
+
+type Skill = { id: string; version: number; task: string; audiences: string[]; languages: string[]; channels: string[]; limits: Record<string, number> };
+type Hook = { stage: string; order: number; name: string; version: number; description: string };
+
+export function Skills() {
+  const { t } = useT();
+  const skills = useApi<Skill[]>(`${BASE}/skills`);
+  const hooks = useApi<Hook[]>(`${BASE}/hooks`);
+  const [pick, setPick] = useState({ skill: "volunteer_invitation", audience: "first_time_helper", language: "kn", channel: "whatsapp" });
+  const [preview, setPreview] = useState<any>(null);
+  const audience: Record<string, string> = {
+    student_volunteer: t("Student volunteer"), first_time_helper: t("First-time helper"),
+    ngo_coordinator: t("NGO coordinator"), nss_officer: t("College NSS officer"),
+  };
+  const channel: Record<string, string> = { whatsapp: t("WhatsApp (short)"), sms: t("SMS"), email: t("Email (fuller)") };
+  const language: Record<string, string> = { en: "English", kn: "ಕನ್ನಡ" };
+  const current = skills.data?.find((x) => x.id === pick.skill);
+  const stage: Record<string, string> = { before: t("Before every action"), after: t("After every action"), event: t("When something happens") };
+  return (
+    <State loading={skills.loading} error={skills.error}>
+      <p className="muted">{t("Agents write messages with these tested recipes. Each one adapts to the audience, language and channel, and always has a template that works without AI.")}</p>
+      {/* focusable so keyboard users can scroll the table sideways on a phone */}
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={t("Message skills")}><table>
+        <thead><tr><th scope="col">{t("Skill")}</th><th scope="col">{t("Version")}</th><th scope="col">{t("Audiences")}</th><th scope="col">{t("Channels")}</th></tr></thead>
+        <tbody>{skills.data?.map((x) => (
+          <tr key={x.id}><td>{x.task}</td><td>v{x.version}</td>
+            <td className="small">{x.audiences.map((a) => audience[a] ?? a).join(", ")}</td>
+            <td className="small">{x.channels.map((c) => channel[c] ?? c).join(", ")}</td></tr>
+        ))}</tbody>
+      </table></div>
+      <h3>{t("Preview a message")}</h3>
+      <div className="row">
+        <Field label={t("Skill")}><select value={pick.skill} onChange={(e) => { setPick({ ...pick, skill: e.target.value }); setPreview(null); }}>
+          {skills.data?.map((x) => <option key={x.id} value={x.id}>{x.task}</option>)}</select></Field>
+        <Field label={t("Audience")}><select value={pick.audience} onChange={(e) => setPick({ ...pick, audience: e.target.value })}>
+          {(current?.audiences ?? []).map((a) => <option key={a} value={a}>{audience[a] ?? a}</option>)}</select></Field>
+        <Field label={t("Language")}><select value={pick.language} onChange={(e) => setPick({ ...pick, language: e.target.value })}>
+          {(current?.languages ?? []).map((l) => <option key={l} value={l}>{language[l] ?? l}</option>)}</select></Field>
+        <Field label={t("Channel")}><select value={pick.channel} onChange={(e) => setPick({ ...pick, channel: e.target.value })}>
+          {(current?.channels ?? []).map((c) => <option key={c} value={c}>{channel[c] ?? c}</option>)}</select></Field>
+      </div>
+      <Action onRun={async () => {
+        try { setPreview(await api.post(`${BASE}/skills/${pick.skill}/preview`, { audience: pick.audience, language: pick.language, channel: pick.channel })); }
+        catch (e) { setPreview({ error: e instanceof ApiError ? e.message : String(e) }); }
+      }}>{t("Preview")}</Action>
+      {preview && (preview.error ? <p className="error" role="alert">{preview.error}</p> : (
+        <div className="card" data-testid="skill-preview">
+          <pre className="message-preview">{preview.text}</pre>
+          <p className="small muted">{t("{n} of {limit} characters", { n: preview.length, limit: preview.limit })} · v{preview.version}</p>
+          {preview.problems.length === 0
+            ? <Badge status="ok" label="Passes every check" />
+            : <ul>{preview.problems.map((p: string) => <li key={p}>{p}</li>)}</ul>}
+        </div>
+      ))}
+      <h3>{t("Checks that always run")}</h3>
+      <p className="small muted">{t("These run in this order on every agent action. No AI can skip or reorder them.")}</p>
+      <State loading={hooks.loading} error={hooks.error}>
+        {["before", "after", "event"].map((st) => (
+          <div key={st}>
+            <h4>{stage[st]}</h4>
+            <ol className="small">{hooks.data?.filter((h) => h.stage === st).map((h) => <li key={h.name}><strong>{h.name}</strong> v{h.version}: {h.description}</li>)}</ol>
+          </div>
+        ))}
+      </State>
     </State>
   );
 }

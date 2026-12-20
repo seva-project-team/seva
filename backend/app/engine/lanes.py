@@ -38,7 +38,7 @@ from ..models import (
     VolunteerProfile,
     WorkflowRun,
 )
-from . import ai_config, ai_gateway, broker, steward
+from . import ai_config, ai_gateway, broker, skills, steward
 from .actions import propose, request_decision
 from .timeline import log
 
@@ -218,8 +218,19 @@ def _invite(s: Session, shift: Shift, cand: broker.Candidate, actor: P.Actor) ->
 # ------------------------------------------------------------------ NGO: communications
 
 
+def _audience(s: Session, agency_id, user_id, shared: dict, member: bool) -> tuple[str, str]:
+    """(audience, language) from what the NGO may see: membership, past commitments, shared languages."""
+    langs = [x for x in (shared or {}).get("languages", []) if x in skills.LANGUAGES]
+    language = langs[0] if langs else "kn"  # Shivamogga default; Kannada email always carries English too
+    served = s.execute(select(func.count()).select_from(Commitment).where(
+        Commitment.agency_id == agency_id, Commitment.user_id == user_id,
+        Commitment.status.in_(["confirmed", "completed"]))).scalar()
+    return ("student_volunteer" if member and served else "first_time_helper"), language
+
+
 def lane_invite(c: Ctx) -> None:
-    """Email each new offer (opt-in only). The in-app notification is always delivered by the broker."""
+    """Email each new offer (opt-in only) using the volunteer-invitation skill, adapted to the person's
+    audience and language. The in-app notification is always delivered by the broker."""
     s = c.s
     shift = s.get(Shift, uuid.UUID(c.task.input["shift_id"]))
     opp = s.get(Opportunity, shift.opportunity_id)
@@ -234,22 +245,7 @@ def lane_invite(c: Ctx) -> None:
     if not pending:
         c.wait("waiting_participant", None, "")
         return
-    c.step("plan")
-    if "draft" not in c.task.state:
-        vars = {"agency": agency.name, "title": opp.title, "when": fmt_ist(shift.starts_at), "where": opp.area}
-        fallback = (f"Namaskara {{name}},\n{agency.name} would like you to join \"{opp.title}\" on {vars['when']} "
-                    f"({opp.area}). Open Seva to accept or decline. You can opt out of emails at any time.")
-        text_, trace = ai_gateway.generate(
-            s, agency_id=shift.agency_id, run=c.run, task=c.task, lane="communications", purpose="draft_invitation",
-            messages=[{"role": "system", "content": "Draft a short respectful invitation with {name} and {role} "
-                       "placeholders. Never include contact details."},
-                      {"role": "user", "content": f"{opp.title}; {vars['when']}; {opp.area}"}],
-            vars=vars, fallback_text=fallback)
-        c.task.state = {**c.task.state, "draft": text_}
-        c.task.ai_used = trace
-        c.say("drafted", f"Drafted invitation with {trace.get('provider')} / {trace.get('model')} "
-                         f"(effort: {trace.get('applied_effort', trace.get('effort'))}).", **trace)
-    draft = c.task.state["draft"]
+    facts = {"agency": agency.name, "title": opp.title, "when": fmt_ist(shift.starts_at), "where": opp.area}
     c.step("authorize")
     queued = skipped = 0
     for o in pending:
@@ -262,16 +258,37 @@ def lane_invite(c: Ctx) -> None:
             skipped += 1
             continue
         app = s.get(Application, o.application_id)
+        member = s.execute(select(Membership.id).where(Membership.user_id == o.user_id,
+                                                       Membership.agency_id == shift.agency_id)).first() is not None
+        audience, language = _audience(s, shift.agency_id, o.user_id, app.shared_profile, member)
+        c.step("plan")
+        variant = f"{audience}|{language}|email"
+        drafts = dict(c.task.state.get("drafts", {}))
+        if variant not in drafts:
+            d = skills.draft(s, skill_id="volunteer_invitation", audience=audience, language=language,
+                             channel="email", facts=facts, lane="communications", agency_id=shift.agency_id,
+                             run=c.run, task=c.task, audience_public=not member)
+            drafts[variant] = {"text": d.text, "ref": d.ref()}
+            c.task.state = {**c.task.state, "drafts": drafts}
+            c.task.ai_used = d.trace
+            c.say("drafted", f"Drafted invitation with skill {d.skill_id} v{d.version} for {audience.replace('_', ' ')}"
+                             f" ({language}, email) using {d.trace.get('provider')} / {d.trace.get('model')}"
+                             f"{' (template)' if d.source == 'template' else ''}.", **d.ref())
+        draft = drafts[variant]
         name = (app.shared_profile or {}).get("display_name", "there").split(" (")[0]
+        c.step("authorize")
         p = propose(s, task=c.task, category="email", action="send_message",
                     payload={"to_user": str(o.user_id), "subject": f"Invitation: {opp.title}",
-                             "body": draft.replace("{name}", name).replace("{role}", "volunteer"),
+                             "body": skills.fill(draft["text"], {"name": name, "role": "volunteer"}),
                              "offer_id": str(o.id)},
-                    key=f"offer:{o.id}:email", subject_user_id=o.user_id, consent_ok=True, is_message=True)
+                    key=f"offer:{o.id}:email", subject_user_id=o.user_id, consent_ok=True, is_message=True,
+                    skill=draft["ref"], facts=facts, audience_public=not member)
         if p.outcome in ("queued", "exists"):
             queued += 1
-        elif p.outcome in ("no_connector", "defer", "ask"):
-            c.wait("waiting_provider" if p.outcome != "ask" else "waiting_human", p.defer_until,
+        elif p.outcome == "review":
+            return  # the after-hooks paused this lane and raised a review item
+        elif p.outcome in ("no_connector", "defer", "ask", "deny"):
+            c.wait("waiting_provider" if p.outcome not in ("ask", "deny") else "waiting_human", p.defer_until,
                    f"Invitation emails paused: {p.reason}")
             return
     c.step("execute")
