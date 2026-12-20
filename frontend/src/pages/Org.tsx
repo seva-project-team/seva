@@ -7,6 +7,7 @@ import { Action, Badge, csv, Field, StatTile, State, Tabs, useApi } from "../com
 import { usePendingCheckIns } from "../components/OfflineBar";
 import { checkIn, pending } from "../offline";
 import { GoalComposer } from "../components/GoalComposer";
+import { ManagerSuggestions } from "../components/ManagerSuggestions";
 
 export function Home() {
   const { t } = useT();
@@ -447,6 +448,7 @@ export function Decisions() {
           </div>
         ))}
       </State>
+      <ManagerSuggestions />
     </>
   );
 }

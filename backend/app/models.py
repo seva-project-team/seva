@@ -772,6 +772,29 @@ class AgencyInvitation(Base):
     created_at: Mapped[datetime] = created()
 
 
+class ManagerSuggestion(Base):
+    """A lane change the Manager proposes (ADR-021): checked by the Steward, then accepted, edited or dismissed by
+    the NGO's admin. Denied rows are kept for the audit trail and never shown."""
+
+    __tablename__ = "manager_suggestions"
+    id: Mapped[uuid.UUID] = uid()
+    agency_id: Mapped[uuid.UUID] = agency_fk()
+    lane: Mapped[str] = mapped_column(String(40))
+    kind: Mapped[str] = mapped_column(String(30))  # skill_wording | lane_model
+    title: Mapped[str] = mapped_column(String(300))
+    change: Mapped[dict] = mapped_column(JSONB, default=dict)
+    evidence: Mapped[dict] = mapped_column(JSONB, default=dict)
+    fingerprint: Mapped[str] = mapped_column(String(64), index=True)
+    # pending | denied | accepted | edited | dismissed | rolled_back
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    steward_reason: Mapped[str] = mapped_column(Text, default="")
+    applied: Mapped[dict] = mapped_column(JSONB, default=dict)  # what was applied, and what it replaced
+    created_by: Mapped[str] = mapped_column(String(200), default="agent:manager")
+    decided_by: Mapped[str] = mapped_column(String(200), default="")
+    decided_at: Mapped[datetime | None] = ts()
+    created_at: Mapped[datetime] = created()
+
+
 # Which RLS policy each table gets (see migration):
 AGENCY_TABLES = [  # agency_id = app.agency_id
     "agency_transitions", "connector_accounts", "policy_versions", "ai_settings_versions", "opportunities",
@@ -785,7 +808,8 @@ DUAL_TABLES = [  # agency rows that the person they are about may also read (per
     "consent_grants",
 ]
 # Tables added after revision 0001 get their policies in their own migration (0001 reads the lists above):
-LATER_AGENCY_TABLES = ["skill_versions", "outcome_signals", "agency_invitations"]  # 0003, 0004, 0006
+LATER_AGENCY_TABLES = ["skill_versions", "outcome_signals", "agency_invitations",  # 0003, 0004, 0006
+                       "manager_suggestions"]  # 0008
 MIXED_SCOPE_TABLES = [  # rows are either agency-scoped or personal-scoped
     "lane_tasks", "activity_log", "ai_calls", "audit_events",
 ]
