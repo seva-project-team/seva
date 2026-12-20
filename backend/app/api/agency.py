@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 
 from ..clock import now
 from ..domain import placement as P
-from ..engine import deadletter, lifecycle
+from ..engine import booking, deadletter, lifecycle
 from ..engine import decisions as D
 from ..engine.manager import start_run_for_shift
 from ..models import (
@@ -59,7 +59,7 @@ def overview(db=Depends(staff_db)):
             Commitment.shift_id == sh.id, Commitment.status == "confirmed")).scalar()
         upcoming.append({"shift_id": str(sh.id), "title": o.title, "starts_at": iso(sh.starts_at),
                          "ends_at": iso(sh.ends_at), "confirmed": conf, "capacity": sh.capacity,
-                         "status": o.status})
+                         "status": o.status, "booking": booking.status(s, sh)["state"]})
     pending = s.execute(select(Decision).where(Decision.status == "pending")).scalars().all()
     requests = s.execute(select(func.count()).select_from(Membership).where(Membership.status == "requested")).scalar()
     attention = s.execute(select(func.count()).select_from(Outbox).where(Outbox.status.in_(["blocked", "dead"]))
@@ -177,7 +177,8 @@ def shift_detail(sid: uuid.UUID, db=Depends(staff_db)):
     run = s.execute(select(WorkflowRun).where(WorkflowRun.shift_id == sid).order_by(WorkflowRun.created_at.desc())
                     ).scalars().first()
     return {"shift": {"id": str(sh.id), "starts_at": iso(sh.starts_at), "ends_at": iso(sh.ends_at),
-                      "capacity": sh.capacity, "status": sh.status, "started": now(s) >= sh.starts_at},
+                      "capacity": sh.capacity, "status": sh.status, "started": now(s) >= sh.starts_at,
+                      "booking": booking.status(s, sh)},
             "opportunity": {"id": str(o.id), "title": o.title, "status": o.status, "offer_policy": o.offer_policy,
                             "visibility": o.visibility, "venue_private": o.venue_private},
             "people": people, "run_id": str(run.id) if run else None}
