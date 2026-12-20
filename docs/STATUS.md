@@ -33,7 +33,7 @@ Krutrim and AI4Bharat IndicTrans2 (ADR-027); custom providers are address-checke
 
 ## Known gaps
 
-The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2 (admin MFA, PWA and
+The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2 (admin MFA, installable PWA and
 offline check-in, shared lane lifecycle, dead-letter review, Manager suggestions, data export and
 deletion, invitation linking, browser tests, Kannada review). M1 requirements without a test:
 `docs/requirements/untested-m1.txt` (only shrinks; trimmed in cleanup PRs). Full matrix: `make trace` or the CI artifact.

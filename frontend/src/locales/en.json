@@ -30,5 +30,15 @@
   "sim.banner": "Simulation: no real messages, bookings or payments happen in this demo.",
   "state.empty": "Nothing here yet.",
   "state.loading": "Loading…",
-  "state.offline": "You're offline. Showing the last loaded data."
+  "state.offline": "You're offline. Showing the last loaded data.",
+  "tab.agents": "Agents",
+  "tab.applications": "Applied",
+  "tab.assistant": "Assistant",
+  "tab.calendar": "Calendar",
+  "tab.decisions": "Decisions",
+  "tab.discover": "Discover",
+  "tab.home": "Home",
+  "tab.members": "People",
+  "tab.opportunities": "Activities",
+  "tab.passport": "Passport"
 }
