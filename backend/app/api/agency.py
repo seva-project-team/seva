@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from ..clock import now
-from ..domain import matching
+from ..domain import matching, staffing
 from ..domain import placement as P
 from ..domain.sharing import SharingError
 from ..engine import booking, broker, deadletter, goal, invitations, lifecycle, offline, sharing, suggestions
@@ -224,6 +224,52 @@ def shift_matches(sid: uuid.UUID, db=Depends(staff_db)):
     return {"weights_version": matching.WEIGHTS_VERSION, "seats_open": max(0, sh.capacity - sum(
         1 for _ in s.execute(select(Commitment.id).where(Commitment.shift_id == sid,
                                                         Commitment.status == "confirmed")))), "matches": out}
+
+
+STAGE_OF_PERSON = {"applied", "invited", "waitlist", "confirmed", "checked_in", "verified"}
+
+
+@router.get("/shifts/{sid}/board")
+def shift_board(sid: uuid.UUID, db=Depends(staff_db)):
+    """Staffing board for one shift (REQ-NGO-008): coordinators, people by stage, seats and next steps.
+
+    Built only from this NGO's own records. A volunteer held up by a clash elsewhere just stays "invited"."""
+    ctx, s = db
+    sh = s.get(Shift, sid)  # RLS: another NGO's shift is simply not found
+    if not sh:
+        raise HTTPException(404, "Not found.")
+    apps = s.execute(select(Application).where(Application.shift_id == sid).order_by(Application.created_at)
+                     ).scalars().all()
+    offers = {x.application_id: x for x in s.execute(select(Offer).where(Offer.shift_id == sid)
+                                                    .order_by(Offer.created_at)).scalars()}
+    commits = {c.application_id: c for c in s.execute(select(Commitment).where(Commitment.shift_id == sid)).scalars()}
+    att = {a.commitment_id: a for a in s.execute(select(Attendance).where(Attendance.shift_id == sid)).scalars()}
+    verified = dict(s.execute(select(ServiceRecord.attendance_id, ServiceRecord.verified_minutes).where(
+        ServiceRecord.status == "verified", ServiceRecord.attendance_id.in_([a.id for a in att.values()]))).all())
+    rows, people = [], []
+    for a in apps:
+        c, o = commits.get(a.id), offers.get(a.id)
+        at = att.get(c.id) if c else None
+        row = staffing.Row(application_status=a.status, offer_status=o.status if o else None,
+                           commitment_status=c.status if c else None, attendance=at.status if at else None,
+                           verified_minutes=int(verified.get(at.id, 0)) if at else 0, key=str(a.id))
+        rows.append(row)
+        st = staffing.stage(row)
+        if st in STAGE_OF_PERSON:
+            name = a.shared_profile.get("display_name", "Volunteer")
+            if a.source == "invitation" and not c and "Marketplace" in name:
+                name = "Marketplace volunteer (anonymous until they accept)"
+            people.append({"key": str(a.id), "name": name, "stage": st, "source": a.source})
+    coordinators = sorted((m.shared_profile or {}).get("display_name", "Coordinator") for m in s.execute(
+        select(Membership).where(Membership.agency_id == sh.agency_id, Membership.status == "active",
+                                 Membership.roles.any("coordinator"))).scalars())
+    started = now(s) >= sh.starts_at
+    available = len(broker.match(sid, include_marketplace=False)) if not started else 0
+    o = s.get(Opportunity, sh.opportunity_id)
+    return {"shift": {"id": str(sh.id), "title": o.title, "starts_at": iso(sh.starts_at), "ends_at": iso(sh.ends_at),
+                      "started": started, "status": sh.status},
+            "coordinators": coordinators, "people": people,
+            **staffing.board(rows, sh.capacity, started, suggestions_available=available)}
 
 
 @router.post("/applications/{aid}/offer")
