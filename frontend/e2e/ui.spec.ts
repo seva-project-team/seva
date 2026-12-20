@@ -232,3 +232,25 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
     await shot(page, `run-lifecycle-${label}-${lang}`);
   });
 }
+
+// Covers: REQ-INS-001 REQ-INS-002
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`activity and impact with drill-down, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "lakshmi@seva.demo");
+    await setLang(page, lang);
+    const ws = await page.request.get("/api/me").then((r) => r.json());
+    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    await page.goto("/insights");
+    const tiles = page.getByTestId("impact-tiles");
+    await expect(tiles).toBeVisible();
+    const sm = await page.request.get("/api/agency/insights/impact").then((r) => r.json());
+    await tiles.getByRole("button").first().click();
+    const panel = page.getByTestId("drilldown");
+    if (sm.fill.filled > 0) await expect(panel).toContainText(String(sm.fill.filled));
+    else await expect(panel).toContainText(lang === "kn" ? "ದಾಖಲೆಗಳಿಲ್ಲ" : "No records"); // count 0 = empty list
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `impact-${label}-${lang}`);
+  });
+}
