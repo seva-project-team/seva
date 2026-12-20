@@ -1,5 +1,5 @@
 # Local development without Docker (PostgreSQL 16 must be running; see README).
-.PHONY: setup db reset api worker web test test-unit test-integration test-functional trace lint demo
+.PHONY: setup db reset api worker web test test-unit test-integration test-functional trace lint demo e2e
 
 setup:            ## install backend and frontend dependencies
 	cd backend && uv sync
@@ -37,6 +37,9 @@ trace:            ## requirements traceability matrix
 
 lint:
 	cd backend && uv run ruff check .
+
+e2e:              ## UI tests in Chromium against the API on :8000 serving frontend/dist (make reset, npm run build, make api first)
+	cd frontend && npm run e2e
 
 demo:             ## live M1 walkthrough against a running API (stop the worker first)
 	cd backend && uv run python -m app.seed --reset && uv run python scripts/walkthrough.py

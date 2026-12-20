@@ -1,0 +1,85 @@
+/* Seva design tokens: docs/design-system.md §2–§4. Components use these variables only:
+   no raw colours or sizes elsewhere. Names match the spec exactly. */
+:root {
+  /* brand (green) */
+  --brand-50: #EEF7F2;
+  --brand-100: #D9EEE2;
+  --brand-200: #B5DCC6;
+  --brand-500: #2E8B63;
+  --brand-600: #1F6B4F;
+  --brand-700: #175A41;
+  --brand-800: #0F4030;
+  --brand-900: #0A2B20;
+
+  /* neutral */
+  --n-0: #FFFFFF;
+  --n-25: #FAFBFA;
+  --n-50: #F4F6F4;
+  --n-100: #ECF0ED;
+  --n-200: #DFE5E1;
+  --n-300: #C8D1CB;
+  --n-600: #56635C;
+  --n-700: #3D4943;
+  --n-900: #141C18;
+
+  /* admin mode (navy) */
+  --navy-50: #EDF1F8;
+  --navy-600: #1E2F4D;
+  --navy-700: #16233A;
+
+  /* status pairs (always shown with a text label and a dot) */
+  --ok-bg: #E2F3E9;   --ok-ink: #17583C;
+  --warn-bg: #FDF0DC; --warn-ink: #7A4A07;
+  --bad-bg: #FCE5E1;  --bad-ink: #8A2A1C;
+  --info-bg: #E8EDF6; --info-ink: #1E2F4D;
+  --off-bg: #EEF1EF;  --off-ink: #3D4943;
+
+  /* data visualisation */
+  --data-1: #0E8A5F;
+  --data-2: #D9822B;
+
+  /* typography */
+  --font-sans: "Inter", "Noto Sans Kannada", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fs-display: 44px; --lh-display: 48px;
+  --fs-h1: 28px; --lh-h1: 36px;
+  --fs-h2: 20px; --lh-h2: 28px;
+  --fs-h3: 16px; --lh-h3: 24px;
+  --fs-body: 15px; --lh-body: 24px;
+  --fs-body-sm: 14px; --lh-body-sm: 20px;
+  --fs-caption: 12px; --lh-caption: 16px;
+  --fs-label: 13px;
+  --fs-band: 12.5px;
+  --fs-stat: 30px; --lh-stat: 34px;
+
+  /* spacing (4 px base) */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px; --s-14: 56px;
+
+  /* layout */
+  --header-h: 64px;
+  --side-w: 248px;
+  --content-max: 1180px;
+  --tabbar-h: 58px;
+  --target: 44px;
+  --target-sm: 36px;
+  --tour-w: 360px;
+
+  /* radius */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-pill: 999px;
+
+  /* elevation */
+  --e1: 0 1px 2px rgba(16,28,22,.05), 0 1px 1px rgba(16,28,22,.03);
+  --e2: 0 2px 4px rgba(16,28,22,.04), 0 6px 16px rgba(16,28,22,.07);
+  --e3: 0 12px 32px rgba(16,28,22,.16), 0 2px 6px rgba(16,28,22,.06);
+
+  /* motion */
+  --t-fast: 120ms;
+  --t-med: 200ms;
+  --ease: cubic-bezier(.2,.8,.2,1);
+
+  /* input focus: 3 px brand-500 ring at 18% opacity */
+  --ring-soft: 0 0 0 3px rgba(46,139,99,.18);
+}

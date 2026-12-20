@@ -5,6 +5,32 @@ import { useMe } from "../App";
 import { useT } from "../i18n";
 import { Action, Field, useApi } from "../components/ui";
 import { LanguageSelect } from "../components/LanguageSelect";
+import { Award, CalendarCheck, HeartHandshake, ShieldCheck } from "lucide-react";
+
+/** Landing layout: brand hero (who Seva is for) beside the sign-in panel; stacks on phones. */
+function AuthLayout({ children }: { children: React.ReactNode }) {
+  const { t } = useT();
+  return (
+    <div className="auth">
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="row"><span className="logo-mark" aria-hidden="true"><HeartHandshake size={20} strokeWidth={1.8} /></span><strong>{t("app.name")}</strong></div>
+        <div className="stack">
+          <h1 id="hero-title" className="display">{t("One volunteer account for every NGO you help.")}</h1>
+          <p>{t("Find shifts near Shivamogga, keep one calendar across NGOs, and collect verified hours you can share.")}</p>
+        </div>
+        <ul>
+          <li><CalendarCheck size={18} strokeWidth={1.8} aria-hidden="true" />{t("Clashes are caught before you commit")}</li>
+          <li><ShieldCheck size={18} strokeWidth={1.8} aria-hidden="true" />{t("Each NGO sees only what you choose to share")}</li>
+          <li><Award size={18} strokeWidth={1.8} aria-hidden="true" />{t("Verified hours in one passport")}</li>
+        </ul>
+      </section>
+      <main className="auth-panel" id="main">
+        <div className="row" style={{ justifyContent: "flex-end" }}><LanguageSelect /></div>
+        {children}
+      </main>
+    </div>
+  );
+}
 
 type Identity = { email: string; name: string; reviewer: boolean; summary: string };
 type CodeSent = { sent_to: string; demo_code?: string };
@@ -98,9 +124,7 @@ export function Login() {
     }
   };
   return (
-    <main className="main" style={{ margin: "0 auto", maxWidth: 760 }}>
-      <div className="spread"><h1>{t("app.name")}</h1><LanguageSelect /></div>
-      <p className="muted">{t("One volunteer account for every NGO you help.")}</p>
+    <AuthLayout>
       <PhoneSignIn />
       <div className="card">
         <h2 style={{ marginTop: 0 }}>{t("Or sign in with email")}</h2>
@@ -117,7 +141,7 @@ export function Login() {
           <p className="small muted">{t("Local demo only. These fictional people never exist in production. Password for all: seva-demo")}</p>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>{t("Person")}</th><th>{t("Roles")}</th><th /></tr></thead>
+              <thead><tr><th scope="col">{t("Person")}</th><th scope="col">{t("Roles")}</th><th /></tr></thead>
               <tbody>
                 {demo.data.map((d) => (
                   <tr key={d.email}>
@@ -135,7 +159,7 @@ export function Login() {
           </div>
         </div>
       )}
-    </main>
+    </AuthLayout>
   );
 }
 
@@ -155,8 +179,8 @@ export function Signup() {
     }
   };
   return (
-    <main className="main" style={{ margin: "0 auto", maxWidth: 560 }}>
-      <div className="spread"><h1>{t("Create your volunteer account")}</h1><LanguageSelect /></div>
+    <AuthLayout>
+      <h1>{t("Create your volunteer account")}</h1>
       <p className="muted">{t("You don't need an NGO to sign up. Join as many as you like later; each sees only what you choose to share.")}</p>
       <form className="card stack" onSubmit={submit}>
         <Field label={t("Your name")}><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required minLength={2} /></Field>
@@ -170,6 +194,6 @@ export function Signup() {
         <div className="row"><button type="submit" disabled={!f.adult_confirmed}>{t("Create account")}</button><Link to="/">{t("I already have an account")}</Link></div>
         <p className="small muted">{t("Email verification is simulated in this demo.")}</p>
       </form>
-    </main>
+    </AuthLayout>
   );
 }
