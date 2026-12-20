@@ -26,7 +26,7 @@ from sqlalchemy.orm import aliased
 from .clock import now
 from .config import get_settings
 from .db import session_scope
-from .engine import broker, outbox
+from .engine import broker, datarights, outbox
 from .engine.lanes import HANDLERS, Ctx
 from .engine.timeline import log
 from .models import Agency, LaneTask, WorkflowRun
@@ -108,6 +108,8 @@ def tick(lease_seconds: int | None = None) -> int:
             break
         done += 1
     done += broker.route_pending()
+    with session_scope(bypass_rls=True) as s:  # accounts past their 30-day deletion grace period (ADR-019)
+        done += datarights.purge_due(s)
     return done
 
 
