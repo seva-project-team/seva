@@ -85,6 +85,11 @@ has walked, its retries, when it will wake up next, what it is waiting for and t
 lane that does something must check it against the real records (offers, outbox) before it finishes;
 if it doesn't, Seva undoes that pass and retries it.
 
+When the agent staffs a shift, the **scheduling** lane also books it on the organization's (simulated)
+calendar. The shift page and the Home table show **Proposed time** until the calendar sends back a receipt,
+and only then **Booked**, with the receipt number. If the calendar keeps failing, the booking shows
+**Booking failed** and waits in Needs review; it is never shown as booked without that receipt.
+
 Registering an organization is a five-step wizard: **organization** (name, type, region, language, time
 zone), **administrator and evidence** (who is responsible, registration number, what the reviewer can
 check), **policies** (who can join, how long records are kept, what agents may do on their own),

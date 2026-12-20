@@ -34,15 +34,16 @@ export function Home() {
           </div>
           <h2>{t("Upcoming shifts")}</h2>
           {data.upcoming.length === 0 ? <p className="muted">{t("No upcoming shifts.")} <Link to="/opportunities">{t("Create one")}</Link>.</p> : (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="region" aria-label={t("Upcoming shifts")}>
               <table>
-                <thead><tr><th scope="col">{t("Shift")}</th><th scope="col">{t("When")}</th><th scope="col">{t("Filled")}</th><th scope="col">{t("Status")}</th></tr></thead>
+                <thead><tr><th scope="col">{t("Shift")}</th><th scope="col">{t("When")}</th><th scope="col">{t("Filled")}</th><th scope="col">{t("Calendar")}</th><th scope="col">{t("Status")}</th></tr></thead>
                 <tbody>
                   {data.upcoming.map((u: any) => (
                     <tr key={u.shift_id}>
                       <td><Link to={`/shifts/${u.shift_id}`}>{u.title}</Link></td>
                       <td>{range(u.starts_at, u.ends_at)}</td>
                       <td>{u.confirmed} / {u.capacity}</td>
+                      <td><BookingBadge state={u.booking} /></td>
                       <td><Badge status={u.status} /></td>
                     </tr>
                   ))}
@@ -169,6 +170,25 @@ function AttendanceForm({ cid, defaultMinutes, onDone }: { cid: string; defaultM
   );
 }
 
+const BOOKING_TONE: Record<string, string> = { not_booked: "", proposed: "warn", confirmed: "ok", failed: "bad" };
+
+/** Calendar booking (REQ-AGT-011): "confirmed" only when the provider's receipt exists. */
+export function BookingBadge({ state }: { state?: string }) {
+  if (!state) return null;
+  return <Badge status={BOOKING_TONE[state] ?? ""} label={`booking.${state}`} />;
+}
+
+export function Booking({ booking }: { booking?: { state: string; provider_ref?: string; verified_by?: string } }) {
+  const { t } = useT();
+  if (!booking) return null;
+  return (
+    <p className="row small" data-testid="booking">
+      <BookingBadge state={booking.state} />
+      <span>{t(`booking.${booking.state}.why`)}{booking.state === "confirmed" && booking.provider_ref ? ` ${t("Receipt:")} ${booking.provider_ref}` : ""}</span>
+    </p>
+  );
+}
+
 export function ShiftDetail() {
   const { t } = useT();
   const { id } = useParams();
@@ -190,9 +210,10 @@ export function ShiftDetail() {
                 )}
               </div>
             </div>
+            <Booking booking={data.shift.booking} />
             <p className="small muted">{t("This roster shows only your organization's own records. You never see a volunteer's other NGOs or why they declined.")}</p>
             {data.people.length === 0 ? <p className="muted">{t("No applications yet.")}</p> : (
-              <div className="table-wrap">
+              <div className="table-wrap" tabIndex={0} role="region" aria-label={t("Roster")}>
                 <table>
                   <thead><tr><th scope="col">{t("Volunteer")}</th><th scope="col">{t("How")}</th><th scope="col">{t("Application")}</th><th scope="col">{t("Place")}</th><th scope="col">{data.shift.started ? "Attendance" : ""}</th></tr></thead>
                   <tbody>
