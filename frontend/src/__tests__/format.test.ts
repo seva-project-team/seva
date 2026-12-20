@@ -1,3 +1,4 @@
+// Covers: REQ-SCH-005 REQ-UIX-002
 // Unit tests: time and duration formatting (all times are shown in India time).
 import { describe, expect, it } from "vitest";
 import { hm, range, when } from "../api";
