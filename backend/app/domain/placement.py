@@ -445,6 +445,17 @@ def verify_attendance(s: Session, commitment_id: uuid.UUID, present: bool, actor
         emit(s, type="CreditVerified", actor_scope=f"agency:{c.agency_id}", to_scope=f"personal:{c.user_id}",
              subject=f"attendance:{att.id}", correlation_id=f"shift:{shift.id}",
              payload={"attendance_id": str(att.id), "minutes": mins}, dedupe_key=f"credit:{att.id}:v{version}")
+    from ..engine import outcomes  # local import: the engine depends on the domain, not the other way round
+
+    mark = "present" if present else "absent"
+    outcomes.record(s, agency_id=c.agency_id, signal="attended" if present else "no_show",
+                    subject=f"commitment:{c.id}", dedupe_key=f"attendance:{att.id}:{mark}:{now(s).isoformat()}",
+                    data={"shift_id": str(shift.id)})
+    if prev and prev.verified_minutes != mins:
+        n = s.execute(select(func.count()).select_from(ServiceRecord).where(ServiceRecord.attendance_id == att.id)
+                      ).scalar()
+        outcomes.record(s, agency_id=c.agency_id, signal="hours_corrected", value=mins - prev.verified_minutes,
+                        subject=f"attendance:{att.id}", dedupe_key=f"hours:{att.id}:{n}")
     if now(s) >= shift.ends_at:
         c.status = "completed" if present else c.status
     return att

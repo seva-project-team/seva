@@ -48,6 +48,6 @@ These files are the source of truth for what Seva must do. They replace SEVA_MAS
 | [operations.md](operations.md) | Deployment, operations and documentation | 6 (REQ-OPS-001 to REQ-OPS-006) |
 | [verification.md](verification.md) | Verification, demos and field evaluation | 5 (REQ-QA-001 to REQ-QA-005) |
 | [skills-hooks.md](skills-hooks.md) | Agent skills and hooks | 11 (REQ-SKL-001 to REQ-SKL-011) |
-| [learning.md](learning.md) | Self-learning loop | 10 (REQ-LRN-001 to REQ-LRN-010) |
+| [learning.md](learning.md) | Self-learning loop | 12 (REQ-LRN-001 to REQ-LRN-012) |
 
-Total: 113 requirements.
+Total: 115 requirements.

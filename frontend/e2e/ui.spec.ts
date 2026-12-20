@@ -166,3 +166,20 @@ test("an admin saves their own wording and rolls it back", async ({ page }) => {
   await box.getByRole("button", { name: "Roll back" }).click();
   await expect(box).toContainText("You use the platform wording");
 });
+
+// Covers: REQ-LRN-012
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`insights learning metrics, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "lakshmi@seva.demo");
+    await setLang(page, lang);
+    const ws = await page.request.get("/api/me").then((r) => r.json());
+    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    await page.goto("/insights");
+    await expect(page.getByTestId("funnel")).toBeVisible();
+    await expect(page.getByTestId("metrics").locator(".stat-tile")).toHaveCount(12);
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `insights-${label}-${lang}`);
+  });
+}
