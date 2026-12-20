@@ -3,13 +3,14 @@ one out-of-scope decision with resumption, personal assistant, settings reaching
 and no duplicate after a crash between queueing and delivery."""
 
 
+import pytest
 from sqlalchemy import func, select, text
 
 from app import worker
 from app.clock import advance
 from app.db import session_scope
 from app.domain import placement as P
-from app.engine import decisions, outbox
+from app.engine import decisions, outbox, steward
 from app.models import (
     AiCall,
     AiSettingsVersion,
@@ -19,6 +20,7 @@ from app.models import (
     Offer,
     Opportunity,
     Outbox,
+    PolicyVersion,
     Shift,
     SimFault,
     SimRecord,
@@ -27,6 +29,18 @@ from app.models import (
 from app.seed import next_saturday
 
 from ..helpers import ids
+
+
+@pytest.fixture(autouse=True)
+def _no_quiet_hours():
+    """These tests run at any hour; quiet hours (21:00-08:00 IST) have their own test in test_skills_hooks."""
+    _, ag, _ = ids()
+    a = ag["malnad-learning"]
+    with session_scope(agency_id=a) as s:
+        cur = steward.current_policy(s, a)
+        s.add(PolicyVersion(agency_id=a, version=cur.version + 1, actions=cur.actions,
+                            rules={**cur.rules, "quiet_hours_ist": []}, created_by="test"))
+    yield
 
 
 def publish_reading_club(agency, staff, capacity=5, title="Weekend maths circle"):
