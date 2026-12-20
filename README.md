@@ -65,4 +65,4 @@ docs/      specification (V2 is authoritative), status, backlog
 - `docs/SEVA_MASTER_PROMPT_V2.md`: the authoritative requirements.
 - `docs/STATUS.md`: what works today, test results, what's next.
 - `docs/BACKLOG.md`: frozen priority order.
-- The full design document (arc42 with C4 diagrams and ADRs) is kept as a shared Claude Doc.
+- `docs/architecture/`: the arc42 design document, C4 diagrams and ADRs.
