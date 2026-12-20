@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import * as RTabs from "@radix-ui/react-tabs";
 import { api, ApiError } from "../api";
 import { useT } from "../i18n";
 
@@ -39,16 +40,94 @@ export function useApi<T = any>(path: string | null, pollMs = 0) {
   return { data, error, loading, reload: load };
 }
 
-export function State({ loading, error, empty, children }: { loading?: boolean; error?: ApiError | null; empty?: boolean; children?: ReactNode }) {
+/** A short reference shown with errors so support can find the log line; derived from the time, never from data. */
+export function errorRef(now = Date.now()): string {
+  return "ERR-" + now.toString(36).toUpperCase().slice(-6);
+}
+
+/** Loading, error, denied, offline and empty states (design system §5). */
+export function State({ loading, error, empty, emptyText, emptyAction, children }: {
+  loading?: boolean; error?: ApiError | null; empty?: boolean; emptyText?: string; emptyAction?: ReactNode; children?: ReactNode;
+}) {
   const { t } = useT();
   if (error) {
-    if (error.status === 0) return <div className="notice warn" role="status">{t("state.offline")}</div>;
-    if (error.status === 403) return <div className="notice error" role="alert">{t("Access denied")}: {error.message}</div>;
-    return <div className="notice error" role="alert">{error.message}</div>;
+    if (error.status === 0) return <div className="card notice warn" role="status">{t("state.offline")}</div>;
+    if (error.status === 403 || error.status === 404) {
+      // denied never reveals whether the record exists
+      return (
+        <div className="card" role="alert">
+          <h3>{t("You can't open this here")}</h3>
+          <p className="muted">{t("It may not exist, or it belongs to a workspace you are not using right now.")}</p>
+          <a href="/">{t("Back to start")}</a>
+        </div>
+      );
+    }
+    return (
+      <div className="card" role="alert">
+        <h3>{t("Something went wrong")}</h3>
+        <p>{error.message}</p>
+        <p className="caption muted">{t("Reference")}: <span className="ref">{errorRef()}</span></p>
+      </div>
+    );
   }
-  if (loading) return <p className="muted" role="status">{t("state.loading")}</p>;
-  if (empty) return <p className="muted">{t("state.empty")}</p>;
+  if (loading) {
+    return (
+      <div aria-busy="true" role="status">
+        <span className="sr-only">{t("state.loading")}</span>
+        <div className="skeleton block" /><div className="skeleton" style={{ width: "60%" }} /><div className="skeleton" style={{ width: "40%" }} />
+      </div>
+    );
+  }
+  if (empty) return <EmptyState text={emptyText ?? "state.empty"} action={emptyAction} />;
   return <>{children}</>;
+}
+
+export function EmptyState({ text, action }: { text: string; action?: ReactNode }) {
+  const { t } = useT();
+  return (
+    <div className="card empty stack">
+      <p className="muted">{t(text)}</p>
+      {action}
+    </div>
+  );
+}
+
+export function Card({ title, children, className, actions }: { title?: string; children?: ReactNode; className?: string; actions?: ReactNode }) {
+  const { t } = useT();
+  return (
+    <section className={`card ${className ?? ""}`}>
+      {(title || actions) && <div className="spread">{title && <h2 style={{ margin: 0 }}>{t(title)}</h2>}{actions}</div>}
+      {children}
+    </section>
+  );
+}
+
+/** A key number with its label and an optional change line. */
+export function StatTile({ label, value, delta }: { label: string; value: ReactNode; delta?: string }) {
+  const { t } = useT();
+  return (
+    <div className="card stat-tile">
+      <div className="eyebrow">{t(label)}</div>
+      <div className="stat">{value}</div>
+      {delta && <div className="caption delta">{t(delta)}</div>}
+    </div>
+  );
+}
+
+/** Page title + one-line description + optional primary action, consistent on every screen. */
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+  const { t } = useT();
+  return (
+    <div className="page-head">
+      <div><h1>{t(title)}</h1>{subtitle && <p className="muted">{t(subtitle)}</p>}</div>
+      {actions && <div className="row">{actions}</div>}
+    </div>
+  );
+}
+
+/** Toggle chip with aria-pressed. */
+export function Pill({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" className="pill" aria-pressed={pressed} onClick={onClick}>{children}</button>;
 }
 
 const TONE: Record<string, string> = {
@@ -56,20 +135,17 @@ const TONE: Record<string, string> = {
   offered: "info", submitted: "info", pending: "warn", requested: "warn", waiting_human: "warn", needs_attention: "warn", waitlisted: "warn",
   waiting_participant: "info", waiting_provider: "warn", running: "info", draft: "", requires_setup: "warn", planned: "", available: "info",
   declined: "", withdrawn: "", cancelled: "bad", failed: "bad", dead: "bad", blocked: "bad", unhealthy: "bad", disabled: "", suspended: "bad",
-  uncertain: "warn", full: "ok", left: "", resolved: "ok", expired: "", superseded: "",
+  uncertain: "warn", full: "ok", left: "", resolved: "ok", expired: "", superseded: "", ok: "ok", warn: "warn", bad: "bad", info: "info",
 };
-const ICON: Record<string, string> = { ok: "✓", warn: "!", bad: "✕", info: "•", "": "○" };
 
-/** Status always shows text next to its icon (never colour alone). */
+export function badgeTone(status: string): string {
+  return TONE[status] ?? "";
+}
+
+/** Status chip: a dot plus a text label, never colour alone (design system §5). */
 export function Badge({ status, label }: { status: string; label?: string }) {
   const { t } = useT();
-  const tone = TONE[status] ?? "";
-  return (
-    <span className={`badge ${tone}`}>
-      <span aria-hidden="true">{ICON[tone]}</span>
-      {t(label ?? status.replace(/_/g, " "))}
-    </span>
-  );
+  return <span className={`badge ${badgeTone(status)}`}>{t(label ?? status.replace(/_/g, " "))}</span>;
 }
 
 /** A button that runs an async action, disables itself while running and reports errors. */
@@ -103,7 +179,7 @@ export function Action({ onRun, children, className, confirm, disabled, title }:
       >
         {busy ? t("Working…") : arming ? t("Yes, continue") : children}
       </button>
-      {err && <span className="small" style={{ color: "var(--red)" }} role="alert">{err}</span>}
+      {err && <span className="small" style={{ color: "var(--bad-ink)" }} role="alert">{err}</span>}
     </span>
   );
 }
@@ -114,21 +190,21 @@ export function Field({ label, children, hint }: { label: string; children: Reac
     <label>
       {t(label)}
       {children}
-      {hint && <span className="small muted">{t(hint)}</span>}
+      {hint && <span className="hint">{t(hint)}</span>}
     </label>
   );
 }
 
-export function Tabs({ tabs, value, onChange }: { tabs: [string, string][]; value: string; onChange: (v: string) => void }) {
+/** Accessible tabs (Radix: arrow keys, roving focus, aria-selected). The active panel shows children. */
+export function Tabs({ tabs, value, onChange, children }: { tabs: [string, string][]; value: string; onChange: (v: string) => void; children?: ReactNode }) {
   const { t } = useT();
   return (
-    <div className="tabs" role="tablist">
-      {tabs.map(([id, label]) => (
-        <button key={id} role="tab" aria-selected={value === id} onClick={() => onChange(id)}>
-          {t(label)}
-        </button>
-      ))}
-    </div>
+    <RTabs.Root value={value} onValueChange={onChange} activationMode="manual">
+      <RTabs.List className="tabs" aria-label={t("Sections")}>
+        {tabs.map(([id, label]) => <RTabs.Trigger key={id} value={id}>{t(label)}</RTabs.Trigger>)}
+      </RTabs.List>
+      <RTabs.Content value={value}>{children}</RTabs.Content>
+    </RTabs.Root>
   );
 }
 

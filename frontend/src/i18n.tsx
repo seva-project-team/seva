@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import en from "./locales/en.json";
 import kn from "./locales/kn.json";
 
@@ -24,6 +24,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setLangState(l);
   };
   // vars fill {placeholders} such as {phone}; translators keep the {phone} part as it is
+  // screen readers and fonts pick the language from <html lang>, including on first load
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const t = (k: string, vars?: Record<string, string>) =>
     fill(dicts[lang]?.[k] ?? dicts.en[k] ?? k, vars);
   return <Ctx.Provider value={{ lang, setLang, t }}>{children}</Ctx.Provider>;

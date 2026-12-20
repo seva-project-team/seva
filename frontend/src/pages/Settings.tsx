@@ -12,7 +12,7 @@ export function SettingsPage() {
     <>
       <h1>{t("nav.settings")}</h1>
       <Tabs value={tab} onChange={setTab} tabs={[["providers", "AI providers"], ["models", "Models & effort"], ["test", "Test console"],
-        ["connectors", "Connectors"], ["policy", "Agent permissions"], ["usage", "Usage"], ["audit", "Audit log"]]} />
+        ["connectors", "Connectors"], ["policy", "Agent permissions"], ["usage", "Usage"], ["audit", "Audit log"]]}>
       {tab === "providers" && <Providers />}
       {tab === "models" && <Models />}
       {tab === "test" && <TestConsole />}
@@ -20,6 +20,7 @@ export function SettingsPage() {
       {tab === "policy" && <Policy />}
       {tab === "usage" && <Usage />}
       {tab === "audit" && <Audit />}
+      </Tabs>
     </>
   );
 }
@@ -260,9 +261,9 @@ function Connectors() {
             <div className="small muted">{m.category} · {m.provider} {m.mcp && "· MCP"}</div>
             {m.simulated && <Badge status="warn" label="simulated" />}
             {accounts.map((a: any) => (
-              <div key={a.id} className="stack" style={{ borderTop: "1px solid var(--line)", paddingTop: 8 }}>
+              <div key={a.id} className="stack" style={{ borderTop: "1px solid var(--n-200)", paddingTop: 8 }}>
                 <div className="spread"><span>{a.label}{a.is_default && " (default)"}</span><Badge status={a.status} /></div>
-                {a.last_error && <div className="small" style={{ color: "var(--red)" }}>{a.last_error}</div>}
+                {a.last_error && <div className="small" style={{ color: "var(--bad-ink)" }}>{a.last_error}</div>}
                 <div className="row">
                   <Action className="secondary" onRun={async () => { setResult({ ...result, [a.id]: await api.post(`${BASE}/connectors/${a.id}`, { action: "test" }) }); reload(); }}>{t("Test")}</Action>
                   {a.status === "connected"
@@ -302,7 +303,7 @@ function Policy() {
         <>
           <p className="muted">Version {data.version}. The Steward checks every agent action against these rules. A model can never override them.</p>
           <div className="table-wrap"><table>
-            <thead><tr><th>{t("Action")}</th><th>{t("Agents may\u2026")}</th><th>{t("Limits")}</th></tr></thead>
+            <thead><tr><th scope="col">{t("Action")}</th><th scope="col">{t("Agents may\u2026")}</th><th scope="col">{t("Limits")}</th></tr></thead>
             <tbody>
               {data.actions.map((a: any) => (
                 <tr key={a.action}>
@@ -335,7 +336,7 @@ function Usage() {
   return (
     <State loading={loading} error={error} empty={data?.length === 0}>
       <div className="table-wrap"><table>
-        <thead><tr><th>{t("Lane")}</th><th>{t("Model")}</th><th>{t("Calls")}</th><th>{t("Tokens")}</th><th>{t("Cost (simulated)")}</th></tr></thead>
+        <thead><tr><th scope="col">{t("Lane")}</th><th scope="col">{t("Model")}</th><th scope="col">{t("Calls")}</th><th scope="col">{t("Tokens")}</th><th scope="col">{t("Cost (simulated)")}</th></tr></thead>
         <tbody>{data?.map((r, i) => <tr key={i}><td>{r.lane}</td><td>{r.model}</td><td>{r.calls}</td><td>{r.tokens}</td><td>₹{r.cost_inr.toFixed(2)}</td></tr>)}</tbody>
       </table></div>
     </State>
@@ -348,7 +349,7 @@ function Audit() {
   return (
     <State loading={loading} error={error} empty={data?.length === 0}>
       <div className="table-wrap"><table>
-        <thead><tr><th>{t("When")}</th><th>{t("Who")}</th><th>{t("What")}</th><th>{t("Target")}</th></tr></thead>
+        <thead><tr><th scope="col">{t("When")}</th><th scope="col">{t("Who")}</th><th scope="col">{t("What")}</th><th scope="col">{t("Target")}</th></tr></thead>
         <tbody>{data?.map((r, i) => <tr key={i}><td className="small">{when(r.at)}</td><td>{r.actor}</td><td>{r.action}</td><td>{r.target}</td></tr>)}</tbody>
       </table></div>
     </State>

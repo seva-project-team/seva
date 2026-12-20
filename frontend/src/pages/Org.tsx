@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, hm, range, when } from "../api";
 import { useT } from "../i18n";
-import { Action, Badge, csv, Field, State, Tabs, useApi } from "../components/ui";
+import { Action, Badge, csv, Field, StatTile, State, Tabs, useApi } from "../components/ui";
 
 export function Home() {
   const { t } = useT();
@@ -16,18 +16,26 @@ export function Home() {
             <div className="row"><Badge status={data.agency.state} /><Badge status={data.agency.verification === "unverified" ? "pending" : "verified"} label={`verification: ${data.agency.verification}`} /></div>
           </div>
           <h2>{t("Needs your input")}</h2>
-          <div className="grid">
-            <div className="card"><div className="small muted">{t("Agent decisions waiting")}</div><div className="kpi">{data.needs_input.decisions.length}</div>
-              {data.needs_input.decisions.map((d: any) => <div key={d.id} className="small"><Link to="/decisions">{d.title}</Link></div>)}</div>
-            <div className="card"><div className="small muted">{t("Membership requests")}</div><div className="kpi">{data.needs_input.membership_requests}</div><Link className="small" to="/members">{t("Review")}</Link></div>
-            <div className="card"><div className="small muted">{t("Blocked messages")}</div><div className="kpi">{data.needs_input.blocked_actions}</div><Link className="small" to="/settings">{t("Connectors")}</Link></div>
-            <div className="card"><div className="small muted">{t("Verified hours issued by you")}</div><div className="kpi">{hm(data.verified_minutes)}</div></div>
+          <div className="stats">
+            <StatTile label="Agent decisions waiting" value={data.needs_input.decisions.length} />
+            <StatTile label="Membership requests" value={data.needs_input.membership_requests} />
+            <StatTile label="Blocked messages" value={data.needs_input.blocked_actions} />
+            <StatTile label="Verified hours issued by you" value={hm(data.verified_minutes)} />
+          </div>
+          {data.needs_input.decisions.length > 0 && (
+            <div className="card stack">
+              {data.needs_input.decisions.map((d: any) => <Link key={d.id} to="/decisions">{d.title}</Link>)}
+            </div>
+          )}
+          <div className="row">
+            <Link className="btn secondary" to="/members">{t("Review membership requests")}</Link>
+            <Link className="btn secondary" to="/settings">{t("Connectors")}</Link>
           </div>
           <h2>{t("Upcoming shifts")}</h2>
           {data.upcoming.length === 0 ? <p className="muted">{t("No upcoming shifts.")} <Link to="/opportunities">{t("Create one")}</Link>.</p> : (
             <div className="table-wrap">
               <table>
-                <thead><tr><th>{t("Shift")}</th><th>{t("When")}</th><th>{t("Filled")}</th><th>{t("Status")}</th></tr></thead>
+                <thead><tr><th scope="col">{t("Shift")}</th><th scope="col">{t("When")}</th><th scope="col">{t("Filled")}</th><th scope="col">{t("Status")}</th></tr></thead>
                 <tbody>
                   {data.upcoming.map((u: any) => (
                     <tr key={u.shift_id}>
@@ -185,7 +193,7 @@ export function ShiftDetail() {
             {data.people.length === 0 ? <p className="muted">{t("No applications yet.")}</p> : (
               <div className="table-wrap">
                 <table>
-                  <thead><tr><th>{t("Volunteer")}</th><th>{t("How")}</th><th>{t("Application")}</th><th>{t("Place")}</th><th>{data.shift.started ? "Attendance" : ""}</th></tr></thead>
+                  <thead><tr><th scope="col">{t("Volunteer")}</th><th scope="col">{t("How")}</th><th scope="col">{t("Application")}</th><th scope="col">{t("Place")}</th><th scope="col">{data.shift.started ? "Attendance" : ""}</th></tr></thead>
                   <tbody>
                     {data.people.map((p: any) => (
                       <tr key={p.application_id}>
@@ -227,7 +235,7 @@ export function Agents() {
     <>
       <h1>{t("nav.agents")}</h1>
       <p className="muted">{t("Each run has a deterministic Manager plan; the Steward checks every action against your agent permissions.")}</p>
-      <Tabs tabs={[["runs", "Runs"], ["activity", "Activity log"], ["outbox", "Outgoing messages"]]} value={tab} onChange={setTab} />
+      <Tabs tabs={[["runs", "Runs"], ["activity", "Activity log"], ["outbox", "Outgoing messages"]]} value={tab} onChange={setTab}>
       {tab === "runs" && (
         <State loading={runs.loading} error={runs.error} empty={runs.data?.length === 0}>
           {runs.data?.map((r) => (
@@ -248,13 +256,14 @@ export function Agents() {
       {tab === "outbox" && (
         <State loading={out.loading} error={out.error} empty={out.data?.length === 0}>
           <div className="table-wrap"><table>
-            <thead><tr><th>{t("When")}</th><th>{t("Connector")}</th><th>{t("Action")}</th><th>{t("Status")}</th><th>{t("Attempts")}</th><th>{t("Reference")}</th></tr></thead>
+            <thead><tr><th scope="col">{t("When")}</th><th scope="col">{t("Connector")}</th><th scope="col">{t("Action")}</th><th scope="col">{t("Status")}</th><th scope="col">{t("Attempts")}</th><th scope="col">{t("Reference")}</th></tr></thead>
             <tbody>
               {out.data?.map((o) => <tr key={o.id}><td className="small">{when(o.created_at)}</td><td>{o.connector}</td><td>{o.action}</td><td><Badge status={o.status} /></td><td>{o.attempts}</td><td className="small">{o.provider_ref || o.last_error}</td></tr>)}
             </tbody>
           </table></div>
         </State>
       )}
+      </Tabs>
     </>
   );
 }
@@ -281,13 +290,13 @@ export function RunDetail() {
           <p className="small muted">AI settings v{data.ai_settings_version} · permissions v{data.policy_version} · {data.steps_used} steps · ₹{data.cost_inr.toFixed(2)} (simulated)</p>
           <h2>{t("Lanes")}</h2>
           <div className="table-wrap"><table>
-            <thead><tr><th>{t("Lane")}</th><th>{t("Objective")}</th><th>{t("Status")}</th><th>{t("Why allowed")}</th><th>{t("Evidence")}</th></tr></thead>
+            <thead><tr><th scope="col">{t("Lane")}</th><th scope="col">{t("Objective")}</th><th scope="col">{t("Status")}</th><th scope="col">{t("Why allowed")}</th><th scope="col">{t("Evidence")}</th></tr></thead>
             <tbody>
               {data.tasks.map((t: any) => (
                 <tr key={t.id}>
                   <td>{t.lane}{t.depends_on?.length > 0 && <div className="small muted">after {t.depends_on.join(", ")}</div>}</td>
                   <td className="small">{t.objective}</td>
-                  <td><Badge status={t.status} />{t.last_error && <div className="small" style={{ color: "var(--red)" }}>{t.last_error}</div>}</td>
+                  <td><Badge status={t.status} />{t.last_error && <div className="small" style={{ color: "var(--bad-ink)" }}>{t.last_error}</div>}</td>
                   <td className="small">{t.policy_basis}</td>
                   <td className="small"><pre style={{ margin: 0, maxWidth: 320 }}>{JSON.stringify(t.evidence, null, 1)}</pre></td>
                 </tr>
@@ -297,7 +306,7 @@ export function RunDetail() {
           <h2>{t("AI calls")}</h2>
           {data.ai_calls.length === 0 ? <p className="muted">{t("No model calls (deterministic steps only).")}</p> : (
             <div className="table-wrap"><table>
-              <thead><tr><th>{t("Lane")}</th><th>{t("Model")}</th><th>{t("Effort asked \u2192 applied")}</th><th>{t("Result")}</th><th>{t("Wire request")}</th></tr></thead>
+              <thead><tr><th scope="col">{t("Lane")}</th><th scope="col">{t("Model")}</th><th scope="col">{t("Effort asked \u2192 applied")}</th><th scope="col">{t("Result")}</th><th scope="col">{t("Wire request")}</th></tr></thead>
               <tbody>
                 {data.ai_calls.map((c: any, i: number) => (
                   <tr key={i}>
@@ -359,7 +368,7 @@ export function Members() {
       <div className="spread"><h1>{t("nav.members")}</h1><a className="btn" href="/api/agency/hours.csv">{t("Export verified hours (CSV)")}</a></div>
       <State loading={loading} error={error} empty={data?.length === 0}>
         <div className="table-wrap"><table>
-          <thead><tr><th>{t("Name")}</th><th>{t("Roles")}</th><th>{t("Skills")}</th><th>{t("Status")}</th><th /></tr></thead>
+          <thead><tr><th scope="col">{t("Name")}</th><th scope="col">{t("Roles")}</th><th scope="col">{t("Skills")}</th><th scope="col">{t("Status")}</th><th /></tr></thead>
           <tbody>
             {data?.map((m) => (
               <tr key={m.id}>
