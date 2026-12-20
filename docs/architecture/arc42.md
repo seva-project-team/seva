@@ -721,6 +721,7 @@ Seva has 26 architecture decision records (ADRs), all accepted on 20 December 20
 | ADR-024 | Compute Insights from stored records, never by a model |
 | ADR-025 | Park the NGO discovery agent; require human-approved first contact |
 | ADR-026 | Keep requirements, architecture and ADRs as markdown in the repository |
+| ADR-028 | Build the UI from design tokens, Radix headless primitives and Lucide icons |
 
 Full records, one file each:
 
@@ -750,6 +751,7 @@ Full records, one file each:
 - [ADR-024: Compute Insights from stored records, never by a model](adr/0024-insights-from-records.md)
 - [ADR-025: Park the NGO discovery agent; require human-approved first contact](adr/0025-ngo-discovery-agent.md)
 - [ADR-026: Keep requirements, architecture and ADRs as markdown in the repository](adr/0026-docs-as-code.md)
+- [ADR-028: Build the UI from design tokens, Radix headless primitives and Lucide icons](adr/0028-design-system-and-headless-components.md)
 
 ## 10. Quality requirements
 
@@ -819,7 +821,7 @@ suites. What still differs from the accepted ADRs:
 | Gap | ADR / requirement | What must change |
 | --- | --- | --- |
 | Phone + one-time code sign-in (simulated SMS) and its rate limits are built; admin MFA is not | ADR-023, REQ-IDN-004 | Add MFA for agency and platform admins; connect a real SMS provider only with the owner's approval |
-| Web app is responsive but not an installable PWA: no manifest, service worker, offline check-in or bottom tab bar; touch targets are 40 px | ADR-020, REQ-UIX-001 | Add PWA shell, offline check-in queue, bottom tabs, 44 px targets |
+| Design system, bottom tab bar and 44 px targets are built (ADR-028); the app is not yet installable: no manifest, service worker or offline check-in | ADR-020, REQ-UIX-001 | Add the PWA manifest, service worker and offline check-in queue |
 | Lanes are handler functions with a `step` field, not the full observe → plan → authorize → execute → validate → reconcile → report contract | ADR-009, REQ-AGT-003 | Refactor lanes onto one shared lifecycle; keep the existing tests green |
 | Failed jobs retry with backoff, but there is no dead-letter review screen | ADR-003, REQ-REL-002 | Add dead-letter queue view and replay for admins |
 | Manager suggestions are designed only | ADR-021 | Add `manager_suggestions` table (RLS), lane inbox, accept/edit/dismiss, Steward check |
