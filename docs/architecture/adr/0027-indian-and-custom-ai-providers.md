@@ -8,7 +8,7 @@
 
 ## Context
 
-Vivek asked for OpenRouter, Indian AI providers and a custom provider. Seva's users write in Kannada and English, and the Kannada strings in the UI are machine-drafted and need review, so an Indian-language translation provider is useful. ADR-013 already requires every provider to go through an adapter in the gateway, and REQ-AIP-005 requires honest states (Planned for anything without an adapter).
+Siri Sanicum asked for OpenRouter, Indian AI providers and a custom provider. Seva's users write in Kannada and English, and the Kannada strings in the UI are machine-drafted and need review, so an Indian-language translation provider is useful. ADR-013 already requires every provider to go through an adapter in the gateway, and REQ-AIP-005 requires honest states (Planned for anything without an adapter).
 
 Facts checked against official docs on 2026-12-20:
 
@@ -39,7 +39,7 @@ None of the docs state where requests are processed, so the catalogue says "not 
 
 - **Let admins type any URL.** Simple, but it is a textbook SSRF hole: an address like `169.254.169.254` would let someone read cloud credentials through Seva.
 - **Only OpenRouter, no direct Indian providers.** One integration, but OpenRouter's Indian-model coverage changes over time, and Sarvam's translation API is not a chat model.
-- **Call Sarvam now with a real key.** That would mean live accounts and cost, which need Vivek's approval. Simulated providers stay the default until he gives it.
+- **Call Sarvam now with a real key.** That would mean live accounts and cost, which need Siri Sanicum's approval. Simulated providers stay the default until that approval is given.
 
 ## Consequences
 

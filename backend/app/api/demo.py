@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -10,8 +12,9 @@ from .. import worker
 from ..clock import advance, now
 from ..config import get_settings
 from ..db import session_scope
+from ..engine import outcomes, skills
 from ..models import BrokerEvent, LaneTask, Outbox, SimFault, SimRecord
-from .deps import Ctx, current, require_csrf
+from .deps import Ctx, admin_db, current, require_csrf
 
 
 def _demo_only() -> None:
@@ -76,3 +79,30 @@ def mailbox(ctx: Ctx = Depends(current)):
                          .limit(50)).scalars().all()
         return [{"ref": r.provider_ref, "key": r.idempotency_key, "subject": r.data.get("subject"),
                  "to": r.data.get("to", "")[:2] + "…", "at": r.created_at.isoformat()} for r in rows]
+
+
+@router.post("/reply-evidence")
+def reply_evidence(db=Depends(admin_db)):
+    """Simulated reply data for the Manager suggestions demo (ADR-021), labelled as simulated.
+
+    Gives this NGO its own invitation wording and 40 fictional invitations for each wording: 20% reply to the
+    NGO's version, 70% to the standard one. "Ask the Manager now" then finds the difference with the same
+    statistics a real NGO's outcomes would go through."""
+    ctx, s = db
+    base = skills.get("volunteer_invitation")
+    own = skills.effective(s, ctx.agency_id, base.id)
+    if own.origin != "agency":
+        own = skills.save_version(s, ctx.agency_id, base.id,
+                                  {k: v.replace("Hi", "Hello there", 1) for k, v in base.body.items()},
+                                  ctx.actor, note="Demo: the NGO's own wording (simulated)")
+    tag = uuid.uuid4().hex[:8]
+    for version, replies, label in ((own.version, 8, "own"), (base.version, 28, "std")):
+        for i in range(40):
+            subject = f"offer:demo-{tag}-{label}{i}"
+            outcomes.record(s, agency_id=ctx.agency_id, signal="message_queued", subject=subject, lane="communications",
+                            dedupe_key=f"demo-{tag}-{label}-m{i}", skill_id=base.id, skill_version=version,
+                            data={"simulated": True})
+            if i < replies:
+                outcomes.record(s, agency_id=ctx.agency_id, signal="offer_accepted", subject=subject,
+                                lane="communications", dedupe_key=f"demo-{tag}-{label}-r{i}", data={"simulated": True})
+    return {"ok": True, "simulated": True, "own_version": own.version, "standard_version": base.version}
