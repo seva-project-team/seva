@@ -330,3 +330,10 @@ tr.muted td { color: var(--n-600); }
   body, .main { background: var(--n-0); }
   .certificate { border-color: var(--n-900); box-shadow: none; }
 }
+
+/* QR check-in (REQ-PAS-004) */
+.qr.big { width: min(260px, 70vw); height: auto; aspect-ratio: 1; }
+.qr-stage { align-items: flex-start; }
+.checkin-chip { color: var(--ok-ink, var(--brand-800)); margin-top: 2px; }
+.checkin-ok { display: flex; align-items: center; gap: var(--s-2); color: var(--ok-ink, var(--brand-800)); margin: 0; }
+.narrow-col { max-width: 36rem; }

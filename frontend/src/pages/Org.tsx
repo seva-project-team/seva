@@ -9,6 +9,7 @@ import { checkIn, pending } from "../offline";
 import { GoalComposer } from "../components/GoalComposer";
 import { ManagerSuggestions } from "../components/ManagerSuggestions";
 import { OrgCertificates } from "../components/PassportSharing";
+import { CheckinQr } from "../components/QrCheckin";
 import { useMe } from "../App";
 
 export function Home() {
@@ -224,6 +225,7 @@ export function ShiftDetail() {
               </div>
             </div>
             <Booking booking={data.shift.booking} />
+            {data.shift.checkin_open && confirmed > 0 && <CheckinQr shiftId={data.shift.id} />}
             <p className="small muted">{t("This roster shows only your organization's own records. You never see a volunteer's other NGOs or why they declined.")}</p>
             {data.people.length === 0 ? <p className="muted">{t("No applications yet.")}</p> : (
               <div className="table-wrap" tabIndex={0} role="region" aria-label={t("Roster")}>
@@ -232,7 +234,8 @@ export function ShiftDetail() {
                   <tbody>
                     {data.people.map((p: any) => (
                       <tr key={p.application_id}>
-                        <td>{p.name}<div className="small muted">{p.skills.join(", ")}</div></td>
+                        <td>{p.name}<div className="small muted">{p.skills.join(", ")}</div>
+                          {p.checkin && <div className="small checkin-chip" data-testid="checkin-chip">{t("Arrived {time}", { time: when(p.checkin.at, false) })}{p.checkin.near_venue === true ? ` · ${t("near the venue")}` : p.checkin.near_venue === false ? ` · ${t("not near the venue")}` : ""}</div>}</td>
                         <td className="small">{p.source}{p.match_reason && <div className="muted">{p.match_reason}</div>}</td>
                         <td><Badge status={p.status} /></td>
                         <td>

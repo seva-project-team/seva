@@ -10,6 +10,7 @@ import { SettingsPage } from "./pages/Settings";
 import { InsightsPage } from "./pages/Insights";
 import { Join } from "./pages/Join";
 import { CertificatePage, VerifyPage } from "./components/PassportSharing";
+import { CheckinPage } from "./components/QrCheckin";
 import { PlatformPage, RegisterAgency } from "./pages/Platform";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
@@ -94,6 +95,7 @@ export default function App() {
               )}
               <Route path="/join/:token" element={<Join />} />
               <Route path="/verify/:token" element={<VerifyPage />} />
+              <Route path="/check-in/:token" element={<CheckinPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Shell>
