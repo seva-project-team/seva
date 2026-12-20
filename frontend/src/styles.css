@@ -235,6 +235,25 @@ td pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
 /* visually hidden header labels (position: absolute) stay inside the scroll area instead of widening the page */
 .table-wrap { position: relative; }
 
+/* Activity and impact chart (REQ-INS-001): one series, thin bars from the baseline, recessive grid */
+.chart { margin: 0; position: relative; max-width: 640px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: var(--n-100); stroke-width: 1; }
+.chart .baseline { stroke: var(--n-300); stroke-width: 1; }
+.chart .axis { fill: var(--n-600); font-size: 11px; }
+.chart .value { fill: var(--n-900); font-size: 12px; font-weight: 600; }
+.chart .bar { fill: var(--brand-500); }
+.chart .hit { fill: transparent; cursor: pointer; }
+.chart .hit:focus-visible { outline: 2px solid var(--brand-700); outline-offset: -2px; }
+.chart .tooltip { position: absolute; top: 0; right: 0; background: var(--n-900); color: var(--n-0); padding: 2px var(--s-2); border-radius: 6px; font-size: var(--fs-body-sm); }
+.tile-button { text-align: left; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font: inherit; color: inherit; min-height: 44px; }
+.row-button { background: none; border: 0; padding: 0; width: 100%; font: inherit; color: inherit; cursor: pointer; text-align: left; min-height: 44px; }
+.row-button:hover .funnel-label { text-decoration: underline; }
+.records { margin: 0; padding-left: var(--s-4); }
+button.tile-button { background: var(--n-0); color: var(--n-900); border: 1px solid var(--n-200); box-shadow: var(--e1); font-weight: 400; align-items: flex-start; height: auto; }
+button.tile-button:hover { background: var(--n-50, var(--n-0)); border-color: var(--brand-500); }
+button.row-button, button.row-button:hover { background: none; box-shadow: none; color: inherit; font-weight: 400; height: auto; }
+
 /* Offline band (REQ-UIX-001): the text says it, the colour only supports it */
 .band.offline { background: var(--warn-bg); color: var(--warn-ink); }
 

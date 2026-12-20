@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ImpactCharts } from "../components/ImpactCharts";
 import { api, ApiError } from "../api";
 import { useT } from "../i18n";
 import { Action, Badge, Field, PageHeader, State, useApi } from "../components/ui";
@@ -27,6 +28,8 @@ export function InsightsPage() {
   return (
     <>
       <PageHeader title="Insights" subtitle="Measured from what actually happened: offers, replies, attendance and checks. No AI computes these numbers." />
+      <ImpactCharts />
+      <h2>{t("Learning metrics")}</h2>
       <div className="row">
         <Field label={t("Period")}>
           <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
