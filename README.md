@@ -109,6 +109,10 @@ make e2e         # UI tests in a real browser (needs `make api` running; first r
 `make test` runs the unit, integration and functional suites, a coverage check, the requirements check
 (every test names the requirement it covers) and the frontend checks. Every pull request must pass it.
 
+CI also checks that every database migration can be undone and redone and still matches the code, audits
+the locked Python and npm production dependencies for known vulnerabilities, runs the browser tests and
+builds the Docker image.
+
 ## Project layout
 
 ```
