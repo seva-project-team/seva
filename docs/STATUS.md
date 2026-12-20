@@ -15,8 +15,8 @@ _Last updated 2026-12-20. Governing spec: `docs/requirements/` and `docs/archite
 
 ## Test results (latest run)
 
-- Backend: **79 passed** (unit, integration, functional). Coverage 78.4% (gate 78%, only moves up). Ruff clean.
-- Frontend: 23 unit + integration tests (vitest, jsdom), typecheck clean, production build OK, Kannada coverage 304/304 strings.
+- Backend: **109 passed** (unit, integration, functional). Coverage 79.8% (gate 79%, only moves up). Ruff clean.
+- Frontend: 23 unit + integration tests (vitest, jsdom), typecheck clean, production build OK, Kannada coverage 317/317 strings.
 - UI (Playwright, Chromium): 11 functional tests at 360 px and 1440 px in English and Kannada: no horizontal scroll, 44 px targets, axe WCAG 2.2 AA clean, admin mode colours.
 - Live walkthrough (`make demo`) against the running API: all checks pass.
 - Docker: image builds; compose brings up db → migrate+seed → api + worker; `/api/health` OK.
@@ -26,7 +26,8 @@ _Last updated 2026-12-20. Governing spec: `docs/requirements/` and `docs/archite
 Implemented for real: data model, row-level security, placement and conflict logic, worker, outbox,
 Steward policy engine, AI gateway, settings, UI, i18n.
 Simulated (labelled in the UI): AI providers (Lantern, Banyan), mail/calendar/meet/SMS connectors (incl. sign-in codes),
-NGO verification, email verification, MCP server. Real vendors are listed as Planned.
+NGO verification, email verification, MCP server. Real vendors are listed as Planned, including OpenRouter, Sarvam AI,
+Krutrim and AI4Bharat IndicTrans2 (ADR-027); custom providers are address-checked and saved as Requires setup, never called.
 
 ## Known gaps
 
