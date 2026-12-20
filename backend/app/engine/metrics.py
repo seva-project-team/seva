@@ -96,10 +96,15 @@ def counts(s: Session, since: datetime | None = None, until: datetime | None = N
             OutcomeSignal.signal == "message_queued", OutcomeSignal.skill_id == skill_id,
             OutcomeSignal.skill_version == skill_version), since, until).scalar_subquery()
 
-    def funnel(signals):
+    # Replies count only for offers made in the same window (a cohort), so a reply in the window to an offer
+    # made before it can't push a rate above 100%.
+    cohort = subjects if subjects is not None else _window(select(OutcomeSignal.subject).where(
+        OutcomeSignal.signal == "offer_made"), since, until).scalar_subquery()
+
+    def funnel(signals, within=None):
         q = select(func.count(func.distinct(OutcomeSignal.subject))).where(OutcomeSignal.signal.in_(signals))
-        if subjects is not None:
-            q = q.where(OutcomeSignal.subject.in_(subjects))
+        if within is not None:
+            q = q.where(OutcomeSignal.subject.in_(within))
         return int(s.execute(_window(q, since, until)).scalar() or 0)
 
     present, absent = _attendance(s, since, until)
@@ -116,9 +121,9 @@ def counts(s: Session, since: datetime | None = None, until: datetime | None = N
     dup_q = (select(Outbox.action, offer).where(Outbox.status == "sent", offer.isnot(None))
              .group_by(Outbox.action, offer).having(func.count() > 1))
     return {
-        "offers": funnel(["offer_made"]) if subjects is None else funnel(["message_queued"]),
-        "replied": funnel(["offer_accepted", "offer_declined"]),
-        "accepted": funnel(["offer_accepted"]),
+        "offers": funnel(["offer_made"]) if subjects is None else funnel(["message_queued"], subjects),
+        "replied": funnel(["offer_accepted", "offer_declined"], cohort),
+        "accepted": funnel(["offer_accepted"], cohort),
         "present": present, "absent": absent,
         "cancelled": _distinct(s, ["cancellation"], since, until),
         "suggestions_accepted": int(answered.get("suggestion_accepted", 0)) + int(answered.get("suggestion_edited", 0)),
