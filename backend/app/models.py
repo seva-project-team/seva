@@ -83,6 +83,12 @@ class User(Base):
     # account deletion (ADR-019): a 30-day grace period, then the purge job anonymises the row
     deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
     purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # two-step sign-in (REQ-IDN-004): secrets encrypted, recovery codes hashed (engine/mfa.py)
+    mfa_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mfa_pending_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    mfa_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    mfa_last_step: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    mfa_recovery: Mapped[list] = mapped_column(JSONB, default=list)
     created_at: Mapped[datetime] = created()
 
 
@@ -93,6 +99,9 @@ class WebSession(Base):
     # "personal" or an agency id: the workspace this browser session is acting in
     workspace: Mapped[str] = mapped_column(String(40), default="personal")
     expires_at: Mapped[datetime] = ts(False)
+    # set once the second factor is checked; None while an MFA user still owes it
+    mfa_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    mfa_failures: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = created()
 
 

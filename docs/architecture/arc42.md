@@ -872,7 +872,7 @@ The detailed acceptance criteria for each requirement live in [`docs/requirement
 
 ## 11. Risks and technical debt
 
-The code already follows the V2 model; the remaining gaps (admin MFA, Manager suggestions) are listed in 11.2. The largest risk is that NGO workflows are assumed from desk research, not field interviews.
+The code already follows the V2 model; the remaining gaps (Manager suggestions, passport certificates) are listed in 11.2. The largest risk is that NGO workflows are assumed from desk research, not field interviews.
 
 ### 11.1 Risks
 
@@ -899,7 +899,7 @@ suites. What still differs from the accepted ADRs:
 
 | Gap | ADR / requirement | What must change |
 | --- | --- | --- |
-| Phone + one-time code sign-in (simulated SMS) and its rate limits are built; admin MFA is not | ADR-023, REQ-IDN-004 | Add MFA for agency and platform admins; connect a real SMS provider only with the owner's approval |
+| Phone + one-time code sign-in, rate limits and admin two-step sign-in (authenticator app, recovery codes) are built; SMS is simulated | ADR-023, REQ-IDN-004 | Connect a real SMS provider only with the owner's approval |
 | Manager suggestions are designed only | ADR-021 | Add `manager_suggestions` table (RLS), lane inbox, accept/edit/dismiss, Steward check |
 | Passport shows verified totals; no certificates or share links | ADR-018, REQ-PAS-001 | First after M1 |
 | Insights shows learning metrics (funnel, rates with 95% ranges, A/B comparison of skill versions, daily counts) from the append-only outcome store; activity and impact charts are not built, and the learning loop itself (proposals, replay, staged rollout) is M3 | ADR-024, ADR-030, REQ-LRN-002 to 007 | Add activity and impact charts; then the Learning lane on top of the outcome store, statistics and hard limits |
