@@ -1,12 +1,83 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api";
+import { api, looksLikeMobile } from "../api";
 import { useMe } from "../App";
 import { useT } from "../i18n";
 import { Action, Field, useApi } from "../components/ui";
 import { LanguageSelect } from "../components/LanguageSelect";
 
 type Identity = { email: string; name: string; reviewer: boolean; summary: string };
+type CodeSent = { sent_to: string; demo_code?: string };
+
+/** Phone number + one-time code. Signs in, or creates an account the first time a number is used. */
+function PhoneSignIn() {
+  const { t } = useT();
+  const { refresh } = useMe();
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState<CodeSent | null>(null);
+  const [newcomer, setNewcomer] = useState(false);
+  const [name, setName] = useState("");
+  const [adult, setAdult] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const run = async (fn: () => Promise<void>) => {
+    setErr(null);
+    try { await fn(); } catch (x) { setErr((x as Error).message); }
+  };
+  const sendCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!looksLikeMobile(phone)) { setErr(t("Please enter a 10-digit Indian mobile number.")); return; }
+    void run(async () => { setSent(await api.post<CodeSent>("/api/auth/otp/request", { phone })); setCode(""); });
+  };
+  const verify = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const body = newcomer ? { phone, code, name, adult_confirmed: adult } : { phone, code };
+      const r = await api.post<{ ok: boolean; needs_profile?: boolean }>("/api/auth/otp/verify", body);
+      if (r.needs_profile) { setNewcomer(true); return; }
+      await refresh();
+    });
+  };
+  return (
+    <div className="card">
+      <h2 style={{ marginTop: 0 }}>{t("Sign in with your phone")}</h2>
+      {!sent ? (
+        <form className="stack" onSubmit={sendCode}>
+          <Field label={t("Mobile number")} hint={t("New here? The same steps create your account.")}>
+            <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required autoComplete="tel" placeholder="98765 43210" />
+          </Field>
+          {err && <div className="notice error" role="alert">{err}</div>}
+          <div className="row"><button type="submit">{t("Send code")}</button></div>
+        </form>
+      ) : (
+        <form className="stack" onSubmit={verify}>
+          <p className="small">{t("We sent a 6-digit code to {phone}.", { phone: sent.sent_to })}</p>
+          {sent.demo_code && (
+            <div className="notice" role="status">{t("Simulated SMS (demo only): your code is {code}", { code: sent.demo_code })}</div>
+          )}
+          <Field label={t("Code")}>
+            <input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} required autoComplete="one-time-code" />
+          </Field>
+          {newcomer && (
+            <>
+              <p className="small muted">{t("This number is new to Seva. Tell us your name to create your account.")}</p>
+              <Field label={t("Your name")}><input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} /></Field>
+              <label className="inline">
+                <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} />
+                {t("I am 18 or older (minors need a guardian flow, which is planned)")}
+              </label>
+            </>
+          )}
+          {err && <div className="notice error" role="alert">{err}</div>}
+          <div className="row">
+            <button type="submit" disabled={newcomer && !adult}>{newcomer ? t("Create account") : t("Sign in")}</button>
+            <button type="button" className="secondary" onClick={() => { setSent(null); setNewcomer(false); setErr(null); }}>{t("Change number")}</button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
 
 export function Login() {
   const { t } = useT();
@@ -30,8 +101,9 @@ export function Login() {
     <main className="main" style={{ margin: "0 auto", maxWidth: 760 }}>
       <div className="spread"><h1>{t("app.name")}</h1><LanguageSelect /></div>
       <p className="muted">{t("One volunteer account for every NGO you help.")}</p>
+      <PhoneSignIn />
       <div className="card">
-        <h2 style={{ marginTop: 0 }}>{t("Sign in")}</h2>
+        <h2 style={{ marginTop: 0 }}>{t("Or sign in with email")}</h2>
         <form className="stack" onSubmit={submit}>
           <Field label={t("Email")}><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" /></Field>
           <Field label={t("Password")}><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></Field>

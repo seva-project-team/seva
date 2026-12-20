@@ -319,5 +319,19 @@
   "Model IDs": "ಮಾದರಿ ID ಗಳು",
   "One per line.": "ಪ್ರತಿ ಸಾಲಿಗೆ ಒಂದು.",
   "What the models can do": "ಮಾದರಿಗಳು ಏನು ಮಾಡಬಲ್ಲವು",
-  "Check and save": "ಪರಿಶೀಲಿಸಿ ಉಳಿಸಿ"
+  "Check and save": "ಪರಿಶೀಲಿಸಿ ಉಳಿಸಿ",
+  "Please enter a 10-digit Indian mobile number.": "ದಯವಿಟ್ಟು 10 ಅಂಕಿಗಳ ಭಾರತೀಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ.",
+  "Sign in with your phone": "ನಿಮ್ಮ ಫೋನ್ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+  "Mobile number": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+  "New here? The same steps create your account.": "ಹೊಸಬರೇ? ಇದೇ ಹಂತಗಳು ನಿಮ್ಮ ಖಾತೆಯನ್ನು ರಚಿಸುತ್ತವೆ.",
+  "Send code": "ಕೋಡ್ ಕಳುಹಿಸಿ",
+  "We sent a 6-digit code to {phone}.": "{phone} ಗೆ 6 ಅಂಕಿಗಳ ಕೋಡ್ ಕಳುಹಿಸಿದ್ದೇವೆ.",
+  "Simulated SMS (demo only): your code is {code}": "ಅನುಕರಿಸಿದ SMS (ಡೆಮೊ ಮಾತ್ರ): ನಿಮ್ಮ ಕೋಡ್ {code}",
+  "Code": "ಕೋಡ್",
+  "This number is new to Seva. Tell us your name to create your account.": "ಈ ಸಂಖ್ಯೆ ಸೇವಾಗೆ ಹೊಸದು. ಖಾತೆ ರಚಿಸಲು ನಿಮ್ಮ ಹೆಸರನ್ನು ತಿಳಿಸಿ.",
+  "Change number": "ಸಂಖ್ಯೆ ಬದಲಿಸಿ",
+  "Or sign in with email": "ಅಥವಾ ಇಮೇಲ್ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+  "Join the waitlist": "ಕಾಯುವ ಪಟ್ಟಿಗೆ ಸೇರಿ",
+  "waitlisted": "ಕಾಯುವ ಪಟ್ಟಿಯಲ್ಲಿ",
+  "Full: you can join the waitlist": "ಭರ್ತಿಯಾಗಿದೆ: ನೀವು ಕಾಯುವ ಪಟ್ಟಿಗೆ ಸೇರಬಹುದು"
 }

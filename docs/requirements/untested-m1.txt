@@ -4,7 +4,6 @@ REQ-AGT-003 Shared lane lifecycle
 REQ-AGT-011 Agency lanes
 REQ-CON-002 Definition versus account grant
 REQ-IDN-003 Verified invitation linking
-REQ-MKT-006 Opportunity lifecycle
 REQ-NGO-001 Agency registration wizard
 REQ-NGO-007 Agency switch clears context
 REQ-OPS-001 One-command local run
@@ -15,7 +14,6 @@ REQ-QA-001 Automated test coverage
 REQ-QA-003 Demo scenarios
 REQ-QA-005 Traceability
 REQ-REL-002 Bounded retries and dead-letter review
-REQ-SCH-007 Cancellation and waitlist
 REQ-UIX-001 Phone-first PWA
 REQ-UIX-003 Accessible states
 REQ-UIX-004 Navigation per role

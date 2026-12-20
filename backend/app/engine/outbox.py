@@ -58,7 +58,7 @@ def _address(user_id: uuid.UUID) -> str:
     """Resolved by the platform at send time: the NGO never stores or sees the address."""
     with session_scope(bypass_rls=True) as s:
         u = s.get(User, user_id)
-        return u.email if u else ""
+        return (u.email or u.phone or "") if u else ""
 
 
 def dispatch_one(lease_seconds: int = 30) -> bool:
