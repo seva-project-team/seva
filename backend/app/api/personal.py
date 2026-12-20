@@ -19,6 +19,7 @@ from sqlalchemy import select, text
 from ..clock import IST, now
 from ..db import session_scope, set_scope
 from ..domain import placement as P
+from ..domain.passport import summarise as passport_summary
 from ..engine import datarights, invitations
 from ..models import (
     Agency,
@@ -330,16 +331,12 @@ def passport(db=Depends(personal_db)):
     """Verified service across every NGO. Only the volunteer sees this combined view."""
     ctx, s = db
     recs = s.execute(select(ServiceRecord).where(ServiceRecord.user_id == ctx.user.id)
-                     .order_by(ServiceRecord.service_date.desc())).scalars().all()
-    verified = [r for r in recs if r.status == "verified"]
-    by_org: dict[str, int] = {}
-    for r in verified:
-        by_org[r.issuer_name] = by_org.get(r.issuer_name, 0) + r.verified_minutes
-    return {"total_minutes": sum(r.verified_minutes for r in verified),
-            "by_organization": [{"organization": k, "minutes": v} for k, v in sorted(by_org.items())],
+                     .order_by(ServiceRecord.service_date.desc(), ServiceRecord.version.desc())).scalars().all()
+    return {**passport_summary(recs),
             "records": [{"id": str(r.id), "organization": r.issuer_name, "title": r.title, "cause": r.cause,
                          "skills": r.skills, "date": iso(r.service_date), "minutes": r.verified_minutes,
-                         "status": r.status, "version": r.version} for r in recs]}
+                         "status": r.status, "version": r.version,
+                         "corrects": str(r.corrects_id) if r.corrects_id else None} for r in recs]}
 
 
 class AssistantIn(BaseModel):
