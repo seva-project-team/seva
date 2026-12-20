@@ -14,7 +14,7 @@ description: Add an agent lane or a runtime message skill (ADR-009, ADR-029) wit
 
 ## A lane (a new kind of work)
 
-1. Write a handler in `backend/app/engine/lanes.py` that walks observe → plan → authorize → execute → validate → reconcile → report, never sleeps, and records when it wants to be woken (`Ctx.wait`). Register it in `HANDLERS`.
+1. Write a handler in `backend/app/engine/lanes.py` that walks observe → plan → authorize → execute → validate → reconcile → report, never sleeps, and records when it wants to be woken (`Ctx.wait`). Register it in `HANDLERS` and declare the steps it uses in `lifecycle.LANE_STEPS` (`backend/app/engine/lifecycle.py`). Use only `c.step(...)` for steps and the waiting states in `lifecycle.WAITING`; if the pass executes anything, call `c.step("validate")` and check authoritative records (database rows or provider evidence) before it ends, or the worker rolls the pass back and retries it.
 2. Every side effect goes through `actions.propose(...)`, which runs the before-hooks (Steward first), writes the outbox row and runs the after-hooks. Pass `skill=draft.ref()` and `facts=` for messages. Never call a connector directly.
 3. Messages come from `skills.draft(...)`, never an inline prompt.
 4. If an event should start the lane, add a handler to `EVENT_HOOKS` in `backend/app/engine/broker.py`. It must be idempotent: wake an existing task or use a `dedupe_key`.
