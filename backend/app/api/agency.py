@@ -7,7 +7,7 @@ import io
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
@@ -15,8 +15,9 @@ from sqlalchemy import func, select
 from ..clock import now
 from ..domain import matching
 from ..domain import placement as P
+from ..domain.checkin import OPENS_BEFORE, CheckinError
 from ..domain.sharing import SharingError
-from ..engine import booking, broker, deadletter, goal, invitations, lifecycle, offline, sharing, suggestions
+from ..engine import booking, broker, checkin, deadletter, goal, invitations, lifecycle, offline, sharing, suggestions
 from ..engine import decisions as D
 from ..engine.manager import start_run_for_shift
 from ..models import (
@@ -175,6 +176,7 @@ def shift_detail(sid: uuid.UUID, db=Depends(staff_db)):
     offers = {x.application_id: x for x in s.execute(select(Offer).where(Offer.shift_id == sid)).scalars()}
     commits = {c.application_id: c for c in s.execute(select(Commitment).where(Commitment.shift_id == sid)).scalars()}
     att = {a.commitment_id: a for a in s.execute(select(Attendance).where(Attendance.shift_id == sid)).scalars()}
+    checked = checkin.for_shift(s, sid)
     people = []
     for a in apps:
         c = commits.get(a.id)
@@ -187,11 +189,13 @@ def shift_detail(sid: uuid.UUID, db=Depends(staff_db)):
             "offer_status": offers[a.id].status if a.id in offers else None,
             "commitment_id": str(c.id) if c else None, "commitment_status": c.status if c else None,
             "attendance": ({"status": att[c.id].status, "minutes": att[c.id].minutes} if c and c.id in att else None),
+            "checkin": checked.get(c.id) if c else None,  # the volunteer's own "I'm here"; not hours
         })
     run = s.execute(select(WorkflowRun).where(WorkflowRun.shift_id == sid).order_by(WorkflowRun.created_at.desc())
                     ).scalars().first()
     return {"shift": {"id": str(sh.id), "starts_at": iso(sh.starts_at), "ends_at": iso(sh.ends_at),
                       "capacity": sh.capacity, "status": sh.status, "started": now(s) >= sh.starts_at,
+                      "checkin_open": sh.starts_at - OPENS_BEFORE <= now(s) < sh.ends_at,
                       "booking": booking.status(s, sh)},
             "opportunity": {"id": str(o.id), "title": o.title, "status": o.status, "offer_policy": o.offer_policy,
                             "visibility": o.visibility, "venue_private": o.venue_private},
@@ -467,6 +471,24 @@ def hours_csv(db=Depends(staff_db)):
         w.writerow([("'" + c) if isinstance(c, str) and c[:1] in "=+-@" else c for c in cells])
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv",
                              headers={"Content-Disposition": "attachment; filename=verified-hours.csv"})
+
+
+# ---------------------------------------------------------------- QR check-in (REQ-PAS-004, issue #46)
+
+
+class CheckinCodeIn(BaseModel):
+    lat: float | None = Field(None, ge=-90, le=90)  # optional: where this phone is, for the proximity check
+    lng: float | None = Field(None, ge=-180, le=180)
+
+
+@router.post("/shifts/{sid}/checkin-code")
+def checkin_code(sid: uuid.UUID, body: CheckinCodeIn, request: Request, db=Depends(staff_db, scope="function")):
+    """A fresh, short-lived code to show at the venue. Volunteers scan it to say they've arrived."""
+    ctx, s = db
+    try:
+        return checkin.issue_code(s, sid, f"user:{ctx.user.id}", str(request.base_url), body.lat, body.lng)
+    except CheckinError as e:
+        raise HTTPException(e.status, str(e)) from e
 
 
 # ---------------------------------------------------------------- certificates (ADR-018, REQ-PAS-002)
