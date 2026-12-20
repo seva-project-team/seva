@@ -47,7 +47,10 @@ If a test fails, explain why; never skip, delete or weaken a test to get green.
 2. **Private schedules.** No NGO may read another NGO's commitments or learn why someone declined.
    Overlap checks go through the `sched_*` SQL functions only.
 3. **Every state change is persisted** with a transition record (applications, offers, commitments, agencies).
-4. **Side effects go through the outbox** with an idempotency key. Never call a connector directly from a lane.
+4. **Side effects go through the outbox** with an idempotency key, via `actions.propose`, which runs the fixed
+   hook pipeline around it (ADR-029: before-hooks with the Steward first, after-hooks that check the output).
+   Never call a connector directly from a lane, and never add, skip or reorder hooks without an ADR.
+   Agent messages come from a versioned skill (`skills.draft`), never a prompt written inside a lane.
 5. **Steward checks every agent action** against the NGO's versioned policy. Hard rules (no payments in the
    pilot, no contact without consent) cannot be turned off.
 6. **AI settings are versioned**; a run keeps the settings version it started with. Unsupported effort values
@@ -124,7 +127,7 @@ Docker image build. A red pipeline blocks merging.
 - **after every edit:** ruff (with safe fixes) on the edited Python file; a Kannada-coverage reminder after UI or locale edits.
 - **before `git commit`:** ruff, `scripts/trace.py` and the i18n check. The commit is blocked if any fails, or if app code changed with no test changed. There is also a README reminder when user-facing parts change.
 
-`.claude/skills/` holds repeatable playbooks: `add-requirement`, `add-ai-provider`, `add-connector`, `open-pr` and `resolve-generated-conflicts`. Follow the matching skill instead of improvising. The hooks back up these rules; they don't replace `make lint && make test`.
+`.claude/skills/` holds repeatable playbooks: `add-requirement`, `add-adr`, `add-lane-or-skill`, `add-ai-provider`, `add-connector`, `open-pr` and `resolve-generated-conflicts`. Follow the matching skill instead of improvising. The hooks back up these rules; they don't replace `make lint && make test`.
 
 ## 11. Generated and shared files (avoid merge conflicts)
 

@@ -106,10 +106,11 @@ button:disabled, button:disabled:hover { background: var(--n-100); color: var(--
 input, select, textarea {
   font: inherit; font-size: var(--fs-body); min-height: var(--target); padding: var(--s-2) var(--s-3); border: 1px solid var(--n-300);
   border-radius: var(--r-md); background: var(--n-0); color: var(--n-900); transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+  max-width: 100%; /* long option text never pushes a phone layout sideways */
 }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand-500); box-shadow: var(--ring-soft); }
 input[type="checkbox"], input[type="radio"] { min-height: 0; width: 18px; height: 18px; accent-color: var(--brand-600); }
-label { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-label); font-weight: 600; color: var(--n-700); }
+label { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-width: 100%; font-size: var(--fs-label); font-weight: 600; color: var(--n-700); }
 label.inline { flex-direction: row; align-items: center; gap: var(--s-2); font-weight: 500; min-height: var(--target); }
 .hint { font-weight: 400; color: var(--n-600); font-size: var(--fs-caption); }
 fieldset { border: 1px solid var(--n-200); border-radius: var(--r-md); padding: var(--s-3); margin: 0; }
@@ -147,6 +148,7 @@ th, td { text-align: left; padding: var(--s-3); border-bottom: 1px solid var(--n
 thead th { font-size: var(--fs-caption); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--n-600); }
 tbody tr:hover { background: var(--n-25); }
 tbody tr:last-child td, tbody tr:last-child th { border-bottom: none; }
+.message-preview { white-space: pre-wrap; font-family: inherit; font-size: var(--fs-body); line-height: 1.6; }
 pre { background: var(--n-50); border: 1px solid var(--n-200); padding: var(--s-3); border-radius: var(--r-sm); overflow-x: auto; font-size: var(--fs-caption); }
 
 /* states */

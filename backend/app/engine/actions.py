@@ -1,7 +1,7 @@
 """Turning a lane's intention into a guarded side effect.
 
-    lane → propose(action) → Steward verdict → outbox row (same DB transaction)
-                                               → dispatcher delivers it later
+    lane → propose(action) → before-hooks (Steward first) → outbox row → after-hooks (same DB transaction)
+                                                              → dispatcher delivers it later
 
 Because the outbox row is written in the same transaction as the lane's own
 state change, we never get "decided to send but forgot" or "sent but forgot
@@ -22,17 +22,18 @@ from sqlalchemy.orm import Session
 from ..clock import now
 from ..connectors import registry as connectors
 from ..models import ConnectorAccount, Decision, LaneTask, Outbox
-from . import steward
+from . import hooks, steward
 from .timeline import log
 
 
 @dataclass
 class Proposal:
-    outcome: str  # queued | exists | denied | ask | defer | draft | no_connector
+    outcome: str  # queued | exists | deny | ask | defer | draft | review | no_connector
     reason: str
     outbox: Outbox | None = None
     defer_until: datetime | None = None
     policy_version: int = 0
+    hooks: list[dict] | None = None
 
 
 def account_for(s: Session, agency_id: uuid.UUID, category: str) -> ConnectorAccount | None:
@@ -71,7 +72,12 @@ def request_decision(s: Session, *, task: LaneTask | None, agency_id: uuid.UUID,
 
 def propose(s: Session, *, task: LaneTask, category: str, action: str, payload: dict, key: str,
             subject_user_id: uuid.UUID | None = None, recipients: int = 1, consent_ok: bool = True,
-            is_message: bool = False) -> Proposal:
+            is_message: bool = False, skill: dict | None = None, facts: dict | None = None,
+            audience_public: bool = False) -> Proposal:
+    """Guard one side effect: before-hooks (Steward first) → outbox row → after-hooks (ADR-029).
+
+    `skill` is the Draft.ref() of the skill that wrote a message, so the after-hooks can check the text
+    against that skill. The hook order is fixed in `hooks`; callers cannot skip or reorder it."""
     existing = get_outbox(s, key)
     if existing:
         return Proposal("exists", "Already proposed earlier (same idempotency key).", existing)
@@ -81,16 +87,24 @@ def propose(s: Session, *, task: LaneTask, category: str, action: str, payload: 
         return Proposal("no_connector", f"No {category} connector is set up for this agency.")
     if acc.status != "connected":
         return Proposal("no_connector", f"{acc.label} is {acc.status.replace('_', ' ')}.")
-    v = steward.evaluate(s, steward.ActionRequest(
-        agency_id=agency_id, connector_id=acc.connector_id, action=action, lane=task.lane, recipients=recipients,
-        recipient_ids=[str(subject_user_id)] if subject_user_id else [], consent_ok=consent_ok,
-        is_message=is_message, params={"key": key}))
-    task.policy_basis = f"v{v.policy_version} {v.rule}: {v.reason}"
-    if v.outcome in ("allow", "draft"):
-        ob = Outbox(agency_id=agency_id, task_id=task.id, connector_id=acc.connector_id, account_id=acc.id,
-                    action=action, idempotency_key=key, payload=payload, subject_user_id=subject_user_id,
-                    status="pending" if v.outcome == "allow" else "draft", policy_version=v.policy_version)
-        s.add(ob)
-        s.flush()
-        return Proposal("queued" if v.outcome == "allow" else "draft", v.reason, ob, policy_version=v.policy_version)
-    return Proposal(v.outcome, v.reason, defer_until=v.defer_until, policy_version=v.policy_version)
+    payload = dict(payload)
+    ctx = hooks.HookContext(s=s, agency_id=agency_id, lane=task.lane, connector_id=acc.connector_id, action=action,
+                            recipients=recipients, recipient_ids=[str(subject_user_id)] if subject_user_id else [],
+                            consent_ok=consent_ok, is_message=is_message, payload=payload, skill=skill,
+                            facts=facts or {}, audience_public=audience_public, params={"key": key})
+    before = hooks.run_before(ctx)
+    task.policy_basis = f"v{before.policy_version} {before.rule}: {before.reason}"
+    if before.outcome not in ("allow", "draft"):
+        return Proposal(before.outcome, before.reason, defer_until=before.defer_until,
+                        policy_version=before.policy_version, hooks=before.briefs())
+    ob = Outbox(agency_id=agency_id, task_id=task.id, connector_id=acc.connector_id, account_id=acc.id,
+                action=action, idempotency_key=key, payload=ctx.payload, subject_user_id=subject_user_id,
+                status="pending" if before.outcome == "allow" else "draft", policy_version=before.policy_version)
+    s.add(ob)
+    s.flush()
+    after = hooks.run_after(s, task=task, outbox=ob, hook_ctx=ctx, before=before)
+    briefs = before.briefs() + [r.brief() for r in after]
+    if any(r.outcome != "pass" for r in after):
+        return Proposal("review", ob.last_error, ob, policy_version=before.policy_version, hooks=briefs)
+    return Proposal("queued" if before.outcome == "allow" else "draft", before.reason, ob,
+                    policy_version=before.policy_version, hooks=briefs)
