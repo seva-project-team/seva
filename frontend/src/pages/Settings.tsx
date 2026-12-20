@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, ApiError, when } from "../api";
 import { useT } from "../i18n";
 import { Action, Badge, Field, State, Tabs, useApi } from "../components/ui";
+import { ConnectorAccountDetails } from "../components/ConnectorAccountDetails";
 
 const BASE = "/api/agency/settings";
 
@@ -256,7 +257,7 @@ export function Connectors() {
     <State loading={loading} error={error}>
       <p className="muted">{t("Simulated connectors behave like real ones (consent checks, retries, idempotency) but never contact anyone.")}</p>
       <div className="grid">
-        {data?.map(({ manifest: m, state, accounts }) => (
+        {data?.map(({ manifest: m, state, accounts, routes }) => (
           <div className="card stack" key={m.id}>
             <div className="spread"><h3>{m.name}</h3><Badge status={state} label={state.replace("_", " ")} /></div>
             <div className="small muted">{m.category} · {m.provider} {m.mcp && "· MCP"}</div>
@@ -273,6 +274,7 @@ export function Connectors() {
                 </div>
                 {a.status !== "connected" && <p className="small muted" data-testid={`connector-reason-${a.id}`}>{t("Reconnect this account to test it or let agents use it.")}</p>}
                 {result[a.id] && <pre>{JSON.stringify(result[a.id], null, 1)}</pre>}
+                <ConnectorAccountDetails base={BASE} account={a} options={routes ?? []} onSaved={reload} />
               </div>
             ))}
             {m.implemented && (adding === m.id ? (
