@@ -267,6 +267,36 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
   });
 }
 
+// Covers: REQ-NGO-001
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`registration wizard resumes after a reload, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "nikhil@seva.demo");
+    await setLang(page, lang);
+    // a draft saved earlier up to the administrator step
+    const d = await page.request.post("/api/agencies/wizard", { headers: H,
+      data: { data: { name: `Wizard Check ${label} (fictional)`, region: "Sagara", timezone: "Asia/Kolkata" } } }).then((r) => r.json());
+    await page.request.put(`/api/agencies/${d.id}/wizard/admin`, { headers: H, data: { data: {
+      responsible_admin: "Nikhil (fictional)", admin_role: "Secretary", evidence_note: "Society certificate (simulated)" } } });
+    await page.goto("/register-agency");
+    const heading = (en: string, kn: string) => page.getByRole("heading", { level: 2, name: lang === "kn" ? kn : en });
+    await expect(heading("Policies", "ನೀತಿಗಳು")).toBeVisible();
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `register-wizard-${label}-${lang}`);
+    await page.getByRole("button", { name: lang === "kn" ? "ಉಳಿಸಿ ಮುಂದುವರಿಸಿ" : "Save and continue" }).click();
+    await expect(heading("Integrations", "ಸಂಯೋಜನೆಗಳು")).toBeVisible();
+    await page.reload(); // closing halfway: the same step comes back
+    await expect(heading("Integrations", "ಸಂಯೋಜನೆಗಳು")).toBeVisible();
+    await page.getByRole("button", { name: lang === "kn" ? "ಉಳಿಸಿ ಮುಂದುವರಿಸಿ" : "Save and continue" }).click();
+    await page.getByRole("button", { name: lang === "kn" ? "ಪರೀಕ್ಷಾ ಕಾರ್ಯಪ್ರವಾಹ ನಡೆಸಿ" : "Run the test workflow" }).click();
+    await expect(page.getByRole("list", { name: lang === "kn" ? "ಪರೀಕ್ಷಾ ಫಲಿತಾಂಶಗಳು" : "Test results" })).toBeVisible();
+    await noSeriousA11yIssues(page);
+    await page.getByRole("button", { name: lang === "kn" ? "ಪರಿಶೀಲನೆಗೆ ಸಲ್ಲಿಸಿ" : "Submit for review" }).click();
+    await expect(page.getByRole("status").filter({ hasText: lang === "kn" ? "ಪರಿಶೀಲನೆಗೆ ಸಲ್ಲಿಸಲಾಗಿದೆ" : "Submitted for review" })).toBeVisible();
+  });
+}
+
 // Covers: REQ-NGO-007
 test("switching workspace leaves no roster of the previous agency on screen", async ({ page }) => {
   await page.setViewportSize(DESKTOP);

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { api } from "../api";
-import { useMe } from "../App";
 import { useT } from "../i18n";
-import { Action, Badge, csv, Field, State, useApi } from "../components/ui";
+import { Action, Badge, State, useApi } from "../components/ui";
 
 export function PlatformPage() {
   const { t } = useT();
@@ -42,33 +41,5 @@ export function PlatformPage() {
   );
 }
 
-export function RegisterAgency() {
-  const { t } = useT();
-  const { refresh } = useMe();
-  const [f, setF] = useState({ name: "", agency_type: "ngo", region: "Shivamogga", language: "kn", causes: "", registration_number: "", membership_policy: "approval" });
-  const [done, setDone] = useState<string | null>(null);
-  return (
-    <>
-      <h1>{t("Register an organization")}</h1>
-      <p className="muted">{t("You'll become its administrator. A platform reviewer checks it before it can publish opportunities.")}</p>
-      {done ? <div className="notice ok">Submitted for review (state: {done}). Switch to the organization from the workspace menu to set it up meanwhile.</div> : (
-        <div className="card stack">
-          <Field label={t("Organization name")}><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-          <div className="row">
-            <Field label={t("Type")}>
-              <select value={f.agency_type} onChange={(e) => setF({ ...f, agency_type: e.target.value })}>
-                <option value="ngo">{t("NGO")}</option><option value="trust">{t("Trust")}</option><option value="nss_unit">{t("NSS unit")}</option><option value="foundation">{t("Foundation")}</option><option value="community_group">{t("Community group")}</option>
-              </select>
-            </Field>
-            <Field label={t("Region")}><input value={f.region} onChange={(e) => setF({ ...f, region: e.target.value })} /></Field>
-            <Field label={t("Main language")}><select value={f.language} onChange={(e) => setF({ ...f, language: e.target.value })}><option value="kn">{t("Kannada")}</option><option value="en">{t("English")}</option></select></Field>
-          </div>
-          <Field label={t("Causes")} hint={t("Comma separated")}><input value={f.causes} onChange={(e) => setF({ ...f, causes: e.target.value })} /></Field>
-          <Field label={t("Registration number")} hint={t("For example an NGO Darpan id. Checking it is simulated in this demo.")}><input value={f.registration_number} onChange={(e) => setF({ ...f, registration_number: e.target.value })} /></Field>
-          <Field label={t("Who can join")}><select value={f.membership_policy} onChange={(e) => setF({ ...f, membership_policy: e.target.value })}><option value="approval">{t("People ask, a coordinator approves")}</option><option value="open">{t("Anyone can join")}</option></select></Field>
-          <Action onRun={async () => { const r = await api.post("/api/agencies/register", { ...f, causes: csv(f.causes), submit: true }); setDone(r.state); await refresh(); }}>{t("Submit for review")}</Action>
-        </div>
-      )}
-    </>
-  );
-}
+// The resumable registration wizard lives in its own module (REQ-NGO-001).
+export { RegisterAgency } from "./RegisterWizard";
