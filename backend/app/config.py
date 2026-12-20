@@ -21,6 +21,14 @@ class Settings(BaseSettings):
     static_dir: str = ""  # built frontend, served by the API when set
     worker_poll_seconds: float = 1.0
     lease_seconds: int = 30
+    # Hosts a custom AI provider may point at (exact host or any subdomain). The platform reviewer adds to it;
+    # an NGO admin can't reach any other host. Comma-separated in the env var SEVA_AI_ENDPOINT_ALLOWLIST.
+    ai_endpoint_allowlist: str = ("openrouter.ai,api.sarvam.ai,cloud.olakrutrim.com,api.openai.com,"
+                                  "api.anthropic.com,generativelanguage.googleapis.com")
+
+    @property
+    def ai_allowlist(self) -> tuple[str, ...]:
+        return tuple(h.strip().lower() for h in self.ai_endpoint_allowlist.split(",") if h.strip())
 
     def check(self) -> None:
         """Refuse to start production with development defaults."""
