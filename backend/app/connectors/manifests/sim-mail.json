@@ -1,0 +1,110 @@
+{
+  "id": "sim-mail",
+  "version": "1.0.0",
+  "name": "Simulated Email",
+  "category": "email",
+  "provider": "Seva simulator",
+  "implemented": true,
+  "simulated": true,
+  "auth": {
+    "type": "demo_key",
+    "instructions": "Enter any value starting with sim-. No real mail is sent."
+  },
+  "config_schema": {
+    "fields": [
+      {
+        "key": "label",
+        "label": "Account label",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "sender_name",
+        "label": "Sender display name",
+        "type": "text",
+        "required": false
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "send_message",
+      "name": "Send email",
+      "description": "Send one email to one volunteer.",
+      "scopes": [
+        "mail.send"
+      ],
+      "risk": "medium",
+      "idempotent": true,
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "to",
+          "subject",
+          "body"
+        ],
+        "properties": {
+          "to": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "provider_ref": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "get_message",
+      "name": "Check delivery",
+      "description": "Read delivery status by reference.",
+      "scopes": [
+        "mail.read"
+      ],
+      "risk": "low",
+      "idempotent": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "provider_ref": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object"
+      }
+    }
+  ],
+  "webhooks": {
+    "supported": true,
+    "events": [
+      "message.replied",
+      "message.bounced"
+    ],
+    "signature": "HMAC-SHA256, 5 minute replay window"
+  },
+  "rate_limit": {
+    "per_minute": 120
+  },
+  "health_check": "ping",
+  "setup": [
+    "Choose a label.",
+    "Paste the demo key.",
+    "Pick which actions agents may use.",
+    "Run the connection test."
+  ]
+}
