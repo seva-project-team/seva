@@ -352,7 +352,52 @@ export function Privacy() {
         </div>
         <p className="small muted">{t("Revoking takes effect immediately: every message is re-checked just before it is sent.")}</p>
       </State>
+      <YourData />
     </>
+  );
+}
+
+/** Export, correction and deletion with a 30-day grace period (ADR-019, REQ-PRV-007). */
+export function YourData() {
+  const { t } = useT();
+  const st = useApi<any>("/api/me/data");
+  const [name, setName] = useState("");
+  const [saved, setSaved] = useState("");
+  const [confirmText, setConfirmText] = useState("");
+  const scheduled = st.data?.deletion_requested_at;
+  return (
+    <section className="stack" aria-labelledby="your-data">
+      <h2 id="your-data">{t("Your data")}</h2>
+      {scheduled && (
+        <div className="card notice warn" role="status" data-testid="deletion-scheduled">
+          <strong>{t("Your account will be deleted on")} {when(st.data.purge_on)}.</strong>
+          <p className="small">{t("Until then you can sign in and cancel. After that, your personal details are erased; the hours NGOs verified stay in their totals without your name.")}</p>
+          <Action onRun={async () => { await api.post("/api/me/data/delete/cancel"); st.reload(); }}>{t("Keep my account")}</Action>
+        </div>
+      )}
+      <div className="card stack">
+        <h3>{t("Download a copy")}</h3>
+        <p className="small muted">{t("Everything Seva holds about you, in one file: your account, profile, permissions, memberships, applications, commitments, verified hours and notifications. Passwords and keys are never included.")}</p>
+        <div><a className="btn secondary" href="/api/me/data/export" download="seva-my-data.json">{t("Download my data")}</a></div>
+      </div>
+      <div className="card stack">
+        <h3>{t("Correct your name")}</h3>
+        <Field label="Full name"><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>
+        <div className="row">
+          <Action disabled={!name.trim()} onRun={async () => { const r = await api.put<{ name: string }>("/api/me/data/name", { name }); setSaved(r.name); setName(""); }}>{t("Save name")}</Action>
+          {saved && <span className="small" role="status">{t("Saved")}: {saved}</span>}
+        </div>
+        <p className="small muted">{t("Skills, languages and availability are corrected on your Profile page.")}</p>
+      </div>
+      {!scheduled && (
+        <div className="card stack">
+          <h3>{t("Delete your account")}</h3>
+          <p className="small muted">{t("You stop appearing to NGOs straight away. After 30 days your personal details are erased, future commitments are cancelled (the NGO is told only that a place opened) and verified hours stay in NGO totals without your name. You can cancel any time before then.")}</p>
+          <Field label="Type DELETE to confirm"><input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" /></Field>
+          <div><Action className="danger" disabled={confirmText !== "DELETE"} onRun={async () => { await api.post("/api/me/data/delete", { confirm: confirmText }); setConfirmText(""); st.reload(); }}>{t("Delete my account")}</Action></div>
+        </div>
+      )}
+    </section>
   );
 }
 
