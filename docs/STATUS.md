@@ -44,7 +44,7 @@ deletion, invitation linking, browser tests for the M1 scenarios, automatic skil
 Design approved 2026-12-20; closing the §11.2 gaps one PR at a time. Done: phone + one-time code sign-in,
 AI provider catalogue (OpenRouter, Indian providers, custom provider), modern UI, conflict-proof generated files,
 agent skills and hooks (ADR-029), NGO skill wording and suggested skill changes, the measurement layer for
-self-learning (outcome store, metrics, statistics, hard limits, Insights), dead-letter review (REQ-REL-002), shared lane
+self-learning (outcome store, metrics, statistics, hard limits, Insights), dead-letter review (REQ-REL-002), tests for the repository rules, workspace switching and disconnected-connector states (REQ-OPS-001, REQ-OPS-005, REQ-QA-005, REQ-NGO-007, REQ-UIX-003), shared lane
 lifecycle (ADR-009). Next: the self-learning loop (ADR-030), data workflows, invitation linking, PWA shell, Manager suggestions;
 then passport certificates and simple Insights charts.
 
