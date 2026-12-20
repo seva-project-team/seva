@@ -1,8 +1,9 @@
 # AGENTS.md: how to build Seva
 
 This is the single source of rules for anyone (human or AI agent) changing this repository.
-`CLAUDE.md` only points here. Design decisions and ADRs live in the arc42 design document:
-https://claude.ai/artifact/NVkKcAXB1yppjasxhVfNmV. The requirements are `docs/SEVA_MASTER_PROMPT_V2.md`.
+`CLAUDE.md` only points here. Design decisions live in `docs/architecture/`: the arc42 design document with C4 diagrams and the ADRs
+(shared draft: https://claude.ai/artifact/NVkKcAXB1yppjasxhVfNmV). Requirements: `docs/SEVA_MASTER_PROMPT_V2.md`.
+**No implementation starts until the ADRs it depends on are accepted there.**
 
 ## 1. Golden rule: deterministic first
 
@@ -80,5 +81,5 @@ production build → Docker image build. A red pipeline blocks merging.
 ## 7. Keeping context
 
 - Update `docs/STATUS.md` (what works, tests, next task, blockers) at the end of each working session.
-- Record a new architectural decision as an ADR in the design document before building it.
+- Record a new architectural decision as an ADR in `docs/architecture/` before building it.
 - Commit messages: imperative summary line, then what and why.
