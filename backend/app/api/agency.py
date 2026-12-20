@@ -13,8 +13,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from ..clock import now
+from ..domain import matching
 from ..domain import placement as P
-from ..engine import booking, deadletter, goal, invitations, lifecycle, offline
+from ..engine import booking, broker, deadletter, goal, invitations, lifecycle, offline
 from ..engine import decisions as D
 from ..engine.manager import start_run_for_shift
 from ..models import (
@@ -194,6 +195,34 @@ def shift_detail(sid: uuid.UUID, db=Depends(staff_db)):
             "opportunity": {"id": str(o.id), "title": o.title, "status": o.status, "offer_policy": o.offer_policy,
                             "visibility": o.visibility, "venue_private": o.venue_private},
             "people": people, "run_id": str(run.id) if run else None}
+
+
+@router.get("/shifts/{sid}/matches")
+def shift_matches(sid: uuid.UUID, db=Depends(staff_db)):
+    """Suggested people for an open shift, best first, with the factors behind each rank (REQ-MKT-003).
+
+    Members are named as they shared themselves with this NGO; marketplace volunteers stay anonymous until they
+    accept. Nobody's absence is explained: a clash with another NGO looks the same as not being suggested."""
+    ctx, s = db
+    sh = s.get(Shift, sid)  # RLS: another NGO's shift is simply not found
+    if not sh:
+        raise HTTPException(404, "Not found.")
+    shared = {m.user_id: m.shared_profile for m in s.execute(select(Membership).where(
+        Membership.agency_id == sh.agency_id, Membership.status == "active")).scalars()}
+    out, market_no = [], 0
+    for c in broker.match(sid, include_marketplace=True)[:10]:
+        if c.member:
+            name = (shared.get(c.user_id) or {}).get("display_name", "Volunteer")
+        else:
+            market_no += 1
+            name = f"Marketplace volunteer {market_no}"
+        out.append({"key": str(c.user_id) if c.member else f"market-{market_no}", "name": name, "member": c.member,
+                    "score": c.score, "reason": c.reason,
+                    "factors": [{"code": f.code, "text": f.text, "value": f.value, "points": round(f.points, 3)}
+                                for f in c.factors]})
+    return {"weights_version": matching.WEIGHTS_VERSION, "seats_open": max(0, sh.capacity - sum(
+        1 for _ in s.execute(select(Commitment.id).where(Commitment.shift_id == sid,
+                                                        Commitment.status == "confirmed")))), "matches": out}
 
 
 @router.post("/applications/{aid}/offer")
