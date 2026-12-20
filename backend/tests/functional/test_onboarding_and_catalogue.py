@@ -84,3 +84,17 @@ def test_planned_live_connectors_cannot_be_activated():
     r = lakshmi.post("/api/agency/settings/connectors", headers=H,
                      json={"connector_id": "whatsapp-business", "secret": "real-token", "config": {"label": "x"}})
     assert r.status_code == 400 and "planned" in r.json()["detail"].lower()
+
+
+# Covers: REQ-QA-001 REQ-IDN-002
+def test_duplicate_registration_is_refused_without_creating_a_second_account():
+    body = {"name": "Asha again (fictional)", "email": "ASHA@seva.demo", "password": "long-enough-1",
+            "adult_confirmed": True}
+    r = TestClient(app).post("/api/auth/signup", headers=H, json=body)
+    assert r.status_code == 409
+    from sqlalchemy import func, select
+
+    from app.db import session_scope
+    from app.models import User
+    with session_scope(bypass_rls=True) as s:
+        assert s.execute(select(func.count()).select_from(User).where(User.email == "asha@seva.demo")).scalar() == 1

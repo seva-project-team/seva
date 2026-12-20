@@ -34,8 +34,8 @@ Krutrim and AI4Bharat IndicTrans2 (ADR-027); custom providers are address-checke
 
 ## Known gaps
 
-The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2 (admin MFA,
-Manager suggestions, passport certificates, the self-learning loop, automatic skill suggestions, Kannada review). M1 requirements without a test:
+The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2
+(Manager suggestions, passport certificates, the self-learning loop, automatic skill suggestions, Kannada review). M1 requirements without a test:
 `docs/requirements/untested-m1.txt` (only shrinks; trimmed in cleanup PRs). Full matrix: `make trace` or the CI artifact.
 
 ## Next task
@@ -48,7 +48,8 @@ lifecycle (ADR-009), data export, correction and deletion with the 30-day purge 
 M1 scenario tests, migration round trip and dependency audits in CI, resumable NGO registration (REQ-NGO-001),
 scheduling lane with calendar holds (REQ-AGT-011), connector accounts and routing (REQ-CON-002), goal composer
 (REQ-UIX-005), installable PWA with offline check-in (REQ-UIX-001), activity and impact charts (REQ-INS-001/002),
-verified invitation links (REQ-IDN-003). Next: admin MFA (REQ-IDN-004), then M2: Manager suggestions (ADR-021),
+verified invitation links (REQ-IDN-003), admin two-step sign-in (REQ-IDN-004), named tests for every
+REQ-QA-001 failure case and scenario D (REQ-QA-003). **M1: all 65 requirements have tests.** Next, M2: Manager suggestions (ADR-021),
 passport certificates and share links (REQ-PAS-001), skill suggestions from observed reply rates.
 
 ## Blockers
