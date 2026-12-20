@@ -134,6 +134,16 @@ def apply_security(op) -> None:
         for t in tables:
             op.execute(f"ALTER TABLE {t} ENABLE ROW LEVEL SECURITY")
             op.execute(f"CREATE POLICY scope_isolation ON {t} USING {expr} WITH CHECK {expr}")
+    # AI accounts: approved platform profiles are visible to everyone (secrets are encrypted and never returned);
+    # agency accounts to their agency; personal accounts to their owner. Only the platform creates platform rows.
+    see = ("(current_setting('app.bypass_rls', true) = 'on' OR scope = 'platform'"
+           " OR (scope = 'agency' AND agency_id::text = current_setting('app.agency_id', true))"
+           " OR (scope = 'personal' AND user_id::text = current_setting('app.user_id', true)))")
+    write = ("(current_setting('app.bypass_rls', true) = 'on'"
+             " OR (scope = 'agency' AND agency_id::text = current_setting('app.agency_id', true))"
+             " OR (scope = 'personal' AND user_id::text = current_setting('app.user_id', true)))")
+    op.execute("ALTER TABLE ai_accounts ENABLE ROW LEVEL SECURITY")
+    op.execute(f"CREATE POLICY scope_isolation ON ai_accounts USING {see} WITH CHECK {write}")
     # broker events: only the broker (worker) reads them; a workspace may emit events in its own name only
     op.execute("ALTER TABLE broker_events ENABLE ROW LEVEL SECURITY")
     op.execute(f"CREATE POLICY broker_read ON broker_events USING {BYPASS_ONLY} WITH CHECK {BYPASS_ONLY}")

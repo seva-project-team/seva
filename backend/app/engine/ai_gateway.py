@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from ..clock import now
 from ..connectors.sim import take_fault
-from ..models import AiAccount, AiCall, Run, Task
+from ..models import AiAccount, AiCall, LaneTask, WorkflowRun
 from ..providers import registry
 from ..providers.base import Credentials, GenerateRequest, ProviderError
 from ..security import decrypt_secret
@@ -52,9 +52,9 @@ def _cost(m, usage) -> float:
                   + (usage.output_tokens + usage.reasoning_tokens) * m.price_out_inr_per_mtok) / 1_000_000, 4)
 
 
-def generate(s: Session, *, agency_id: uuid.UUID, run: Run | None, task: Task | None, lane: str, purpose: str,
-             messages: list[dict], vars: dict, fallback_text: str, config: dict | None = None
-             ) -> tuple[str, dict]:
+def generate(s: Session, *, agency_id: uuid.UUID | None, run: WorkflowRun | None, task: LaneTask | None, lane: str,
+             purpose: str, messages: list[dict], vars: dict, fallback_text: str, config: dict | None = None,
+             user_id: uuid.UUID | None = None) -> tuple[str, dict]:
     """Returns (text, trace_summary). Never raises for model problems."""
     cfg = config or (run.config_snapshot.get(lane) if run else None) or {}
     base = {"lane": lane, "purpose": purpose}
@@ -62,7 +62,7 @@ def generate(s: Session, *, agency_id: uuid.UUID, run: Run | None, task: Task | 
         return fallback_text, {**base, "provider": "deterministic", "model": "templates", "effort": "n/a"}
 
     attempts: list[tuple[dict, str]] = [(cfg, "")]
-    if run:
+    if run and agency_id:
         settings = ai_config.settings_version(s, agency_id, run.ai_settings_version)
         fb = (settings.fallback or {}) if settings else {}
         if fb.get("account_id"):
@@ -78,24 +78,30 @@ def generate(s: Session, *, agency_id: uuid.UUID, run: Run | None, task: Task | 
     for cur, why in attempts:
         if why and not last_reason:
             continue
-        text, trace, err = _try_one(s, agency_id, run, task, lane, purpose, messages, vars, cur,
+        text, trace, err = _try_one(s, agency_id, user_id, run, task, lane, purpose, messages, vars, cur,
                                     fallback_reason=(f"{why}: {last_reason}" if why else ""))
         if err is None:
             return text, trace
         last_reason = err
-    _record(s, agency_id, run, task, lane, purpose, cfg, {}, {}, ok=False, error=last_reason,
+    _record(s, agency_id, user_id, run, task, lane, purpose, cfg, {}, {}, ok=False, error=last_reason,
             fallback="no permitted fallback succeeded; used deterministic template")
     return fallback_text, {**base, "provider": "deterministic", "model": "templates", "effort": "n/a",
                            "note": f"Model unavailable ({last_reason}); deterministic template used."}
 
 
-def _try_one(s, agency_id, run, task, lane, purpose, messages, vars, cfg, fallback_reason=""):
+def _in_scope(acc: AiAccount, agency_id, user_id) -> bool:
+    """Agency work uses agency accounts; personal work uses personal or platform accounts. Never crossed."""
+    if agency_id is not None:
+        return acc.scope == "agency" and acc.agency_id == agency_id
+    return acc.scope == "platform" or (acc.scope == "personal" and acc.user_id == user_id)
+
+
+def _try_one(s, agency_id, user_id, run, task, lane, purpose, messages, vars, cfg, fallback_reason=""):
     if not cfg.get("valid", True):
         return None, None, f"configuration invalid: {cfg.get('problem')}"
-    acc = s.execute(select(AiAccount).where(AiAccount.id == uuid.UUID(cfg["account_id"]),
-                                            AiAccount.agency_id == agency_id)).scalar_one_or_none()
+    acc = s.execute(select(AiAccount).where(AiAccount.id == uuid.UUID(cfg["account_id"]))).scalar_one_or_none()
     # Re-check revocation right before the call: settings were pinned when the run started.
-    if not acc or acc.status != "connected":
+    if not acc or not _in_scope(acc, agency_id, user_id) or acc.status != "connected":
         return None, None, "AI account was disabled or removed after the run started"
     if month_spend(s, acc.id) >= float(acc.monthly_budget_inr):
         return None, None, "monthly AI budget exhausted"
@@ -115,19 +121,19 @@ def _try_one(s, agency_id, run, task, lane, purpose, messages, vars, cfg, fallba
     for attempt in range(MAX_RETRIES + 1):
         t0 = time.perf_counter()
         try:
-            if adapter.simulated and take_fault(agency_id, acc.provider_id) == "outage":
+            if adapter.simulated and agency_id and take_fault(agency_id, acc.provider_id) == "outage":
                 raise ProviderError("unavailable", "Simulated provider outage", retryable=True)
             res = adapter.generate(creds, req)
         except ProviderError as e:
             err = f"{e.kind}: {e}"
-            _record(s, agency_id, run, task, lane, purpose, cfg, _sanitize(adapter.build_wire_request(req, m))
+            _record(s, agency_id, user_id, run, task, lane, purpose, cfg, _sanitize(adapter.build_wire_request(req, m))
                     if m else {}, {}, ok=False, error=err, acc=acc, latency=int((time.perf_counter() - t0) * 1000),
                     fallback=fallback_reason)
             if not e.retryable or attempt == MAX_RETRIES:
                 return None, None, err
             continue
         cost = _cost(m, res.usage)
-        call = _record(s, agency_id, run, task, lane, purpose, cfg, _sanitize(res.wire_request),
+        call = _record(s, agency_id, user_id, run, task, lane, purpose, cfg, _sanitize(res.wire_request),
                        {"text": res.text[:400]}, ok=True, acc=acc, latency=res.latency_ms, usage=res.usage,
                        cost=cost, applied=res.applied_effort, fallback=fallback_reason)
         if run:
@@ -141,10 +147,10 @@ def _try_one(s, agency_id, run, task, lane, purpose, messages, vars, cfg, fallba
     return None, None, err
 
 
-def _record(s, agency_id, run, task, lane, purpose, cfg, request, response, *, ok, error="", acc=None,
+def _record(s, agency_id, user_id, run, task, lane, purpose, cfg, request, response, *, ok, error="", acc=None,
             latency=0, usage=None, cost=0.0, applied="", fallback=""):
     call = AiCall(
-        agency_id=agency_id, run_id=run.id if run else None, task_id=task.id if task else None, lane=lane,
+        agency_id=agency_id, user_id=None if agency_id else user_id, run_id=run.id if run else None, task_id=task.id if task else None, lane=lane,
         purpose=purpose, provider_id=cfg.get("provider_id", "?"), account_id=acc.id if acc else None,
         account_label=cfg.get("account_label", ""), model=cfg.get("model", ""),
         requested_effort=cfg.get("effort", "provider_default"), applied_effort=applied or "-",
