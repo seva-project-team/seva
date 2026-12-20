@@ -183,3 +183,29 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
     await shot(page, `insights-${label}-${lang}`);
   });
 }
+
+// Covers: REQ-AGT-003
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`lane lifecycle on a run, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "lakshmi@seva.demo");
+    await setLang(page, lang);
+    const ws = await page.request.get("/api/me").then((r) => r.json());
+    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    let runs = await page.request.get("/api/agency/runs").then((r) => r.json());
+    if (!runs.length) {
+      const ov = await page.request.get("/api/agency/overview").then((r) => r.json());
+      await page.request.post(`/api/agency/shifts/${ov.upcoming[0].shift_id}/agent`, { headers: H });
+      await page.request.post("/api/demo/tick", { headers: H });
+      runs = await page.request.get("/api/agency/runs").then((r) => r.json());
+    }
+    await page.goto(`/agents/${runs[0].id}`);
+    const steps = page.getByRole("list", { name: lang === "kn" ? "ಜೀವನಚಕ್ರ" : "Lifecycle" }).first();
+    await expect(steps).toBeVisible();
+    await expect(steps.locator("li[aria-current=step]")).toHaveCount(1);
+    await expect(page.getByText(lang === "kn" ? /ಮರುಪ್ರಯತ್ನಗಳು: \d+\/\d+/ : /Retries: \d+\/\d+/).first()).toBeVisible();
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `run-lifecycle-${label}-${lang}`);
+  });
+}

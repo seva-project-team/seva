@@ -872,7 +872,7 @@ The detailed acceptance criteria for each requirement live in [`docs/requirement
 
 ## 11. Risks and technical debt
 
-The code already follows the V2 model; the remaining gaps (admin MFA, PWA install and offline check-in, the shared lane lifecycle, dead-letter review, data rights workflows) are listed in 11.2. The largest risk is that NGO workflows are assumed from desk research, not field interviews.
+The code already follows the V2 model; the remaining gaps (admin MFA, PWA install and offline check-in, dead-letter review, data rights workflows) are listed in 11.2. The largest risk is that NGO workflows are assumed from desk research, not field interviews.
 
 ### 11.1 Risks
 
@@ -901,7 +901,6 @@ suites. What still differs from the accepted ADRs:
 | --- | --- | --- |
 | Phone + one-time code sign-in (simulated SMS) and its rate limits are built; admin MFA is not | ADR-023, REQ-IDN-004 | Add MFA for agency and platform admins; connect a real SMS provider only with the owner's approval |
 | Design system, bottom tab bar and 44 px targets are built (ADR-028); the app is not yet installable: no manifest, service worker or offline check-in | ADR-020, REQ-UIX-001 | Add the PWA manifest, service worker and offline check-in queue |
-| Lanes are handler functions with a `step` field, not the full observe → plan → authorize → execute → validate → reconcile → report contract | ADR-009, REQ-AGT-003 | Refactor lanes onto one shared lifecycle; keep the existing tests green |
 | Failed jobs retry with backoff, but there is no dead-letter review screen | ADR-003, REQ-REL-002 | Add dead-letter queue view and replay for admins |
 | Manager suggestions are designed only | ADR-021 | Add `manager_suggestions` table (RLS), lane inbox, accept/edit/dismiss, Steward check |
 | Passport shows verified totals; no certificates or share links | ADR-018, REQ-PAS-001 | First after M1 |
