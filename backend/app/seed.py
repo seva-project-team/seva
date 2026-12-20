@@ -10,6 +10,7 @@ Demo identities (password for all: `seva-demo`), local use only:
   ravi@seva.demo       volunteers for A, coordinates B (dual role)
   asha@seva.demo       volunteer; one account, member of A, can join B (open membership)
   nikhil@seva.demo     signed up, no NGO membership yet
+  + past verified service (Asha, Ravi, Meena, Arjun) at A, B and a third NGO, so Passport has history
   + six discoverable volunteers used by the matching agent
 """
 
@@ -18,23 +19,28 @@ from __future__ import annotations
 import sys
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 
-from .clock import IST, now
+from .clock import IST, now, real_now
 from .config import get_settings
 from .db import session_scope
-from .domain.placement import share_preview
-from .engine import steward
+from .domain.placement import Actor, share_preview, verify_attendance
+from .engine import outcomes, steward
 from .models import (
     Agency,
     AgencyTransition,
     AiAccount,
     AiSettingsVersion,
+    Application,
+    Attendance,
+    Commitment,
     ConnectorAccount,
     ConsentGrant,
     Membership,
+    Offer,
     Opportunity,
     PolicyVersion,
+    ServiceRecord,
     Shift,
     User,
     VolunteerProfile,
@@ -148,6 +154,61 @@ def _opportunity(s, a, title, **kw):
     return o, True
 
 
+def _set_clock(s, when) -> None:
+    """Point the simulated clock at a past moment (None: back to real time). Demo seed only."""
+    off = 0 if when is None else int((when - real_now()).total_seconds())
+    s.execute(text("update sim_clock set offset_seconds = :o where id = 1"), {"o": off})
+
+
+def _history(s, a, title, cause, skills, coordinator, past, people):
+    """Completed past events with coordinator-verified attendance (the real verification path).
+
+    past: list of (days_ago, start_hour, hours). people: list of (user, minutes or None for the full shift).
+    """
+    o = s.execute(select(Opportunity).where(Opportunity.agency_id == a.id, Opportunity.title == title)
+                  ).scalar_one_or_none()
+    if o:
+        return
+    today = now(s).astimezone(IST).replace(minute=0, second=0, microsecond=0)
+    o = Opportunity(agency_id=a.id, title=title, description=f"{title} (past event, demo history).", cause=cause,
+                    skills=skills, languages=["kn", "en"], mode="onsite", area="Shivamogga", visibility="public",
+                    status="completed", published_at=today - timedelta(days=max(d for d, _, _ in past) + 7),
+                    offer_policy="manual")
+    s.add(o)
+    s.flush()
+    actor = Actor(f"user:{coordinator.id}", coordinator.id)
+    for days_ago, hour, hours in past:
+        start = (today - timedelta(days=days_ago)).replace(hour=hour)
+        sh = Shift(agency_id=a.id, opportunity_id=o.id, starts_at=start, ends_at=start + timedelta(hours=hours),
+                   capacity=len(people), status="completed")
+        s.add(sh)
+        s.flush()
+        for u, minutes in people:
+            app = Application(agency_id=a.id, shift_id=sh.id, user_id=u.id, status="accepted", source="self",
+                              created_at=start - timedelta(days=4), updated_at=start - timedelta(days=2))
+            s.add(app)
+            s.flush()
+            offer = Offer(agency_id=a.id, application_id=app.id, shift_id=sh.id, user_id=u.id, status="consumed",
+                          expires_at=start - timedelta(days=1), consumed_at=start - timedelta(days=2),
+                          created_at=start - timedelta(days=3))
+            s.add(offer)
+            c = Commitment(agency_id=a.id, shift_id=sh.id, user_id=u.id, application_id=app.id,
+                           created_at=start - timedelta(days=2))
+            s.add(c)
+            s.flush()
+            # signals are stamped with the (simulated) clock, so set it back to when each step happened:
+            # offer and acceptance days before, attendance verified an hour after the shift
+            _set_clock(s, offer.created_at)
+            outcomes.record(s, agency_id=a.id, signal="offer_made", subject=f"offer:{offer.id}",
+                            dedupe_key=f"seed:offer_made:{offer.id}")
+            _set_clock(s, offer.consumed_at)
+            outcomes.record(s, agency_id=a.id, signal="offer_accepted", subject=f"offer:{offer.id}",
+                            dedupe_key=f"seed:offer_accepted:{offer.id}")
+            _set_clock(s, sh.ends_at + timedelta(hours=1))
+            verify_attendance(s, c.id, True, actor, minutes)
+            _set_clock(s, None)
+
+
 def run() -> None:
     if not get_settings().demo_enabled:
         print("Refusing to seed demo data when SEVA_ENV=production.")
@@ -221,6 +282,36 @@ def run() -> None:
                      area="Shivamogga", venue_private="B library, Gopala (fictional)", visibility="public",
                      status="published", published_at=now(s), offer_policy="manual",
                      shifts=[(at(10), at(12), 4), (at(14), at(16), 4)])
+
+        # Past verified service, so the Passport and Insights have something to show. Asha has hours at A and C,
+        # Ravi at A, Meena at A and C, Arjun at A. One of Asha's records was corrected (lineage in Passport).
+        c, _ = _agency(s, "sahyadri-green", "Sahyadri Green Collective (fictional)", ["environment"], "open")
+        sunita, _ = _user(s, "sunita@seva.demo", "Sunita Kamath")
+        _member(s, sunita, c, ["admin", "coordinator"])
+        meena = s.execute(select(User).where(User.email == "meena@seva.demo")).scalar_one()
+        arjun = s.execute(select(User).where(User.email == "arjun@seva.demo")).scalar_one()
+        _member(s, asha, c, ["volunteer"], p_asha)
+        _member(s, meena, c, ["volunteer"], s.get(VolunteerProfile, meena.id))
+        _history(s, a, "Exam revision: Class 10 maths", "education", ["maths", "teaching"], lakshmi,
+                 [(70, 9, 2), (56, 9, 2), (42, 9, 2), (28, 9, 3)], [(asha, None), (ravi, None), (meena, None)])
+        _history(s, a, "Library reading circle", "education", ["teaching"], lakshmi,
+                 [(63, 15, 2), (35, 15, 2), (14, 15, 2)], [(asha, None), (arjun, 90)])
+        _history(s, a, "Computer lab setup day", "digital literacy", ["computers"], lakshmi,
+                 [(21, 10, 4)], [(asha, None), (arjun, None)])
+        _history(s, c, "Tunga riverbank clean-up", "environment", ["outdoor"], sunita,
+                 [(49, 7, 3), (7, 7, 3)], [(asha, None), (meena, None)])
+        _history(s, c, "Seed ball workshop for children", "environment", ["teaching"], sunita,
+                 [(30, 10, 2)], [(asha, None)])
+        corrected = s.execute(select(Commitment).join(Shift, Shift.id == Commitment.shift_id)
+                              .join(Opportunity, Opportunity.id == Shift.opportunity_id)
+                              .where(Opportunity.title == "Library reading circle", Commitment.user_id == asha.id)
+                              .order_by(Shift.starts_at.desc())).scalars().first()
+        if corrected and s.execute(select(func.count()).select_from(ServiceRecord).join(
+                Attendance, Attendance.id == ServiceRecord.attendance_id)
+                .where(Attendance.commitment_id == corrected.id)).scalar() == 1:
+            _set_clock(s, s.get(Shift, corrected.shift_id).ends_at + timedelta(days=1))
+            verify_attendance(s, corrected.id, True, Actor(f"user:{lakshmi.id}", lakshmi.id), 90)
+            _set_clock(s, None)
         print(f"Seeded. Demo Saturday: {sat.date()} (IST). Password for demo identities: {PASSWORD}")
 
 

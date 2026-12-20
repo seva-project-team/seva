@@ -25,6 +25,9 @@ def test_scenario_d_one_account_two_ngos_private_conflict_and_isolation():
     asha = client_for("asha@seva.demo")  # Asha plays Priya: an independent volunteer account
     lakshmi, farah = staff("lakshmi@seva.demo", a), staff("farah@seva.demo", b)
     assert asha.post(f"/api/organizations/{b}/join", json={}, headers=H).json()["status"] == "active"
+    # the seed gives Asha past verified service; this scenario adds to it
+    base = asha.get("/api/me/passport").json()["total_minutes"]
+    a_base, b_base = (c.get("/api/agency/hours").json()["total_minutes"] for c in (lakshmi, farah))
 
     # 1. a clash with NGO A is caught; NGO B learns nothing about A
     o1 = apply_and_offer(asha, lakshmi, shifts["Saturday maths tutoring"][0])
@@ -47,9 +50,9 @@ def test_scenario_d_one_account_two_ngos_private_conflict_and_isolation():
             if p["commitment_status"] == "confirmed" and "Asha" in p["name"]:
                 ngo.post(f"/api/agency/commitments/{p['commitment_id']}/attendance", json={"present": True},
                          headers=H).raise_for_status()
-    assert asha.get("/api/me/passport").json()["total_minutes"] == 240
-    assert lakshmi.get("/api/agency/hours").json()["total_minutes"] == 120
-    assert farah.get("/api/agency/hours").json()["total_minutes"] == 120
+    assert asha.get("/api/me/passport").json()["total_minutes"] == base + 240
+    assert lakshmi.get("/api/agency/hours").json()["total_minutes"] == a_base + 120
+    assert farah.get("/api/agency/hours").json()["total_minutes"] == b_base + 120
 
     # 3. NGO A cannot read her calendar, her B membership, B's shifts or B's AI configuration
     a_view = str(lakshmi.get("/api/agency/members").json()) + str(
@@ -64,7 +67,7 @@ def test_scenario_d_one_account_two_ngos_private_conflict_and_isolation():
     assert asha.post(f"/api/organizations/{a}/leave", headers=H).status_code == 200
     mems = {m["agency_id"]: m["status"] for m in asha.get("/api/me").json()["memberships"]}
     assert mems[str(a)] == "left" and mems[str(b)] == "active"
-    assert asha.get("/api/me/passport").json()["total_minutes"] == 240
+    assert asha.get("/api/me/passport").json()["total_minutes"] == base + 240
 
 
 # Covers: REQ-QA-001 REQ-IDN-008
