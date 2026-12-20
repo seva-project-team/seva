@@ -908,7 +908,8 @@ suites. What still differs from the accepted ADRs:
 | No export, correction or deletion workflows; no 30-day purge job | ADR-019, REQ-PRV-007 | Build the M1 workflows and the purge job |
 | No verified invitation linking (NGO invites a person by phone or email) | REQ-IDN-003 | Add invitation tokens that link to an existing account |
 | No Insights charts | ADR-024 | First after M1 |
-| No browser (end-to-end UI) tests | REQ-QA-001 | Add Playwright tests for the M1 demo scenarios |
+| Browser tests cover the design system and the message skills screen, not yet the M1 demo scenarios | REQ-QA-001 | Add Playwright tests for the M1 demo scenarios |
+| Skills and hooks are built (seven skills, the before/after/event hook pipeline, the invitation lane uses them); NGO wording changes and Manager-suggested skill changes are not | ADR-029, REQ-SKL-004, REQ-SKL-005 | Add agency-scoped skill versions (RLS) checked by the same hooks, with rollback, and route skill changes through Manager suggestions |
 | Kannada text is machine-drafted | REQ-UIX-002 | Native-speaker review |
 
 The full list of M1 requirements that have no test yet is `docs/requirements/untested-m1.txt`; CI keeps it from

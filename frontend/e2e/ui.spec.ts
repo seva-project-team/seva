@@ -122,3 +122,25 @@ test("demo controls stay folded and confirm simulated actions with a toast", asy
   // Radix also mirrors the text into a screen-reader announcer, so look inside the visible toast only
   await expect(page.locator(".toast").getByText("The worker ran once.")).toBeVisible();
 });
+
+// Covers: REQ-SKL-002 REQ-SKL-009
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`message skills preview, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "lakshmi@seva.demo");
+    await setLang(page, lang);
+    const ws = await page.request.get("/api/me").then((r) => r.json());
+    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    await page.goto("/settings");
+    const tab = page.getByRole("tab", { name: lang === "kn" ? "ಸಂದೇಶ ಕೌಶಲಗಳು" : "Message skills" });
+    await tab.focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: lang === "kn" ? "ಮುನ್ನೋಟ" : "Preview" }).click();
+    const card = page.getByTestId("skill-preview");
+    await expect(card).toContainText("ನಮಸ್ಕಾರ Priya"); // first-time helper, Kannada, WhatsApp by default
+    await expect(page.locator("ol").first()).toContainText("steward_verdict");
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `settings-skills-${label}-${lang}`);
+  });
+}
