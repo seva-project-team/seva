@@ -49,7 +49,7 @@ dependencies come from lock files.
 | Sign in as | Role | Try this |
 |---|---|---|
 | Asha | Volunteer | Join *Tunga Digital Seva*, apply to both Saturday shifts and accept the first offer. The second one is refused, and only Asha sees why. Then check *My calendar* and *Passport*. |
-| Lakshmi | Coordinator, Malnad Learning Trust | Open a shift to see **Suggested volunteers**, ranked with the reasons for each. Offer places, ask the agent to staff a shift, record attendance. |
+| Lakshmi | Coordinator, Malnad Learning Trust | Open *Sunday story reading for children* to see the **staffing board**: seats filled, who is at each stage (applied, invited, confirmed, waitlist), the coordinator, and a next step for each gap. Open any open shift to see **Suggested volunteers**, ranked with the reasons for each. Offer places, ask the agent to staff a shift, record attendance. |
 | Farah | Admin, Tunga Digital Seva | Her roster shows only her NGO's records. |
 | Ravi | Volunteer at one NGO, coordinator at the other | Switch between the two with the workspace menu. |
 | Nikhil | New volunteer, no NGO yet | Discover opportunities and join an NGO, or **Register an organization**. |
