@@ -8,7 +8,7 @@
 
 ## Context
 
-Vivek asked for a UI that is "sophisticated and production ready, following industry standards, modern, able to attract users". The mock thread wrote `docs/design-system.md` (tokens, typography, components, accessibility checklist) from the approved canvas prototype. The app used plain CSS with hand-rolled components, which were inconsistent and had gaps: the tabs had no arrow-key support and there was no menu or toast component.
+Siri Sanicum asked for a UI that is "sophisticated and production ready, following industry standards, modern, able to attract users". The mock thread wrote `docs/design-system.md` (tokens, typography, components, accessibility checklist) from the approved canvas prototype. The app used plain CSS with hand-rolled components, which were inconsistent and had gaps: the tabs had no arrow-key support and there was no menu or toast component.
 
 ## Decision
 

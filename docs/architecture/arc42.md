@@ -100,7 +100,7 @@ These five qualities matter most, in priority order. Section 10 turns each into 
 | NGO admin (for example Asha at NGO A) | Control members, connectors, budgets and what agents may do |
 | Platform reviewer and admin (the Seva team) | Verify NGOs, watch service health, handle abuse, without seeing volunteer records |
 | Student team and VTU evaluators | A design they can explain and a demo that runs without paid credentials |
-| Project lead (Vivek) | A product that follows the ten principles and can grow into a real pilot |
+| Project lead (Siri Sanicum) | A product that follows the ten principles and can grow into a real pilot |
 
 ## 2. Architecture constraints
 
