@@ -121,7 +121,9 @@ jobs:
       - name: Start the API serving the build
         working-directory: backend
         run: |
-          SEVA_STATIC_DIR=$GITHUB_WORKSPACE/frontend/dist nohup uv run uvicorn app.main:app --port 8000 > /tmp/api.log 2>&1 &
+          # Run the venv binary, not `uv run`: a long-lived uv process holds the uv cache lock and
+          # setup-uv's post-job `uv cache prune` then times out after 300 s and fails the job.
+          SEVA_STATIC_DIR=$GITHUB_WORKSPACE/frontend/dist nohup .venv/bin/uvicorn app.main:app --port 8000 > /tmp/api.log 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:8000/api/health && break; sleep 1; done
       - name: Browser
         working-directory: frontend
@@ -136,6 +138,9 @@ jobs:
       - name: API log on failure
         if: failure()
         run: cat /tmp/api.log
+      - name: Stop the API
+        if: always()
+        run: pkill -f "uvicorn app.main:app" || true
 
   image:
     runs-on: ubuntu-24.04
