@@ -12,13 +12,14 @@ import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 
 from ..clock import IST, now
 from ..db import session_scope, set_scope
 from ..domain import placement as P
-from ..engine import invitations
+from ..engine import datarights, invitations
 from ..models import (
     Agency,
     AiAccount,
@@ -417,3 +418,62 @@ def invitation_accept(token: str, request: Request):
             return invitations.accept(s, token, s.get(User, user.id))
         except invitations.InvitationError as e:
             raise HTTPException(e.status, str(e)) from e
+
+
+# ---------------------------------------------------------------- your data (ADR-019, REQ-PRV-007)
+
+
+class NameIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+class DeleteIn(BaseModel):
+    confirm: str
+
+
+def _me(s, ctx) -> User:
+    return s.get(User, ctx.user.id)
+
+
+@router.get("/data")
+def data_status(db=Depends(personal_db)):
+    ctx, s = db
+    return datarights.status(_me(s, ctx))
+
+
+@router.get("/data/export")
+def data_export(db=Depends(personal_db)):
+    ctx, s = db
+    body = datarights.export(s, _me(s, ctx))
+    return JSONResponse(body, headers={"Content-Disposition": 'attachment; filename="seva-my-data.json"',
+                                       "Cache-Control": "no-store"})
+
+
+@router.put("/data/name")
+def data_name(body: NameIn, db=Depends(personal_db)):
+    ctx, s = db
+    try:
+        u = datarights.correct_name(s, _me(s, ctx), body.name)
+    except datarights.DataRightsError as e:
+        raise HTTPException(400, str(e)) from e
+    return {"name": u.name}
+
+
+@router.post("/data/delete")
+def data_delete(body: DeleteIn, db=Depends(personal_db)):
+    ctx, s = db
+    if body.confirm != "DELETE":
+        raise HTTPException(400, "Type DELETE to confirm.")
+    try:
+        return datarights.request_deletion(s, _me(s, ctx), keep_session=ctx.session_id)
+    except datarights.DataRightsError as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@router.post("/data/delete/cancel")
+def data_delete_cancel(db=Depends(personal_db)):
+    ctx, s = db
+    try:
+        return datarights.cancel_deletion(s, _me(s, ctx))
+    except datarights.DataRightsError as e:
+        raise HTTPException(409, str(e)) from e
