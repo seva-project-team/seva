@@ -44,6 +44,8 @@ If a test fails, explain why; never skip, delete or weaken a test to get green.
 1. **One volunteer identity, isolated NGOs.** NGO data is reached only in that NGO's scope. The API and
    worker connect as `seva_app` (not the table owner), so PostgreSQL row-level security always applies.
    New tables must be added to a table group in `app/models.py` and get a policy in `migrations/security.py`.
+   Session dependencies are always declared `Depends(staff_db, scope="function")` (likewise `personal_db` and
+   `admin_db`) so the write commits before the response is sent; `tests/unit/test_commit_before_response.py` checks it.
 2. **Private schedules.** No NGO may read another NGO's commitments or learn why someone declined.
    Overlap checks go through the `sched_*` SQL functions only.
 3. **Every state change is persisted** with a transition record (applications, offers, commitments, agencies).

@@ -20,7 +20,8 @@ from ..clock import IST, now
 from ..db import session_scope, set_scope
 from ..domain import placement as P
 from ..domain.passport import summarise as passport_summary
-from ..engine import datarights, invitations
+from ..domain.sharing import SharingError
+from ..engine import datarights, invitations, sharing
 from ..models import (
     Agency,
     AiAccount,
@@ -60,23 +61,39 @@ class ProfileIn(BaseModel):
     discoverable: bool = False
 
 
-def _profile_out(p: VolunteerProfile) -> dict:
-    return {"display_name": p.display_name, "skills": p.skills, "languages": p.languages, "causes": p.causes,
+NO_PROFILE = ("This account is set up for NGO work only, so it has no volunteer profile. "
+              "Use a volunteer account to join organizations or apply.")
+
+
+def _volunteer(s, user_id) -> VolunteerProfile:
+    """The caller's volunteer profile, or a clear 409 for staff-only accounts (issue #42). Staff-only accounts
+    (NGO admins, coordinators, the platform reviewer) are not given a profile automatically."""
+    p = s.get(VolunteerProfile, user_id)
+    if p is None:
+        raise HTTPException(409, NO_PROFILE)
+    return p
+
+
+def _profile_out(p: VolunteerProfile | None) -> dict:
+    if p is None:
+        return {"has_profile": False, "message": NO_PROFILE}
+    return {"has_profile": True, "display_name": p.display_name, "skills": p.skills, "languages": p.languages,
+            "causes": p.causes,
             "locality": p.locality, "remote_ok": p.remote_ok, "availability": p.availability,
             "weekly_hour_limit": p.weekly_hour_limit, "discoverable": p.discoverable,
             "assistant_mode": p.assistant_mode, "assistant_ai": p.assistant_ai}
 
 
 @router.get("/profile")
-def get_profile(db=Depends(personal_db)):
+def get_profile(db=Depends(personal_db, scope="function")):
     ctx, s = db
     return _profile_out(s.get(VolunteerProfile, ctx.user.id))
 
 
 @router.put("/profile")
-def put_profile(body: ProfileIn, db=Depends(personal_db)):
+def put_profile(body: ProfileIn, db=Depends(personal_db, scope="function")):
     ctx, s = db
-    p = s.get(VolunteerProfile, ctx.user.id)
+    p = _volunteer(s, ctx.user.id)
     for k, v in body.model_dump().items():
         setattr(p, k, [x.strip() for x in v if x.strip()] if isinstance(v, list) and k != "availability" else v)
     p.updated_at = now(s)
@@ -84,7 +101,7 @@ def put_profile(body: ProfileIn, db=Depends(personal_db)):
 
 
 @router.get("/share-preview")
-def share_preview(db=Depends(personal_db)):
+def share_preview(db=Depends(personal_db, scope="function")):
     """Exactly what an NGO receives when you join or apply. Nothing else is shared."""
     ctx, s = db
     profile = s.get(VolunteerProfile, ctx.user.id)  # staff-only accounts (e.g. the platform reviewer) have none
@@ -93,7 +110,7 @@ def share_preview(db=Depends(personal_db)):
 
 
 @router.get("/consents")
-def consents(db=Depends(personal_db)):
+def consents(db=Depends(personal_db, scope="function")):
     ctx, s = db
     rows = s.execute(select(ConsentGrant, Agency).outerjoin(Agency, Agency.id == ConsentGrant.agency_id)
                      .where(ConsentGrant.user_id == ctx.user.id).order_by(ConsentGrant.created_at)).all()
@@ -109,7 +126,7 @@ class ConsentIn(BaseModel):
 
 
 @router.post("/consents")
-def add_consent(body: ConsentIn, db=Depends(personal_db)):
+def add_consent(body: ConsentIn, db=Depends(personal_db, scope="function")):
     ctx, s = db
     c = ConsentGrant(user_id=ctx.user.id, agency_id=body.agency_id, purpose=body.purpose, channel=body.channel)
     s.add(c)
@@ -118,7 +135,7 @@ def add_consent(body: ConsentIn, db=Depends(personal_db)):
 
 
 @router.post("/consents/{cid}/revoke")
-def revoke_consent(cid: uuid.UUID, db=Depends(personal_db)):
+def revoke_consent(cid: uuid.UUID, db=Depends(personal_db, scope="function")):
     """Takes effect immediately: the outbox re-checks consent right before every send."""
     ctx, s = db
     c = s.get(ConsentGrant, cid)
@@ -133,7 +150,7 @@ def revoke_consent(cid: uuid.UUID, db=Depends(personal_db)):
 
 @router.get("/discover")
 def discover(q: str = "", cause: str = "", skill: str = "", mode: str = "", language: str = "",
-             date: str = "", db=Depends(personal_db)):
+             date: str = "", db=Depends(personal_db, scope="function")):
     ctx, s = db
     rows = s.execute(text("select * from discover_shifts()")).mappings().all()
     prof = s.get(VolunteerProfile, ctx.user.id)
@@ -155,13 +172,13 @@ def discover(q: str = "", cause: str = "", skill: str = "", mode: str = "", lang
             continue
         if date and r["starts_at"].astimezone(IST).date().isoformat() != date:
             continue
-        fit = sorted(set(r["skills"] or []) & set(prof.skills))
+        fit = sorted(set(r["skills"] or []) & set(prof.skills if prof else []))
         free = s.execute(text("select sched_is_free(:u,:a,:b)"),
                          {"u": ctx.user.id, "a": r["starts_at"], "b": r["ends_at"]}).scalar()
         why = []
         if fit:
             why.append("matches your skills: " + ", ".join(fit))
-        if set(r["languages"] or []) & set(prof.languages):
+        if prof and set(r["languages"] or []) & set(prof.languages):
             why.append("in a language you speak")
         out.append({**{k: (iso(v) if isinstance(v, datetime) else (str(v) if isinstance(v, uuid.UUID) else v))
                        for k, v in r.items()},
@@ -170,7 +187,7 @@ def discover(q: str = "", cause: str = "", skill: str = "", mode: str = "", lang
 
 
 @public.get("/organizations")
-def organizations(db=Depends(personal_db)):
+def organizations(db=Depends(personal_db, scope="function")):
     ctx, s = db
     agencies = s.execute(select(Agency).where(Agency.state == "active").order_by(Agency.name)).scalars().all()
     mine = {m.agency_id: m for m in s.execute(select(Membership).where(Membership.user_id == ctx.user.id)).scalars()}
@@ -188,9 +205,9 @@ class JoinIn(BaseModel):
 
 
 @public.post("/organizations/{agency_id}/join")
-def join(agency_id: uuid.UUID, body: JoinIn, db=Depends(personal_db)):
+def join(agency_id: uuid.UUID, body: JoinIn, db=Depends(personal_db, scope="function")):
     ctx, s = db
-    prof = s.get(VolunteerProfile, ctx.user.id)
+    prof = _volunteer(s, ctx.user.id)
     set_scope(s, agency_id, ctx.user.id)
     m = P.request_membership(s, ctx.user.id, agency_id, P.share_preview(prof, body.share_fields))
     if body.email_contact:
@@ -199,14 +216,14 @@ def join(agency_id: uuid.UUID, body: JoinIn, db=Depends(personal_db)):
 
 
 @public.post("/organizations/{agency_id}/leave")
-def leave(agency_id: uuid.UUID, db=Depends(personal_db)):
+def leave(agency_id: uuid.UUID, db=Depends(personal_db, scope="function")):
     ctx, s = db
     set_scope(s, agency_id, ctx.user.id)
     return P.leave(s, ctx.user.id, agency_id)
 
 
 @public.post("/organizations/{agency_id}/follow")
-def follow(agency_id: uuid.UUID, db=Depends(personal_db)):
+def follow(agency_id: uuid.UUID, db=Depends(personal_db, scope="function")):
     ctx, s = db
     f = s.execute(select(Follow).where(Follow.user_id == ctx.user.id, Follow.agency_id == agency_id)
                   ).scalar_one_or_none()
@@ -225,9 +242,9 @@ class ApplyIn(BaseModel):
 
 
 @public.post("/shifts/{shift_id}/apply")
-def apply(shift_id: uuid.UUID, body: ApplyIn, db=Depends(personal_db)):
+def apply(shift_id: uuid.UUID, body: ApplyIn, db=Depends(personal_db, scope="function")):
     ctx, s = db
-    prof = s.get(VolunteerProfile, ctx.user.id)
+    prof = _volunteer(s, ctx.user.id)
     info = P.visible_shift(s, shift_id)
     if not info:
         raise HTTPException(404, "This shift isn't open to you.")
@@ -237,7 +254,7 @@ def apply(shift_id: uuid.UUID, body: ApplyIn, db=Depends(personal_db)):
 
 
 @router.get("/applications")
-def my_applications(db=Depends(personal_db)):
+def my_applications(db=Depends(personal_db, scope="function")):
     ctx, s = db
     shifts = {r["shift_id"]: r for r in s.execute(text("select * from discover_shifts()")).mappings()}
     apps = s.execute(select(Application).where(Application.user_id == ctx.user.id)
@@ -262,7 +279,7 @@ class AcceptIn(BaseModel):
 
 
 @router.post("/offers/{offer_id}/accept")
-def accept(offer_id: uuid.UUID, body: AcceptIn, db=Depends(personal_db)):
+def accept(offer_id: uuid.UUID, body: AcceptIn, db=Depends(personal_db, scope="function")):
     ctx, s = db
     o = s.get(Offer, offer_id)
     if not o or o.user_id != ctx.user.id:
@@ -273,21 +290,21 @@ def accept(offer_id: uuid.UUID, body: AcceptIn, db=Depends(personal_db)):
 
 
 @router.post("/offers/{offer_id}/decline")
-def decline(offer_id: uuid.UUID, db=Depends(personal_db)):
+def decline(offer_id: uuid.UUID, db=Depends(personal_db, scope="function")):
     ctx, s = db
     P.decline_offer(s, ctx.user.id, offer_id)
     return {"status": "declined", "note": "The organization sees only that you declined, never why."}
 
 
 @router.post("/applications/{app_id}/withdraw")
-def withdraw(app_id: uuid.UUID, db=Depends(personal_db)):
+def withdraw(app_id: uuid.UUID, db=Depends(personal_db, scope="function")):
     ctx, s = db
     P.withdraw(s, ctx.user.id, app_id)
     return {"status": "withdrawn"}
 
 
 @router.get("/calendar")
-def calendar(db=Depends(personal_db)):
+def calendar(db=Depends(personal_db, scope="function")):
     ctx, s = db
     rows = s.execute(text("select * from my_calendar()")).mappings().all()
     return [{k: (iso(v) if isinstance(v, datetime) else (str(v) if isinstance(v, uuid.UUID) else v))
@@ -295,7 +312,7 @@ def calendar(db=Depends(personal_db)):
 
 
 @router.post("/commitments/{cid}/cancel")
-def cancel(cid: uuid.UUID, db=Depends(personal_db)):
+def cancel(cid: uuid.UUID, db=Depends(personal_db, scope="function")):
     ctx, s = db
     row = s.execute(text("select agency_id from my_calendar() where commitment_id = :c"), {"c": cid}).first()
     if not row:
@@ -309,7 +326,7 @@ def cancel(cid: uuid.UUID, db=Depends(personal_db)):
 
 
 @router.get("/notifications")
-def notifications(db=Depends(personal_db)):
+def notifications(db=Depends(personal_db, scope="function")):
     ctx, s = db
     rows = s.execute(select(Notification).where(Notification.user_id == ctx.user.id)
                      .order_by(Notification.created_at.desc()).limit(100)).scalars().all()
@@ -318,7 +335,7 @@ def notifications(db=Depends(personal_db)):
 
 
 @router.post("/notifications/read-all")
-def read_all(db=Depends(personal_db)):
+def read_all(db=Depends(personal_db, scope="function")):
     ctx, s = db
     for n in s.execute(select(Notification).where(Notification.user_id == ctx.user.id,
                                                   Notification.read_at.is_(None))).scalars():
@@ -327,7 +344,7 @@ def read_all(db=Depends(personal_db)):
 
 
 @router.get("/passport")
-def passport(db=Depends(personal_db)):
+def passport(db=Depends(personal_db, scope="function")):
     """Verified service across every NGO. Only the volunteer sees this combined view."""
     ctx, s = db
     recs = s.execute(select(ServiceRecord).where(ServiceRecord.user_id == ctx.user.id)
@@ -335,8 +352,51 @@ def passport(db=Depends(personal_db)):
     return {**passport_summary(recs),
             "records": [{"id": str(r.id), "organization": r.issuer_name, "title": r.title, "cause": r.cause,
                          "skills": r.skills, "date": iso(r.service_date), "minutes": r.verified_minutes,
-                         "status": r.status, "version": r.version,
+                         "status": r.status, "version": r.version, "revoked_reason": r.revoked_reason,
                          "corrects": str(r.corrects_id) if r.corrects_id else None} for r in recs]}
+
+
+# ---------------------------------------------------------------- certificates and share links (ADR-018)
+
+
+def _share(fn):
+    try:
+        return fn()
+    except SharingError as e:
+        raise HTTPException(e.status, str(e)) from e
+
+
+@router.get("/passport/records/{rid}/certificate")
+def my_certificate(rid: uuid.UUID, db=Depends(personal_db, scope="function")):
+    """Printable certificate for one of your own records (REQ-PAS-002). The issuing NGO's name is on it."""
+    ctx, s = db
+    return _share(lambda: sharing.certificate(s, ctx.user, rid))
+
+
+class ShareLinkIn(BaseModel):
+    label: str = Field("", max_length=120)
+    organizations: list[uuid.UUID] = []  # empty: every NGO that has verified your service
+    days: int = 30
+
+
+@router.get("/share-links")
+def my_share_links(db=Depends(personal_db, scope="function")):
+    ctx, s = db
+    return sharing.list_links(s, ctx.user)
+
+
+@router.post("/share-links")
+def create_share_link(body: ShareLinkIn, request: Request, db=Depends(personal_db, scope="function")):
+    """A link that shows only the records you choose, until it expires or you switch it off (REQ-PAS-003)."""
+    ctx, s = db
+    return _share(lambda: sharing.create_link(s, ctx.user, body.label, body.organizations, body.days,
+                                              str(request.base_url)))
+
+
+@router.post("/share-links/{lid}/revoke")
+def revoke_share_link(lid: uuid.UUID, db=Depends(personal_db, scope="function")):
+    ctx, s = db
+    return _share(lambda: sharing.revoke_link(s, ctx.user, lid))
 
 
 class AssistantIn(BaseModel):
@@ -347,7 +407,7 @@ class AssistantIn(BaseModel):
 
 
 @router.get("/assistant")
-def assistant(db=Depends(personal_db)):
+def assistant(db=Depends(personal_db, scope="function")):
     ctx, s = db
     p = s.get(VolunteerProfile, ctx.user.id)
     profiles = []
@@ -357,7 +417,8 @@ def assistant(db=Depends(personal_db)):
             profiles.append({"account_id": str(a.id), "label": a.label, "scope": a.scope,
                              "provider": a.provider_id, "simulated": bool(ad and ad.simulated),
                              "models": a.models_cache})
-    return {"mode": p.assistant_mode, "ai": p.assistant_ai, "profiles": profiles,
+    return {"mode": p.assistant_mode if p else None, "ai": p.assistant_ai if p else None,
+            "has_profile": p is not None, "profiles": profiles,
             "modes": [{"id": "discover_only", "label": "Recommend only (default)"},
                       {"id": "draft_application", "label": "Prepare applications for me to send"},
                       {"id": "submit_within_rules", "label": "Apply within my rules (planned, M2)",
@@ -368,16 +429,16 @@ def assistant(db=Depends(personal_db)):
 
 
 @router.put("/assistant")
-def put_assistant(body: AssistantIn, db=Depends(personal_db)):
+def put_assistant(body: AssistantIn, db=Depends(personal_db, scope="function")):
     ctx, s = db
-    p = s.get(VolunteerProfile, ctx.user.id)
+    p = _volunteer(s, ctx.user.id)
     p.assistant_mode = body.mode
     p.assistant_ai = {"account_id": body.account_id, "model": body.model, "effort": body.effort}
     return {"ok": True}
 
 
 @router.get("/activity")
-def my_activity(db=Depends(personal_db)):
+def my_activity(db=Depends(personal_db, scope="function")):
     """What your personal assistant did (personal scope only)."""
     from ..models import ActivityLog
 
@@ -418,6 +479,18 @@ def invitation_accept(token: str, request: Request):
             raise HTTPException(e.status, str(e)) from e
 
 
+@public.get("/share/{token}")
+def open_share_link(token: str):
+    """Anyone with the link sees name, organization, activity, date, hours and status only (REQ-PAS-003)."""
+    if not 16 <= len(token) <= 64:
+        raise HTTPException(404, "This link doesn't exist.")
+    with session_scope(bypass_rls=True) as s:  # matched by the token's hash; returns the fixed minimal view
+        try:
+            return sharing.open_link(s, token)
+        except SharingError as e:
+            raise HTTPException(e.status, str(e)) from e
+
+
 # ---------------------------------------------------------------- your data (ADR-019, REQ-PRV-007)
 
 
@@ -434,13 +507,13 @@ def _me(s, ctx) -> User:
 
 
 @router.get("/data")
-def data_status(db=Depends(personal_db)):
+def data_status(db=Depends(personal_db, scope="function")):
     ctx, s = db
     return datarights.status(_me(s, ctx))
 
 
 @router.get("/data/export")
-def data_export(db=Depends(personal_db)):
+def data_export(db=Depends(personal_db, scope="function")):
     ctx, s = db
     body = datarights.export(s, _me(s, ctx))
     return JSONResponse(body, headers={"Content-Disposition": 'attachment; filename="seva-my-data.json"',
@@ -448,7 +521,7 @@ def data_export(db=Depends(personal_db)):
 
 
 @router.put("/data/name")
-def data_name(body: NameIn, db=Depends(personal_db)):
+def data_name(body: NameIn, db=Depends(personal_db, scope="function")):
     ctx, s = db
     try:
         u = datarights.correct_name(s, _me(s, ctx), body.name)
@@ -458,7 +531,7 @@ def data_name(body: NameIn, db=Depends(personal_db)):
 
 
 @router.post("/data/delete")
-def data_delete(body: DeleteIn, db=Depends(personal_db)):
+def data_delete(body: DeleteIn, db=Depends(personal_db, scope="function")):
     ctx, s = db
     if body.confirm != "DELETE":
         raise HTTPException(400, "Type DELETE to confirm.")
@@ -469,7 +542,7 @@ def data_delete(body: DeleteIn, db=Depends(personal_db)):
 
 
 @router.post("/data/delete/cancel")
-def data_delete_cancel(db=Depends(personal_db)):
+def data_delete_cancel(db=Depends(personal_db, scope="function")):
     ctx, s = db
     try:
         return datarights.cancel_deletion(s, _me(s, ctx))

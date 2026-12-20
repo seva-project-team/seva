@@ -27,7 +27,14 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     throw new ApiError(0, "You appear to be offline. Changes were not saved.");
   }
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: any = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    // a proxy error page or a crash: say what happened instead of a confusing JSON parse error
+    throw new ApiError(res.status || 0, res.ok ? "The server sent an answer Seva couldn't read. Please try again."
+      : `The server had a problem (${res.status}). Please try again.`);
+  }
   if (!res.ok) {
     const d = data?.detail;
     const msg = typeof d === "string" ? d : d?.message || `Request failed (${res.status})`;
