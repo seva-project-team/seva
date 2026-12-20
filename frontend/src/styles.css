@@ -251,6 +251,9 @@ button.tile-button { background: var(--n-0); color: var(--n-900); border: 1px so
 button.tile-button:hover { background: var(--n-50, var(--n-0)); border-color: var(--brand-500); }
 button.row-button, button.row-button:hover { background: none; box-shadow: none; color: inherit; font-weight: 400; height: auto; }
 
+/* Offline band (REQ-UIX-001): the text says it, the colour only supports it */
+.band.offline { background: var(--warn-bg); color: var(--warn-ink); }
+
 /* Connector account facts (REQ-CON-002): label / value pairs that wrap on a phone */
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--s-3); margin: 0; }
 .facts dt { color: var(--n-600); }

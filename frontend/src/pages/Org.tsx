@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import { api, hm, range, when } from "../api";
 import { useT } from "../i18n";
 import { Action, Badge, csv, Field, StatTile, State, Tabs, useApi } from "../components/ui";
+import { usePendingCheckIns } from "../components/OfflineBar";
+import { checkIn, pending } from "../offline";
 import { GoalComposer } from "../components/GoalComposer";
 
 export function Home() {
@@ -166,11 +168,13 @@ export function Opportunities() {
 function AttendanceForm({ cid, defaultMinutes, onDone }: { cid: string; defaultMinutes: number; onDone: () => void }) {
   const { t } = useT();
   const [minutes, setMinutes] = useState(defaultMinutes);
+  const waiting = usePendingCheckIns() >= 0 && pending().some((p) => p.cid === cid);
   return (
     <span className="row">
       <input type="number" min={0} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} aria-label={t("Minutes served")} style={{ width: 90 }} />
-      <Action onRun={async () => { await api.post(`/api/agency/commitments/${cid}/attendance`, { present: true, minutes }); onDone(); }}>{t("Present")}</Action>
-      <Action className="secondary" onRun={async () => { await api.post(`/api/agency/commitments/${cid}/attendance`, { present: false }); onDone(); }}>{t("No-show")}</Action>
+      <Action onRun={async () => { await checkIn(cid, true, minutes); onDone(); }}>{t("Present")}</Action>
+      <Action className="secondary" onRun={async () => { await checkIn(cid, false); onDone(); }}>{t("No-show")}</Action>
+      {waiting && <Badge status="warn" label="Saved on this phone, waiting to sync" />}
     </span>
   );
 }

@@ -237,6 +237,27 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
 for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
   test(`activity and impact with drill-down, ${label}, ${lang}`, async ({ page }) => {
 
+// Covers: REQ-UIX-001
+test("installable: manifest, icons and a service worker that opens the app offline", async ({ page, context }) => {
+  const m = await page.request.get("/manifest.webmanifest").then((r) => r.json());
+  expect(m.display).toBe("standalone");
+  expect(m.icons.map((i: any) => i.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
+  for (const i of m.icons) expect((await page.request.get(i.src)).headers()["content-type"]).toContain("image/png");
+  await page.goto("/");
+  await expect(page.locator("link[rel=manifest]")).toHaveAttribute("href", "/manifest.webmanifest");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.reload(); // the worker now controls the page and has cached the shell
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page).toHaveTitle("Seva");
+  await expect(page.locator("#root")).not.toBeEmpty();
+  await context.setOffline(false);
+});
+
+// Covers: REQ-UIX-001 REQ-UIX-003
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`offline band, ${label}, ${lang}`, async ({ page, context }) => {
+
 // Covers: REQ-UIX-005
 for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
   test(`goal composer from a Kannada goal, ${label}, ${lang}`, async ({ page }) => {
@@ -287,6 +308,24 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
     await shot(page, `impact-${label}-${lang}`);
   });
 }
+
+
+    await page.goto("/");
+    await expect(page.locator("main")).toBeVisible();
+    await context.setOffline(true);
+    const bar = page.getByTestId("offline-bar");
+    await expect(bar).toContainText(lang === "kn" ? "ಆಫ್‌ಲೈನ್" : "You're offline");
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `offline-band-${label}-${lang}`);
+    await context.setOffline(false);
+    await expect(bar).toHaveCount(0);
+  });
+}
+
+
+
+
 
     await page.goto("/opportunities");
     await page.getByRole("button", { name: lang === "kn" ? "ಗುರಿಯನ್ನು ವಿವರಿಸಿ" : "Describe a goal" }).click();
