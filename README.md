@@ -36,7 +36,7 @@ an account with no NGO, or Asha's fictional number `90000 00001` to sign in as h
 | Lakshmi | Coordinator, Malnad Learning Trust | Offer places, ask the agent to staff a shift, record attendance. |
 | Farah | Admin, Tunga Digital Seva | Her roster shows only her NGO's records. |
 | Ravi | Volunteer at one NGO, coordinator at the other | Switch between the two with the workspace menu. |
-| Nikhil | New volunteer, no NGO yet | Discover opportunities and join an NGO. |
+| Nikhil | New volunteer, no NGO yet | Discover opportunities and join an NGO, or **Register an organization**. |
 | Priya | Platform reviewer | Approve a newly registered NGO (simulated check). |
 
 The yellow bar at the top only exists in the demo. Use it to move the clock forward (for example, to record
@@ -46,6 +46,19 @@ AI models are simulated too. As Farah, open **Settings → AI** to see the provi
 simulated providers work, and real ones (OpenRouter, Indian providers such as Sarvam AI and Krutrim, and
 self-hosted AI4Bharat IndicTrans2) are listed as *Planned* with their facts. You can also describe a custom
 OpenAI-compatible provider; Seva checks its address but never calls it until a reviewed adapter exists.
+
+Coordinators can start from a sentence. On **Opportunities → Describe a goal**, type what you need in
+English or Kannada (for example "ಶನಿವಾರ ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ 12 ಶಿವಮೊಗ್ಗದಲ್ಲಿ ಗಣಿತ ಪಾಠಕ್ಕೆ 5 ಸ್ವಯಂಸೇವಕರು ಬೇಕು").
+Seva reads the date, time, number of volunteers, place and skills with fixed rules (no AI) and shows them for
+you to edit; anything it couldn't find is marked. Nothing is created until you press **Create and start
+the agent**, which publishes the activity and starts staffing it.
+
+An organization can connect **several accounts of the same kind**, for example two mail accounts. Under
+**Settings → Connectors**, each account shows who added it, what it can do, when its access expires and what
+would happen if you disconnected it. **Use this account for** sends one kind of agent work through that
+account (for example volunteer invitations from one inbox and notes to coordinators from another). Anything
+not routed uses the default account. Routing picks the account; agent permissions still decide whether the
+action is allowed.
 
 Agents write every message with a tested **skill** and pass every action through fixed **checks**. As
 Lakshmi, open **Settings → Message skills** to see the seven skills (invitation, reminder, thank-you,
@@ -77,6 +90,20 @@ report**. Open any run under **Agent activity** to see, for each lane, which ste
 has walked, its retries, when it will wake up next, what it is waiting for and the evidence it recorded. A
 lane that does something must check it against the real records (offers, outbox) before it finishes;
 if it doesn't, Seva undoes that pass and retries it.
+
+When the agent staffs a shift, the **scheduling** lane also books it on the organization's (simulated)
+calendar. The shift page and the Home table show **Proposed time** until the calendar sends back a receipt,
+and only then **Booked**, with the receipt number. If the calendar keeps failing, the booking shows
+**Booking failed** and waits in Needs review; it is never shown as booked without that receipt.
+
+Registering an organization is a five-step wizard: **organization** (name, type, region, language, time
+zone), **administrator and evidence** (who is responsible, registration number, what the reviewer can
+check), **policies** (who can join, how long records are kept, what agents may do on their own),
+**integrations** (optional, simulated) and **test and submit**. Each step is saved as you finish it, so you
+can close the page and come back to the same step. The test is a dry run of your choices with fictional
+volunteers: it sends nothing and calls no AI model, and payments, spending or reaching non-members without a
+person's OK always fail it. Only then can you submit to the platform reviewer. If the reviewer asks for a
+correction, the same wizard opens again.
 
 Privacy by default: API answers are never cached by the browser, so switching from one NGO's workspace to
 another (or signing out) leaves none of the first NGO's data behind.

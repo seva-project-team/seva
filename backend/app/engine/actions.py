@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from ..clock import now
 from ..connectors import registry as connectors
 from ..models import ConnectorAccount, Decision, LaneTask, Outbox
-from . import hooks, outcomes, steward
+from . import hooks, outcomes, routing, steward
 from .timeline import log
 
 
@@ -36,15 +36,20 @@ class Proposal:
     hooks: list[dict] | None = None
 
 
-def account_for(s: Session, agency_id: uuid.UUID, category: str) -> ConnectorAccount | None:
-    """The agency's default usable account for a category (email, calendar, meetings, forms)."""
+def account_for(s: Session, agency_id: uuid.UUID, category: str, lane: str | None = None,
+                action: str | None = None) -> ConnectorAccount | None:
+    """The account for one action in a category (email, calendar, meetings, forms): the account routed for
+    ``lane.action`` if any, else the category default (REQ-CON-002)."""
     accs = s.execute(select(ConnectorAccount).where(ConnectorAccount.agency_id == agency_id)
                      .order_by(ConnectorAccount.is_default.desc(), ConnectorAccount.created_at)).scalars().all()
-    for a in accs:
+    mine = []
+    for i, a in enumerate(accs):
         m = connectors.manifest(a.connector_id)
-        if m and m["category"] == category and m.get("implemented") and a.status != "disabled":
-            return a
-    return None
+        if m and m["category"] == category and m.get("implemented"):
+            routes = list((a.config or {}).get("routes", []))
+            mine.append((a, routing.Candidate(a.id, a.status, a.is_default, routes, i)))
+    chosen = routing.pick([c for _, c in mine], lane, action)
+    return next((a for a, c in mine if chosen is not None and c.id == chosen.id), None)
 
 
 def get_outbox(s: Session, key: str) -> Outbox | None:
@@ -82,7 +87,7 @@ def propose(s: Session, *, task: LaneTask, category: str, action: str, payload: 
     if existing:
         return Proposal("exists", "Already proposed earlier (same idempotency key).", existing)
     agency_id = task.agency_id
-    acc = account_for(s, agency_id, category)
+    acc = account_for(s, agency_id, category, task.lane, action)
     if acc is None:
         return Proposal("no_connector", f"No {category} connector is set up for this agency.")
     if acc.status != "connected":
