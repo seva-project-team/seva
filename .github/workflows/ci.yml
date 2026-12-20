@@ -33,6 +33,19 @@ jobs:
         env:
           SEVA_MIGRATION_DATABASE_URL: postgresql+psycopg://seva_owner:seva_owner@localhost:5432/seva_test
         run: uv run alembic upgrade head
+      - name: Migrations round-trip and match the models
+        working-directory: backend
+        env:
+          SEVA_MIGRATION_DATABASE_URL: postgresql+psycopg://seva_owner:seva_owner@localhost:5432/seva_test
+        run: |
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+          uv run alembic check
+      - name: Dependency audit (locked production dependencies)
+        working-directory: backend
+        run: |
+          uv export --frozen --no-dev --no-hashes -q > /tmp/requirements.txt
+          uvx pip-audit==2.10.1 -r /tmp/requirements.txt --progress-spinner off
       # Three stages, run separately so a failure says which kind of test broke.
       # All of them use simulated providers only: CI never calls a real model or service.
       - name: Unit tests (no database)
@@ -66,6 +79,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: frontend/.nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci
+      - name: Dependency audit (production dependencies, high or critical)
+        run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm test
       - run: npm run i18n:check
