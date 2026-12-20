@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from ..clock import now
 from ..domain import placement as P
 from ..engine import decisions as D
+from ..engine import lifecycle
 from ..engine.manager import start_run_for_shift
 from ..models import (
     ActivityLog,
@@ -244,10 +245,10 @@ def decide_member(mid: uuid.UUID, body: MemberDecisionIn, db=Depends(staff_db)):
 
 
 def _task_out(t: LaneTask) -> dict:
-    return {"id": str(t.id), "key": t.key, "lane": t.lane, "objective": t.objective, "status": t.status,
-            "step": t.step, "depends_on": t.depends_on, "attempt": t.attempt, "next_wake_at": iso(t.next_wake_at),
-            "policy_basis": t.policy_basis, "ai_used": t.ai_used, "evidence": t.evidence, "last_error": t.last_error,
-            "updated_at": iso(t.updated_at)}
+    """The shared task contract (ADR-009) plus display fields."""
+    c = lifecycle.contract(t)
+    return {**c, "id": str(t.id), "key": t.key, "ai_used": t.ai_used, "updated_at": iso(t.updated_at),
+            "next_wake_at": iso(t.next_wake_at), "steps": list(lifecycle.LANE_STEPS.get(t.key, ()))}
 
 
 @router.get("/runs")

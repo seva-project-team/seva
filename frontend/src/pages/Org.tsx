@@ -225,6 +225,34 @@ export function ShiftDetail() {
   );
 }
 
+/** Evidence as short readable lines (newest last); the raw records stay one click away. */
+export function Evidence({ items }: { items: Record<string, unknown>[] }) {
+  const { t } = useT();
+  if (!items.length) return <span className="muted">-</span>;
+  const line = (e: Record<string, unknown>) => Object.entries(e).filter(([k, v]) => k !== "at" && (typeof v !== "object" || v === null))
+    .map(([k, v]) => `${k.replace(/_/g, " ")}: ${String(v).slice(0, 40)}`).join(" · ");
+  return (
+    <div className="evidence">
+      <ul>{items.slice(-3).map((e, i) => <li key={i}>{line(e) || t("record")}</li>)}</ul>
+      <details><summary>{t("All evidence")} ({items.length})</summary><pre>{JSON.stringify(items, null, 1)}</pre></details>
+    </div>
+  );
+}
+
+/** The shared lane lifecycle (ADR-009): the steps this lane uses, the ones it has walked, and where it is now. */
+export function LifecycleSteps({ steps, current, done }: { steps: string[]; current: string; done: string[] }) {
+  const { t } = useT();
+  return (
+    <ol className="lifecycle" aria-label={t("Lifecycle")}>
+      {steps.map((st) => (
+        <li key={st} className={st === current ? "current" : done.includes(st) ? "done" : ""} aria-current={st === current ? "step" : undefined}>
+          {t(`step.${st}`)}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function Agents() {
   const { t } = useT();
   const [tab, setTab] = useState("runs");
@@ -289,23 +317,29 @@ export function RunDetail() {
           </div>
           <p className="small muted">AI settings v{data.ai_settings_version} · permissions v{data.policy_version} · {data.steps_used} steps · ₹{data.cost_inr.toFixed(2)} (simulated)</p>
           <h2>{t("Lanes")}</h2>
-          <div className="table-wrap"><table>
-            <thead><tr><th scope="col">{t("Lane")}</th><th scope="col">{t("Objective")}</th><th scope="col">{t("Status")}</th><th scope="col">{t("Why allowed")}</th><th scope="col">{t("Evidence")}</th></tr></thead>
+          <div className="table-wrap" tabIndex={0} role="region" aria-label={t("Lanes")}><table>
+            <thead><tr><th scope="col">{t("Lane")}</th><th scope="col">{t("Objective")}</th><th scope="col">{t("Status")}</th><th scope="col">{t("Step")}</th><th scope="col">{t("Why allowed")}</th><th scope="col">{t("Evidence")}</th></tr></thead>
             <tbody>
-              {data.tasks.map((t: any) => (
-                <tr key={t.id}>
-                  <td>{t.lane}{t.depends_on?.length > 0 && <div className="small muted">after {t.depends_on.join(", ")}</div>}</td>
-                  <td className="small">{t.objective}</td>
-                  <td><Badge status={t.status} />{t.last_error && <div className="small" style={{ color: "var(--bad-ink)" }}>{t.last_error}</div>}</td>
-                  <td className="small">{t.policy_basis}</td>
-                  <td className="small"><pre style={{ margin: 0, maxWidth: 320 }}>{JSON.stringify(t.evidence, null, 1)}</pre></td>
+              {data.tasks.map((task: any) => (
+                <tr key={task.id} data-testid={`lane-${task.key}`}>
+                  <td>{task.lane}{task.depends_on?.length > 0 && <div className="small muted">after {task.depends_on.join(", ")}</div>}</td>
+                  <td className="small">{task.objective}{task.waiting_for && <div className="muted">{task.waiting_for}</div>}</td>
+                  <td>
+                    <Badge status={task.status} />
+                    <div className="small muted">{t("Retries")}: {task.attempt}/{task.max_attempts}</div>
+                    {task.next_wake_at && <div className="small muted">{t("Next wake-up")}: {when(task.next_wake_at)}</div>}
+                    {task.last_error && <div className="small" style={{ color: "var(--bad-ink)" }}>{task.last_error}</div>}
+                  </td>
+                  <td><LifecycleSteps steps={task.steps || []} current={task.step} done={(task.trail || []).map((x: any) => x.step)} /></td>
+                  <td className="small">{task.policy_basis}</td>
+                  <td className="small"><Evidence items={task.evidence || []} /></td>
                 </tr>
               ))}
             </tbody>
           </table></div>
           <h2>{t("AI calls")}</h2>
           {data.ai_calls.length === 0 ? <p className="muted">{t("No model calls (deterministic steps only).")}</p> : (
-            <div className="table-wrap"><table>
+            <div className="table-wrap" tabIndex={0} role="region" aria-label={t("AI calls")}><table>
               <thead><tr><th scope="col">{t("Lane")}</th><th scope="col">{t("Model")}</th><th scope="col">{t("Effort asked \u2192 applied")}</th><th scope="col">{t("Result")}</th><th scope="col">{t("Wire request")}</th></tr></thead>
               <tbody>
                 {data.ai_calls.map((c: any, i: number) => (

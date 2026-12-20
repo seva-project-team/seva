@@ -35,7 +35,7 @@ Krutrim and AI4Bharat IndicTrans2 (ADR-027); custom providers are address-checke
 ## Known gaps
 
 The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2 (admin MFA, installable PWA and
-offline check-in, shared lane lifecycle, dead-letter review, Manager suggestions, data export and
+offline check-in, dead-letter review, Manager suggestions, data export and
 deletion, invitation linking, browser tests for the M1 scenarios, automatic skill suggestions, Kannada review). M1 requirements without a test:
 `docs/requirements/untested-m1.txt` (only shrinks; trimmed in cleanup PRs). Full matrix: `make trace` or the CI artifact.
 
@@ -44,8 +44,8 @@ deletion, invitation linking, browser tests for the M1 scenarios, automatic skil
 Design approved 2026-12-20; closing the §11.2 gaps one PR at a time. Done: phone + one-time code sign-in,
 AI provider catalogue (OpenRouter, Indian providers, custom provider), modern UI, conflict-proof generated files,
 agent skills and hooks (ADR-029), NGO skill wording and suggested skill changes, the measurement layer for
-self-learning (outcome store, metrics, statistics, hard limits, Insights). Next: the self-learning loop
-(ADR-030), dead-letter review, lane lifecycle, data workflows, invitation linking, PWA shell, Manager suggestions;
+self-learning (outcome store, metrics, statistics, hard limits, Insights), shared lane lifecycle (ADR-009). Next: the self-learning loop
+(ADR-030), dead-letter review, data workflows, invitation linking, PWA shell, Manager suggestions;
 then passport certificates and simple Insights charts.
 
 ## Blockers

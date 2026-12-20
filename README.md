@@ -67,6 +67,12 @@ no-show and cancellation rates with 95% ranges, time to fill, Steward refusals, 
 compare two versions of a skill: Seva reports whether B is better, worse or not clearly different, with the
 p-value and the chance B is better. This is the evidence the self-learning loop will use later.
 
+Every agent lane follows the same seven steps: **observe, plan, authorize, execute, validate, reconcile,
+report**. Open any run under **Agent activity** to see, for each lane, which step it is on, the steps it
+has walked, its retries, when it will wake up next, what it is waiting for and the evidence it recorded. A
+lane that does something must check it against the real records (offers, outbox) before it finishes;
+if it doesn't, Seva undoes that pass and retries it.
+
 ## Develop without Docker
 
 You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 22 and PostgreSQL 16.
