@@ -5,6 +5,7 @@ import { useMe } from "../App";
 import { useT } from "../i18n";
 import { Action, Field, useApi } from "../components/ui";
 import { LanguageSelect } from "../components/LanguageSelect";
+import { MfaChallengeForm } from "../components/TwoStep";
 import { Award, CalendarCheck, HeartHandshake, ShieldCheck } from "lucide-react";
 
 /** Landing layout: brand hero (who Seva is for) beside the sign-in panel; stacks on phones. */
@@ -103,6 +104,11 @@ function PhoneSignIn() {
       )}
     </div>
   );
+}
+
+/** Second step of signing in (REQ-IDN-004): shown instead of the app until the code is given. */
+export function MfaChallenge() {
+  return <AuthLayout><MfaChallengeForm /></AuthLayout>;
 }
 
 export function Login() {
