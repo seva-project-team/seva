@@ -3,6 +3,8 @@ import { api, ApiError, hm, range, when } from "../api";
 import { useT } from "../i18n";
 import { HoursChart } from "../components/ImpactCharts";
 import { TwoStepCard } from "../components/TwoStep";
+import { ShareLinks } from "../components/PassportSharing";
+import { Link } from "react-router-dom";
 import { SharePreview } from "../components/SharePreview";
 import { Action, Badge, csv, Field, State, Tabs, useApi } from "../components/ui";
 
@@ -264,7 +266,10 @@ export function Assistant() {
       )}
       {tab === "settings" && (
         <State loading={cfg.loading} error={cfg.error}>
-          {cfg.data && (
+          {cfg.data?.has_profile === false && (
+            <div className="card notice info" role="status">{t("This account is set up for NGO work only, so it has no volunteer profile. Use a volunteer account to join organizations or apply.")}</div>
+          )}
+          {cfg.data && cfg.data.has_profile !== false && (
             <div className="card stack">
               <Field label={t("What may your assistant do?")}>
                 <select value={mode ?? cfg.data.mode} onChange={(e) => setMode(e.target.value)}>
@@ -285,7 +290,7 @@ export function Assistant() {
   );
 }
 
-type PassportRecord = { id: string; organization: string; title: string; cause: string; skills: string[]; date: string; minutes: number; status: string; version: number; corrects: string | null };
+type PassportRecord = { id: string; organization: string; title: string; cause: string; skills: string[]; date: string; minutes: number; status: string; version: number; corrects: string | null; revoked_reason?: string };
 type PassportData = {
   total_minutes: number; events: number; organizations: number;
   by_organization: { organization: string; minutes: number }[];
@@ -352,20 +357,23 @@ export function Passport() {
             {data.records.length === 0 ? <p className="muted">{t("No verified service yet. Hours appear once a coordinator confirms attendance.")}</p> : (
               <div className="table-wrap" tabIndex={0} role="region" aria-label={t("Records")}>
                 <table data-testid="passport-records" className="records-table">
-                  <thead><tr><th scope="col">{t("Date")}</th><th scope="col">{t("Activity")}</th><th scope="col">{t("Organization")}</th><th scope="col">{t("Time")}</th><th scope="col">{t("Status")}</th></tr></thead>
+                  <thead><tr><th scope="col">{t("Date")}</th><th scope="col">{t("Activity")}</th><th scope="col">{t("Organization")}</th><th scope="col">{t("Time")}</th><th scope="col">{t("Status")}</th><th scope="col">{t("Certificate")}</th></tr></thead>
                   <tbody>
                     {records.map((r) => (
                       <tr key={r.id} className={r.status === "verified" ? undefined : "muted"}>
                         <td className="rec-date">{when(r.date)}</td>
                         <td className="rec-title">{r.title}{r.corrects && <div className="small muted">{t("Corrected by the organization (version {v})", { v: String(r.version) })}</div>}</td>
                         <td className="rec-org">{r.organization}</td><td className="rec-time">{hm(r.minutes)}</td>
-                        <td className="rec-status"><Badge status={r.status} label={r.status === "superseded" ? "Replaced by a correction" : undefined} /></td>
+                        <td className="rec-status"><Badge status={r.status} label={r.status === "superseded" ? "Replaced by a correction" : r.status === "revoked" ? "Withdrawn" : undefined} />
+                          {r.status === "revoked" && r.revoked_reason && <div className="small muted">{t("Withdrawn by the organization: {reason}", { reason: r.revoked_reason })}</div>}</td>
+                        <td className="rec-cert">{r.status === "verified" && <Link to={`/passport/certificate/${r.id}`}>{t("View certificate")}</Link>}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
+            <ShareLinks />
           </>
         )}
       </State>
@@ -462,7 +470,10 @@ export function Profile() {
     <>
       <h1>{t("nav.profile")}</h1>
       <State loading={loading} error={error}>
-        {v && (
+        {data?.has_profile === false && (
+          <div className="card notice info" role="status" data-testid="no-profile">{t("This account is set up for NGO work only, so it has no volunteer profile. Use a volunteer account to join organizations or apply.")}</div>
+        )}
+        {v && v.has_profile !== false && (
           <div className="card stack">
             <Field label={t("Display name")}><input value={v.display_name} onChange={(e) => setF({ ...v, display_name: e.target.value })} /></Field>
             <Field label={t("Skills")} hint={t("Comma separated")}><input value={v.skills.join(", ")} onChange={(e) => setF({ ...v, skills: csv(e.target.value) })} /></Field>
@@ -474,7 +485,7 @@ export function Profile() {
             <label className="inline"><input type="checkbox" checked={v.discoverable} onChange={(e) => setF({ ...v, discoverable: e.target.checked })} /> {t("Let NGOs I haven't joined invite me (my identity stays hidden until I accept)")}</label>
             {saved && <div className="notice ok" role="status">{t("Saved.")}</div>}
             <Action onRun={async () => {
-              const { assistant_mode: _m, assistant_ai: _a, ...body } = v;
+              const { assistant_mode: _m, assistant_ai: _a, has_profile: _h, ...body } = v;
               await api.put("/api/me/profile", body);
               setF(null); setSaved(true); reload();
             }}>{t("action.save")}</Action>
