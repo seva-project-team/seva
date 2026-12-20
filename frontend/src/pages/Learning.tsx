@@ -22,6 +22,8 @@ export type Overview = {
 };
 
 export const pct = (v: number | null | undefined) => (v == null ? "–" : `${Math.round(v * 100)}%`);
+/** p-values as people read them: two decimals, or "< 0.001" when tiny. */
+export const pv = (p: number | undefined) => (p == null ? "–" : p < 0.001 ? "< 0.001" : `= ${p < 0.01 ? p.toFixed(3) : p.toFixed(2)}`);
 const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 const KIND_LABEL: Record<string, string> = {
@@ -90,8 +92,8 @@ export function useFate() {
       case "quiet_hours": return t("Rejected in replay: it would message volunteers during quiet hours. No volunteer ever saw it.");
       case "not_better": return t("Rejected in replay: {metric} {b} with the change vs {a} now, not clearly better. No volunteer ever saw it.", { metric: metric(r), a: pct(r.comparison?.rate_a), b: pct(r.comparison?.rate_b) });
       case "owner": return t("Passed replay ({metric} {b} vs {a}). It changes a default setting, so the admin decides.", { metric: metric(r), a: pct(r.comparison?.rate_a), b: pct(r.comparison?.rate_b) });
-      case "adopted": return t("Tried on {slice} of offers: {metric} {b} vs {a} (p = {p}). Adopted as version {v}.", { slice: pct(s.slice_fraction), metric: metric(s), a: pct(s.comparison?.rate_a), b: pct(s.comparison?.rate_b), p: String(s.comparison?.p_value), v: String(p.config_version) });
-      case "unproven": return t("Tried on {slice} of offers: {metric} {b} vs {a}, not a clear difference yet (p = {p}). It may be tried again on a bigger slice.", { slice: pct(s.slice_fraction), metric: metric(s), a: pct(s.comparison?.rate_a), b: pct(s.comparison?.rate_b), p: String(s.comparison?.p_value) });
+      case "adopted": return t("Tried on {slice} of offers: {metric} {b} vs {a} (p {p}). Adopted as version {v}.", { slice: pct(s.slice_fraction), metric: metric(s), a: pct(s.comparison?.rate_a), b: pct(s.comparison?.rate_b), p: pv(s.comparison?.p_value), v: String(p.config_version) });
+      case "unproven": return t("Tried on {slice} of offers: {metric} {b} vs {a}, not a clear difference yet (p {p}). It may be tried again on a bigger slice.", { slice: pct(s.slice_fraction), metric: metric(s), a: pct(s.comparison?.rate_a), b: pct(s.comparison?.rate_b), p: pv(s.comparison?.p_value) });
       case "lost": return t("Tried on {slice} of offers: {metric} {b} vs {a}, worse. Kept the current setting.", { slice: pct(s.slice_fraction), metric: metric(s), a: pct(s.comparison?.rate_a), b: pct(s.comparison?.rate_b) });
       case "rolled_back": return t("Tried on {slice} of offers: replies rose, but no-shows went from {a} to {b}, more than the allowed rise of {max}. Rolled back automatically.", { slice: pct(s.slice_fraction), a: pct(s.guard?.rate_a), b: pct(s.guard?.rate_b), max: pct(s.guard?.max_rise) });
       case "accepted": return t("Accepted by {who}.", { who: p.decided_by });
@@ -130,7 +132,7 @@ function Evidence({ p }: { p: Proposal }) {
                   <td>{label}</td>
                   <td>{pct(tr.comparison.rate_a)} <span className="muted small">({pct(tr.comparison.ci_a[0])}–{pct(tr.comparison.ci_a[1])})</span></td>
                   <td>{pct(tr.comparison.rate_b)} <span className="muted small">({pct(tr.comparison.ci_b[0])}–{pct(tr.comparison.ci_b[1])})</span></td>
-                  <td>{tr.comparison.p_value}</td>
+                  <td>{pv(tr.comparison.p_value).replace("= ", "")}</td>
                 </tr>
               ))}
             </tbody>
@@ -239,7 +241,9 @@ export function Learning() {
                         </div>
                       )}
                       {isAdmin && (p.status === "adopted" || p.status === "accepted") && (
-                        <Action className="secondary" confirm="Revert this change? The previous setting comes back for new work." onRun={async () => { await api.post(`/api/agency/learning/proposals/${p.id}/revert`); reload(); }}>{t("Revert")}</Action>
+                        <div className="row">
+                          <Action className="secondary" confirm="Revert this change? The previous setting comes back for new work." onRun={async () => { await api.post(`/api/agency/learning/proposals/${p.id}/revert`); reload(); }}>{t("Revert")}</Action>
+                        </div>
                       )}
                     </li>
                   ))}
