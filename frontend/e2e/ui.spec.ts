@@ -90,7 +90,8 @@ test("admin mode is navy and named on every screen", async ({ page }) => {
   await expect(page.locator(".band.admin")).toContainText("Tunga Digital");
   const bg = await page.locator(".header").evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(bg).toBe("rgb(30, 47, 77)"); // --navy-600
-  await expect(page.locator(".stat-tile")).toHaveCount(4);
+  await expect(page.locator(".stat-tile")).toHaveCount(5);
+  await expect(page.locator(".stat-tile").nth(3)).toContainText("Failed work to review");
   await noSeriousA11yIssues(page);
   await shot(page, "admin-home-desktop-en");
 });
@@ -181,5 +182,27 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
     await noHorizontalScroll(page);
     await noSeriousA11yIssues(page);
     await shot(page, `insights-${label}-${lang}`);
+  });
+}
+
+// Covers: REQ-REL-002
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`dead-letter review tab, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "lakshmi@seva.demo");
+    await setLang(page, lang);
+    const ws = await page.request.get("/api/me").then((r) => r.json());
+    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    await page.goto("/agents");
+    const tab = page.getByRole("tab", { name: lang === "kn" ? "ಪರಿಶೀಲನೆ ಬೇಕು" : "Needs review" });
+    await tab.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(lang === "kn" ? /ಎರಡು ಬಾರಿ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ/ : /nothing is sent twice/)).toBeVisible();
+    const items = await page.request.get("/api/agency/dead-letter").then((r) => r.json());
+    if (items.length) await expect(page.getByRole("region", { name: lang === "kn" ? "ಪರಿಶೀಲನೆ ಬೇಕು" : "Needs review" })).toBeVisible();
+    else await expect(page.getByText(lang === "kn" ? "ಪರಿಶೀಲನೆಗಾಗಿ ಏನೂ ಕಾಯುತ್ತಿಲ್ಲ." : "Nothing is waiting for review.")).toBeVisible();
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `agents-review-${label}-${lang}`);
   });
 }
