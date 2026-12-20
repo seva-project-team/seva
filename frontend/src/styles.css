@@ -177,11 +177,25 @@ pre { background: var(--n-50); border: 1px solid var(--n-200); padding: var(--s-
 
 /* auth / landing */
 .auth { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); }
-.hero { position: sticky; top: 0; height: 100vh; background: linear-gradient(160deg, var(--brand-600), var(--brand-900)); color: var(--n-0); padding: var(--s-14) var(--s-10); display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-8); }
-.hero .display { font-size: var(--fs-display); line-height: var(--lh-display); font-weight: 700; letter-spacing: -0.03em; margin: 0; max-width: 14ch; }
+.hero { position: sticky; top: 0; min-height: 100vh; max-height: 100vh; overflow-y: auto; background: linear-gradient(160deg, var(--brand-600), var(--brand-900)); color: var(--n-0); padding: var(--s-14) var(--s-10); display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-8); }
+.hero .display { font-size: var(--fs-display); line-height: var(--lh-display); font-weight: 700; letter-spacing: -0.03em; margin: 0; max-width: 18ch; }
 .hero p { color: var(--brand-100); max-width: 46ch; }
 .hero ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-3); color: var(--brand-50); }
 .hero li { display: flex; gap: var(--s-2); align-items: center; }
+.hero .eyebrow { color: var(--brand-100); margin: 0 0 var(--s-2); }
+/* Landing: example activity feed, how-it-works steps and the trust line (agents shown in plain words) */
+.feed { margin: 0; background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.16); border-radius: var(--r-lg); padding: var(--s-4); max-width: 34rem; }
+.feed ol { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
+.feed li { display: flex; gap: var(--s-2); align-items: center; font-size: var(--fs-body-sm); color: var(--n-0); }
+.feed li.waiting { font-weight: 600; }
+.feed time { color: var(--brand-100); font-variant-numeric: tabular-nums; }
+.feed-tag { font-size: 0.75rem; padding: 1px var(--s-2); border-radius: 999px; background: rgb(255 255 255 / 0.16); color: var(--n-0); text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.feed-tag.strong { background: var(--n-0); color: var(--brand-800); }
+.how .steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
+.how .steps li { display: flex; gap: var(--s-2); align-items: flex-start; }
+.how .steps p { margin: var(--s-1) 0 0; font-size: var(--fs-body-sm); }
+.step-no { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 999px; display: grid; place-items: center; background: var(--n-0); color: var(--brand-800); font-weight: 700; font-size: 0.875rem; }
+.hero .trust { display: flex; gap: var(--s-2); align-items: center; margin: 0; color: var(--n-0); font-weight: 500; }
 .auth-panel { padding: var(--s-10) var(--s-8); display: flex; flex-direction: column; gap: var(--s-4); background: var(--n-50); }
 
 /* ------------------------------------------------------------------ phone */
@@ -202,7 +216,8 @@ pre { background: var(--n-50); border: 1px solid var(--n-200); padding: var(--s-
   .header { gap: var(--s-1); }
   .admin .tabbar a[aria-current="page"] { color: var(--navy-600); }
   .auth { grid-template-columns: minmax(0, 1fr); }
-  .hero { position: static; height: auto; padding: var(--s-8) var(--s-4); }
+  .hero { position: static; height: auto; min-height: 0; max-height: none; overflow: visible; padding: var(--s-8) var(--s-4); }
+  .how .steps { grid-template-columns: minmax(0, 1fr); }
   .hero .display { font-size: var(--fs-h1); line-height: var(--lh-h1); }
   .auth-panel { padding: var(--s-6) var(--s-4); }
   .sim { padding: var(--s-2) var(--s-4); }
