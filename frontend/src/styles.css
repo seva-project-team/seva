@@ -310,6 +310,37 @@ tr.muted td { color: var(--n-600); }
   .records-table .rec-org, .records-table .rec-date { grid-column: 1 / -1; font-size: var(--fs-body-sm); color: var(--n-600); }
   .records-table .rec-status { grid-column: 1 / -1; }
 }
+/* Staffing board (REQ-NGO-008): seats bar, stage funnel and roster by stage */
+.board-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); }
+.seats-head .kpi { font-size: var(--fs-stat); }
+.seats-bar { display: flex; gap: 2px; height: 14px; border-radius: var(--r-pill); overflow: hidden; background: var(--n-0); }
+.seg { display: block; min-width: 6px; }
+.seg-filled { background: var(--brand-600); }
+.seg-pending { background: var(--brand-200); }
+.seg-open { background: var(--n-100); }
+.seats-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-4); color: var(--n-700); }
+.seats-legend li { display: flex; align-items: center; gap: var(--s-1); }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.steps-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.steps-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); font-size: var(--fs-body-sm); }
+.stage-funnel { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: stretch; }
+.stage-step { display: flex; align-items: center; gap: var(--s-2); }
+.stage-tile { background: var(--n-0); border: 1px solid var(--n-100); border-radius: var(--r-lg); padding: var(--s-3) var(--s-4); min-width: 7.5rem; }
+.stage-tile .stat { font-size: var(--fs-stat); font-weight: 700; line-height: 1.1; }
+.stage-tile.waitlist { border-style: dashed; }
+.stage-arrow { color: var(--n-300); }
+.coordinator-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.roster-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--s-4); }
+.roster-col ul { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.person-chip { display: inline-block; font-size: var(--fs-body-sm); background: var(--n-50); border: 1px solid var(--n-100); border-radius: var(--r-pill); padding: 2px var(--s-3); }
+.person-chip.coordinator { background: var(--brand-50); border-color: var(--brand-200); color: var(--brand-800); font-weight: 600; }
+@media (max-width: 760px) {
+  .board-top { grid-template-columns: 1fr; }
+  .stage-arrow { display: none; }
+  .stage-funnel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stage-tile { min-width: 0; padding: var(--s-2) var(--s-3); }
+}
+.stage-tile .eyebrow { white-space: normal; overflow-wrap: anywhere; }
 
 /* Privacy: what an organization sees (issue #44) */
 .preview-list { display: grid; gap: var(--s-3); margin: var(--s-2) 0; }
