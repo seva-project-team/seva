@@ -42,5 +42,5 @@ omit = ["app/seed.py"]  # demo data, exercised by every integration test anyway
 
 [tool.coverage.report]
 # The gate only moves up: raise it when coverage rises, never lower it to make a PR pass.
-fail_under = 74
+fail_under = 77
 show_missing = false
