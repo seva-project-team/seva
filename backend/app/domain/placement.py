@@ -363,7 +363,8 @@ def cancel_commitment(s: Session, commitment_id: uuid.UUID, actor: Actor, reason
     emit(s, type="CommitmentCancelled", actor_scope=(f"personal:{c.user_id}" if actor.label.startswith(("user:",
          "assistant:")) and actor.user_id == c.user_id else f"agency:{c.agency_id}"),
          to_scope=f"agency:{c.agency_id}", subject=f"commitment:{c.id}", correlation_id=f"shift:{c.shift_id}",
-         payload={"commitment_id": str(c.id), "shift_id": str(c.shift_id), "reason_public": reason
+         payload={"commitment_id": str(c.id), "shift_id": str(c.shift_id), "user_id": str(c.user_id),
+                  "reason_public": reason
                   if reason in ("left organization", "rescheduled") else ""},
          dedupe_key=f"cancelled:{c.id}")
     return c
