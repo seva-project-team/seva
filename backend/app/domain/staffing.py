@@ -26,6 +26,7 @@ class Row:
     commitment_status: str | None = None  # confirmed | completed | cancelled
     attendance: str | None = None  # present | absent | disputed
     verified_minutes: int = 0
+    key: str = ""  # the application id, so a next step can name who to offer a place to
 
 
 def stage(r: Row) -> str | None:
@@ -63,11 +64,14 @@ def board(rows: Iterable[Row], capacity: int, started: bool, suggestions_availab
     short = max(0, open_seats - counts["invited"])  # seats not covered even if every open invitation is accepted
     steps: list[dict[str, Any]] = []
     if not started:
-        if open_seats and counts["applied"]:
-            n = min(open_seats, counts["applied"])
-            steps.append({"code": "offer_applicants", "count": n, "action": "offer"})
-        if short and counts["waitlist"]:
-            steps.append({"code": "offer_waitlist", "count": min(short, counts["waitlist"]), "action": "offer"})
+        applied = [r.key for r in rows if stage(r) == "applied"]
+        waiting = [r.key for r in rows if stage(r) == "waitlist"]
+        if open_seats and applied:
+            n = min(open_seats, len(applied))
+            steps.append({"code": "offer_applicants", "count": n, "action": "offer", "targets": applied[:n]})
+        if short and waiting:
+            n = min(short, len(waiting))
+            steps.append({"code": "offer_waitlist", "count": n, "action": "offer", "targets": waiting[:n]})
         remaining = short - min(short, counts["waitlist"]) - min(open_seats, counts["applied"])
         if remaining > 0 and suggestions_available:
             steps.append({"code": "invite_suggested", "count": min(remaining, suggestions_available),
