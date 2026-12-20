@@ -850,6 +850,52 @@ class ManagerSuggestion(Base):
     created_at: Mapped[datetime] = created()
 
 
+class LearningState(Base):
+    """One NGO's self-learning state (ADR-030): the active, versioned configuration its agents use, the loop's own
+    thresholds (only inside learning_limits.LOOP_BOUNDS), how each proposal kind has fared, and the pause switch."""
+
+    __tablename__ = "learning_states"
+    agency_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("agencies.id"), primary_key=True)
+    config: Mapped[dict] = mapped_column(JSONB, default=dict)
+    config_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    loop_settings: Mapped[dict] = mapped_column(JSONB, default=dict)
+    kind_stats: Mapped[dict] = mapped_column(JSONB, default=dict)
+    cycle: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    paused: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    paused_by: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    paused_at: Mapped[datetime | None] = ts()
+    updated_at: Mapped[datetime] = created()
+
+
+class LearningProposal(Base):
+    """One improvement the learning loop proposed and what became of it (REQ-LRN-002, REQ-LRN-009).
+    status: rejected | unproven | lost | rolled_back | adopted | reverted | needs_owner | accepted | dismissed."""
+
+    __tablename__ = "learning_proposals"
+    id: Mapped[uuid.UUID] = uid()
+    agency_id: Mapped[uuid.UUID] = agency_fk()
+    cycle: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(40))
+    artefact: Mapped[str] = mapped_column(String(40))
+    scope: Mapped[str] = mapped_column(String(20), default="agency", server_default="agency")
+    old: Mapped[dict] = mapped_column(JSONB, default=dict)
+    new: Mapped[dict] = mapped_column(JSONB, default=dict)
+    evidence: Mapped[dict] = mapped_column(JSONB, default=dict)
+    expected: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    rank_score: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    status: Mapped[str] = mapped_column(String(20))
+    reason_code: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    reason: Mapped[str] = mapped_column(Text, default="", server_default="")
+    replay: Mapped[dict] = mapped_column(JSONB, default=dict)
+    slice: Mapped[dict] = mapped_column(JSONB, default=dict)
+    config_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    simulated: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    created_by: Mapped[str] = mapped_column(String(200), default="agent:learning", server_default="agent:learning")
+    decided_by: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    decided_at: Mapped[datetime | None] = ts()
+    created_at: Mapped[datetime] = ts(False)
+
+
 # Which RLS policy each table gets (see migration):
 AGENCY_TABLES = [  # agency_id = app.agency_id
     "agency_transitions", "connector_accounts", "policy_versions", "ai_settings_versions", "opportunities",
@@ -868,6 +914,7 @@ LATER_AGENCY_TABLES = ["skill_versions", "outcome_signals", "agency_invitations"
 LATER_PERSONAL_TABLES = ["share_links"]  # 0009
 LATER_AGENCY_TABLES += ["checkin_codes"]  # 0010
 LATER_DUAL_TABLES = ["checkins"]  # 0010
+LATER_AGENCY_TABLES += ["learning_states", "learning_proposals"]  # 0011
 MIXED_SCOPE_TABLES = [  # rows are either agency-scoped or personal-scoped
     "lane_tasks", "activity_log", "ai_calls", "audit_events",
 ]

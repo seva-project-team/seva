@@ -378,3 +378,27 @@ tr.muted td { color: var(--n-600); }
 .checkin-chip { color: var(--ok-ink, var(--brand-800)); margin-top: 2px; }
 .checkin-ok { display: flex; align-items: center; gap: var(--s-2); color: var(--ok-ink, var(--brand-800)); margin: 0; }
 .narrow-col { max-width: 36rem; }
+
+/* Learning (ADR-030): start-vs-now bars, kind ranking and the proposal timeline */
+.lrn-compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--s-4); }
+.lrn-compare { display: grid; gap: var(--s-2); }
+.lrn-row, .lrn-kinds li { display: grid; grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr) 3rem; align-items: center; gap: var(--s-2); }
+.lrn-kinds { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.lrn-kinds li { grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr) 3rem auto; }
+.lrn-name { overflow-wrap: anywhere; }
+.lrn-val { text-align: right; font-variant-numeric: tabular-nums; }
+.lrn-track { display: block; height: 10px; background: var(--n-50); border-radius: var(--r-pill); overflow: hidden; }
+.lrn-bar { display: block; height: 100%; border-radius: var(--r-pill); }
+.lrn-bar.start { background: var(--n-300); }
+.lrn-bar.now { background: var(--brand-600); }
+.lrn-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); }
+.lrn-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.lrn-item { border-left: 3px solid var(--n-100); padding: var(--s-2) var(--s-3); display: grid; gap: var(--s-1); }
+.lrn-item[data-status="adopted"], .lrn-item[data-status="accepted"] { border-left-color: var(--brand-600); }
+.lrn-item[data-status="rolled_back"], .lrn-item[data-status="rejected"] { border-left-color: var(--n-300); }
+.lrn-item p { margin: 0; }
+@media (max-width: 760px) {
+  .lrn-two { grid-template-columns: 1fr; }
+  .lrn-kinds li { grid-template-columns: minmax(0, 1fr) 3rem; }
+  .lrn-kinds li .lrn-track { grid-column: 1 / -1; grid-row: 2; }
+}
