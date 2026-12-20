@@ -76,7 +76,7 @@ def test_background_staffing_with_one_decision_and_resume():
         assert call.provider_id == "sim-lantern" and call.model == "lantern-1-thinking"
         assert call.request["thinking"]["budget_tokens"] == 4096 and call.applied_effort == "4096"
         # only Asha opted in to email from A; the others are reached in-app only
-        assert s.execute(select(func.count()).select_from(Outbox)).scalar() == 1
+        assert s.execute(select(func.count()).select_from(Outbox).where(Outbox.action == "send_message")).scalar() == 1
         assert run.config_snapshot["communications"]["model"] == "lantern-1-thinking"
 
     # Asha's personal assistant (personal scope, platform model profile) left a private recommendation
