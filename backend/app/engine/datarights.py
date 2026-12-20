@@ -36,6 +36,7 @@ from ..models import (
     Notification,
     Offer,
     ServiceRecord,
+    ShareLink,
     Shift,
     Transition,
     User,
@@ -55,6 +56,7 @@ EXPORT_TABLES = {
     "applications": Application, "offers": Offer, "commitments": Commitment, "attendance": Attendance,
     "service_records": ServiceRecord, "transitions": Transition, "notifications": Notification,
     "follows": Follow, "assistant_activity": ActivityLog, "assistant_model_calls": AiCall,
+    "share_links": ShareLink,
 }
 OPEN_APPLICATION = ("submitted", "shortlisted", "offered", "waitlisted")
 
@@ -70,6 +72,8 @@ def _value(v):
         return str(v)
     if isinstance(v, Decimal):
         return float(v)
+    if isinstance(v, (list, tuple)):
+        return [_value(x) for x in v]
     return v
 
 
@@ -121,6 +125,8 @@ def request_deletion(s: Session, user: User, keep_session: str | None = None) ->
         p = s.get(VolunteerProfile, user.id)
         if p:
             p.discoverable = False  # stop appearing in matching straight away
+        s.execute(update(ShareLink).where(ShareLink.user_id == user.id, ShareLink.revoked_at.is_(None))
+                  .values(revoked_at=now(s)))  # shared passport links stop working at once
         s.execute(delete(WebSession).where(WebSession.user_id == user.id, WebSession.id != (keep_session or "")))
         audit(s, scope="personal", user_id=user.id, actor=f"user:{user.id}", action="account.delete_requested",
               target=str(user.id), details={"purge_after_days": PURGE_AFTER.days})
@@ -175,7 +181,7 @@ def purge(s: Session, user_id: uuid.UUID) -> dict:
     s.execute(text("select set_config('app.user_id', :u, true)"), {"u": str(user_id)})
     for cid in s.execute(select(Commitment.id).where(Commitment.user_id == user_id)).scalars():
         s.execute(text("select sched_release(:c)"), {"c": cid})
-    for model in (Notification, Follow, ConsentGrant, WebSession, AiAccount):
+    for model in (Notification, Follow, ConsentGrant, WebSession, AiAccount, ShareLink):
         s.execute(delete(model).where(model.user_id == user_id))
     s.execute(delete(VolunteerProfile).where(VolunteerProfile.user_id == user_id))
     user.name, user.email, user.phone = DELETED_NAME, None, None

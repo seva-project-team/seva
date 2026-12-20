@@ -9,6 +9,7 @@ import * as Org from "./pages/Org";
 import { SettingsPage } from "./pages/Settings";
 import { InsightsPage } from "./pages/Insights";
 import { Join } from "./pages/Join";
+import { CertificatePage, VerifyPage } from "./components/PassportSharing";
 import { PlatformPage, RegisterAgency } from "./pages/Platform";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
@@ -57,6 +58,7 @@ export default function App() {
           <Routes>
             <Route path="/signup" element={<Signup />} />
             <Route path="/join/:token" element={<Join standalone />} />
+            <Route path="/verify/:token" element={<VerifyPage standalone />} />
             <Route path="*" element={<Login />} />
           </Routes>
         ) : (
@@ -71,6 +73,7 @@ export default function App() {
                   <Route path="/organizations" element={<Personal.Organizations />} />
                   <Route path="/assistant" element={<Personal.Assistant />} />
                   <Route path="/passport" element={<Personal.Passport />} />
+                  <Route path="/passport/certificate/:id" element={<CertificatePage />} />
                   <Route path="/privacy" element={<Personal.Privacy />} />
                   <Route path="/profile" element={<Personal.Profile />} />
                   <Route path="/register-agency" element={<RegisterAgency />} />
@@ -90,6 +93,7 @@ export default function App() {
                 </>
               )}
               <Route path="/join/:token" element={<Join />} />
+              <Route path="/verify/:token" element={<VerifyPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Shell>
