@@ -8,6 +8,8 @@ import { usePendingCheckIns } from "../components/OfflineBar";
 import { checkIn, pending } from "../offline";
 import { GoalComposer } from "../components/GoalComposer";
 import { ManagerSuggestions } from "../components/ManagerSuggestions";
+import { OrgCertificates } from "../components/PassportSharing";
+import { useMe } from "../App";
 
 export function Home() {
   const { t } = useT();
@@ -498,6 +500,8 @@ export function InviteCard() {
 
 export function Members() {
   const { t } = useT();
+  const { me } = useMe();
+  const isAdmin = !!me?.staff_workspaces.find((w) => w.agency_id === me.workspace)?.roles.includes("admin");
   const { data, error, loading, reload } = useApi<any[]>("/api/agency/members");
   const hours = useApi<any>("/api/agency/hours");
   return (
@@ -534,6 +538,7 @@ export function Members() {
           </div>
         )}
       </State>
+      <OrgCertificates isAdmin={isAdmin} />
     </>
   );
 }

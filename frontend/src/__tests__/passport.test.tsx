@@ -6,7 +6,9 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Passport } from "../pages/Personal";
 import { I18nProvider } from "../i18n";
+import { MemoryRouter } from "react-router-dom";
 
+const NO_LINKS = { links: [], organizations: [], expiry_days: [7, 30, 90, 365] };
 const json = (b: unknown) => new Response(JSON.stringify(b), { status: 200, headers: { "Content-Type": "application/json" } });
 const rec = (id: string, date: string, minutes: number, extra: Record<string, unknown> = {}) => ({
   id, organization: "Malnad Learning Trust (fictional)", title: "Library reading circle", cause: "education",
@@ -28,8 +30,8 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("passport", () => {
   it("shows totals per NGO, by cause and by skill, with the values written out", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => json(PASSPORT)));
-    render(<I18nProvider><Passport /></I18nProvider>);
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => json(String(u).includes("share-links") ? NO_LINKS : PASSPORT)));
+    render(<MemoryRouter><I18nProvider><Passport /></I18nProvider></MemoryRouter>);
     const totals = await screen.findByTestId("passport-totals");
     expect(within(totals).getByText("5h 30m")).toBeTruthy();
     expect(within(totals).getByText("2 activities with 2 organizations")).toBeTruthy();
@@ -38,16 +40,16 @@ describe("passport", () => {
   });
 
   it("marks a correction and the record it replaced", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => json(PASSPORT)));
-    render(<I18nProvider><Passport /></I18nProvider>);
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => json(String(u).includes("share-links") ? NO_LINKS : PASSPORT)));
+    render(<MemoryRouter><I18nProvider><Passport /></I18nProvider></MemoryRouter>);
     const table = await screen.findByTestId("passport-records");
     expect(within(table).getByText("Corrected by the organization (version 2)")).toBeTruthy();
     expect(within(table).getByText("Replaced by a correction")).toBeTruthy();
   });
 
   it("filters the records to a month picked on the chart, and back", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => json(PASSPORT)));
-    render(<I18nProvider><Passport /></I18nProvider>);
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => json(String(u).includes("share-links") ? NO_LINKS : PASSPORT)));
+    render(<MemoryRouter><I18nProvider><Passport /></I18nProvider></MemoryRouter>);
     const table = await screen.findByTestId("passport-records");
     expect(within(table).getAllByRole("row")).toHaveLength(4); // header + 3
     fireEvent.click(screen.getAllByRole("button", { name: /hours$/ })[1]); // December
@@ -57,8 +59,8 @@ describe("passport", () => {
   });
 
   it("explains how hours arrive when there are none yet", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => json({ ...PASSPORT, total_minutes: 0, events: 0, organizations: 0, by_organization: [], by_cause: [], by_skill: [], by_month: [], records: [] })));
-    render(<I18nProvider><Passport /></I18nProvider>);
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => json(String(u).includes("share-links") ? NO_LINKS : { ...PASSPORT, total_minutes: 0, events: 0, organizations: 0, by_organization: [], by_cause: [], by_skill: [], by_month: [], records: [] })));
+    render(<MemoryRouter><I18nProvider><Passport /></I18nProvider></MemoryRouter>);
     expect(await screen.findByText(/Hours appear once a coordinator confirms attendance/)).toBeTruthy();
     expect(screen.queryByTestId("passport-causes")).toBeNull();
   });
