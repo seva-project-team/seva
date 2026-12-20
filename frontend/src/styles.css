@@ -232,6 +232,9 @@ td pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
 .evidence { min-width: 200px; max-width: 320px; }
 .evidence ul { margin: 0; padding-left: var(--s-4); }
 .evidence summary { cursor: pointer; color: var(--brand-700); margin-top: var(--s-1); }
+/* visually hidden header labels (position: absolute) stay inside the scroll area instead of widening the page */
+.table-wrap { position: relative; }
+
 /* Activity and impact chart (REQ-INS-001): one series, thin bars from the baseline, recessive grid */
 .chart { margin: 0; position: relative; max-width: 640px; }
 .chart svg { width: 100%; height: auto; display: block; }

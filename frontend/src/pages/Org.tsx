@@ -449,6 +449,49 @@ export function Decisions() {
   );
 }
 
+/** Invite a person by phone or email (REQ-IDN-003). Admins only; the link works only for whoever verified that contact. */
+export function InviteCard() {
+  const { t } = useT();
+  const list = useApi<any[]>("/api/agency/invitations");
+  const [channel, setChannel] = useState("phone");
+  const [target, setTarget] = useState("");
+  const [role, setRole] = useState("volunteer");
+  const [link, setLink] = useState("");
+  if (list.error) return null; // coordinators: invitations are for admins
+  return (
+    <section className="card stack" aria-labelledby="invite-h">
+      <h2 id="invite-h">{t("Invite someone")}</h2>
+      <p className="small muted">{t("Seva keeps only a masked hint of the number or email. The link joins your organization only for the person who has verified that number or email on their account.")}</p>
+      <div className="row">
+        <Field label="Invite by"><select value={channel} onChange={(e) => setChannel(e.target.value)}><option value="phone">{t("Phone")}</option><option value="email">{t("Email")}</option></select></Field>
+        <Field label={channel === "phone" ? "Mobile number" : "Email"}><input value={target} onChange={(e) => setTarget(e.target.value)} inputMode={channel === "phone" ? "tel" : "email"} /></Field>
+        <Field label="Role"><select value={role} onChange={(e) => setRole(e.target.value)}><option value="volunteer">{t("role.volunteer")}</option><option value="coordinator">{t("role.coordinator")}</option></select></Field>
+      </div>
+      <div><Action disabled={!target.trim()} onRun={async () => { const r = await api.post<any>("/api/agency/invitations", { channel, target, roles: [role] }); setLink(`${window.location.origin}${r.link}`); setTarget(""); list.reload(); }}>{t("Create invitation link")}</Action></div>
+      {link && (
+        <div className="notice" role="status" data-testid="invite-link">
+          <p className="small">{t("Send this link yourself (delivery is simulated in the demo). It is shown only once and works for 7 days.")}</p>
+          <code style={{ display: "block", wordBreak: "break-all", whiteSpace: "normal" }}>{link}</code>
+        </div>
+      )}
+      {list.data && list.data.length > 0 && (
+        <div className="table-wrap" tabIndex={0} role="region" aria-label={t("Invitations")}><table>
+          <thead><tr><th scope="col">{t("Invited")}</th><th scope="col">{t("Roles")}</th><th scope="col">{t("Status")}</th><th scope="col">{t("Expires")}</th><th scope="col"><span className="sr-only">{t("Actions")}</span></th></tr></thead>
+          <tbody>
+            {list.data.map((i) => (
+              <tr key={i.id}>
+                <td>{i.hint}</td><td>{i.roles.map((r: string) => t(`role.${r}`)).join(", ")}</td>
+                <td><Badge status={i.status} label={t(`invite.${i.status}`)} /></td><td className="small">{when(i.expires_at)}</td>
+                <td>{i.status === "pending" && <Action className="link" onRun={async () => { await api.post(`/api/agency/invitations/${i.id}/revoke`); list.reload(); }}>{t("Revoke")}</Action>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      )}
+    </section>
+  );
+}
+
 export function Members() {
   const { t } = useT();
   const { data, error, loading, reload } = useApi<any[]>("/api/agency/members");
@@ -456,6 +499,7 @@ export function Members() {
   return (
     <>
       <div className="spread"><h1>{t("nav.members")}</h1><a className="btn" href="/api/agency/hours.csv">{t("Export verified hours (CSV)")}</a></div>
+      <InviteCard />
       <State loading={loading} error={error} empty={data?.length === 0}>
         <div className="table-wrap"><table>
           <thead><tr><th scope="col">{t("Name")}</th><th scope="col">{t("Roles")}</th><th scope="col">{t("Skills")}</th><th scope="col">{t("Status")}</th><th /></tr></thead>

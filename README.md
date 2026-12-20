@@ -93,6 +93,12 @@ has walked, its retries, when it will wake up next, what it is waiting for and t
 lane that does something must check it against the real records (offers, outbox) before it finishes;
 if it doesn't, Seva undoes that pass and retries it.
 
+NGOs can invite people they already know. As Farah, open **Members → Invite someone**, enter a mobile
+number or email and a role, and Seva gives you a one-time link to send (sending is simulated). Seva keeps
+only a masked hint of the contact. The link adds the person to your organization only if their account has
+verified that same number or email; anyone else who opens it gets nothing. Try it: invite 9000000001, then
+open the link signed in as Asha (her number is verified) and as Nikhil (it is not).
+
 **Install it on a phone.** Seva is an installable web app: open it in Chrome on Android and choose *Install
 app* (on iPhone, Safari → Share → *Add to Home Screen*). It opens without signal. At a venue with no
 connection a coordinator can still tap **Present** or **No-show**: the check-in is kept on the phone (only
