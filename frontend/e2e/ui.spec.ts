@@ -267,6 +267,28 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
   });
 }
 
+// Covers: REQ-AGT-011
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`calendar booking shows evidence, ${label}, ${lang}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, "lakshmi@seva.demo");
+    await setLang(page, lang);
+    const ws = await page.request.get("/api/me").then((r) => r.json());
+    await page.request.post("/api/me/workspace", { data: { workspace: ws.staff_workspaces[0].agency_id }, headers: H });
+    const ov = await page.request.get("/api/agency/overview").then((r) => r.json());
+    const sid = ov.upcoming[0].shift_id;
+    await page.request.post(`/api/agency/shifts/${sid}/agent`, { headers: H });
+    for (let i = 0; i < 3; i++) await page.request.post("/api/demo/tick", { headers: H });
+    await page.goto(`/shifts/${sid}`);
+    const box = page.getByTestId("booking");
+    await expect(box).toBeVisible();
+    await expect(box).toContainText(lang === "kn" ? "ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ" : "Booked");
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `shift-booking-${label}-${lang}`);
+  });
+}
+
 // Covers: REQ-NGO-001
 for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
   test(`registration wizard resumes after a reload, ${label}, ${lang}`, async ({ page }) => {
