@@ -43,7 +43,9 @@ if static and Path(static).is_dir():
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str):
-        f = Path(static) / path
-        if path and f.is_file():
-            return FileResponse(f)
+        root = Path(static).resolve()
+        f = (root / path).resolve()
+        if path and f.is_file() and f.is_relative_to(root):  # never serve files outside the build folder
+            headers = {"Cache-Control": "no-cache"} if path in ("sw.js", "manifest.webmanifest") else None
+            return FileResponse(f, headers=headers)
         return FileResponse(Path(static) / "index.html")

@@ -78,6 +78,13 @@ has walked, its retries, when it will wake up next, what it is waiting for and t
 lane that does something must check it against the real records (offers, outbox) before it finishes;
 if it doesn't, Seva undoes that pass and retries it.
 
+**Install it on a phone.** Seva is an installable web app: open it in Chrome on Android and choose *Install
+app* (on iPhone, Safari → Share → *Add to Home Screen*). It opens without signal. At a venue with no
+connection a coordinator can still tap **Present** or **No-show**: the check-in is kept on the phone (only
+which placement, the answer, the minutes and the time; never names or sign-in tokens) and sent automatically
+when the connection returns. If someone else recorded that person meanwhile, their record is kept and the
+phone says so. Seva's data from the server is never stored by the browser.
+
 ## Develop without Docker
 
 You need Python 3.13 with [uv](https://docs.astral.sh/uv/), Node 22 and PostgreSQL 16.
