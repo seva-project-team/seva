@@ -254,6 +254,10 @@ test("installable: manifest, icons and a service worker that opens the app offli
 for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
   test(`offline band, ${label}, ${lang}`, async ({ page, context }) => {
 
+// Covers: REQ-UIX-005
+for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
+  test(`goal composer from a Kannada goal, ${label}, ${lang}`, async ({ page }) => {
+
 // Covers: REQ-CON-002
 for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, "kn"]] as const) {
   test(`two mail accounts with routing, ${label}, ${lang}`, async ({ page }) => {
@@ -302,6 +306,24 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
 
 
 
+
+
+    await page.goto("/opportunities");
+    await page.getByRole("button", { name: lang === "kn" ? "ಗುರಿಯನ್ನು ವಿವರಿಸಿ" : "Describe a goal" }).click();
+    const box = page.getByTestId("goal-composer");
+    await box.locator("textarea").fill(`ಭಾನುವಾರ ಬೆಳಿಗ್ಗೆ 9 ರಿಂದ 11 ಸಾಗರದಲ್ಲಿ ಗಣಿತ ಪಾಠಕ್ಕೆ 3 ಸ್ವಯಂಸೇವಕರು ${label}`);
+    await box.getByRole("button", { name: lang === "kn" ? "ನನ್ನ ಗುರಿಯನ್ನು ಓದಿ" : "Read my goal" }).click();
+    const understood = page.getByRole("region", { name: lang === "kn" ? "ಸೇವಾ ಅರ್ಥಮಾಡಿಕೊಂಡದ್ದು" : "What Seva understood" });
+    await expect(understood).toBeVisible();
+    await expect(understood.locator('input[type="time"]').first()).toHaveValue("09:00");
+    await expect(understood.locator('input[type="number"]')).toHaveValue("3");
+    await noHorizontalScroll(page);
+    await noSeriousA11yIssues(page);
+    await shot(page, `goal-composer-${label}-${lang}`);
+    await understood.getByRole("button", { name: lang === "kn" ? "ರಚಿಸಿ ಮತ್ತು ಏಜೆಂಟ್ ಆರಂಭಿಸಿ" : "Create and start the agent" }).click();
+    await expect(page.getByRole("heading", { level: 3, name: new RegExp(label) })).toBeVisible();
+  });
+}
 
     const ov = await page.request.get("/api/agency/overview").then((r) => r.json());
     const sid = ov.upcoming[0].shift_id;
