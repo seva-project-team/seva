@@ -720,7 +720,7 @@ When delivery is uncertain and cannot be reconciled, that one action stops for a
 
 ### 8.10 Events between workspaces
 
-Personal agents, the broker and NGO lanes exchange typed events: OpportunityPublished, MatchProposed, InvitationOffered, OfferAccepted, CommitmentConfirmed, CommitmentCancelled, CreditVerified. Each carries an event ID, schema version, actor scope, opaque subject, correlation ID, causation ID, timestamp and the minimum payload. The broker authenticates senders, checks authorization and validates the schema. Events coordinate durable work; MCP calls tools.
+Personal agents, the broker and NGO lanes exchange typed events: OpportunityPublished, MatchProposed, InvitationOffered, OfferAccepted, CommitmentConfirmed, CommitmentCancelled, CreditVerified, CreditRevoked. Each carries an event ID, schema version, actor scope, opaque subject, correlation ID, causation ID, timestamp and the minimum payload. The broker authenticates senders, checks authorization and validates the schema. Events coordinate durable work; MCP calls tools.
 
 ### 8.11 Time
 
