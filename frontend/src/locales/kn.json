@@ -317,5 +317,8 @@
   "Code": "ಕೋಡ್",
   "This number is new to Seva. Tell us your name to create your account.": "ಈ ಸಂಖ್ಯೆ ಸೇವಾಗೆ ಹೊಸದು. ಖಾತೆ ರಚಿಸಲು ನಿಮ್ಮ ಹೆಸರನ್ನು ತಿಳಿಸಿ.",
   "Change number": "ಸಂಖ್ಯೆ ಬದಲಿಸಿ",
-  "Or sign in with email": "ಅಥವಾ ಇಮೇಲ್ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ"
+  "Or sign in with email": "ಅಥವಾ ಇಮೇಲ್ ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ",
+  "Join the waitlist": "ಕಾಯುವ ಪಟ್ಟಿಗೆ ಸೇರಿ",
+  "waitlisted": "ಕಾಯುವ ಪಟ್ಟಿಯಲ್ಲಿ",
+  "Full: you can join the waitlist": "ಭರ್ತಿಯಾಗಿದೆ: ನೀವು ಕಾಯುವ ಪಟ್ಟಿಗೆ ಸೇರಬಹುದು"
 }

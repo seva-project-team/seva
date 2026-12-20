@@ -15,8 +15,8 @@ _Last updated 2026-12-20. Governing spec: `docs/requirements/` and `docs/archite
 
 ## Test results (latest run)
 
-- Backend: **60 passed** (unit, integration, functional). Coverage 75.8% (gate 75%, only moves up). Ruff clean.
-- Frontend: 9 unit tests (vitest), typecheck clean, production build OK, Kannada coverage 276/276 strings.
+- Backend: **79 passed** (unit, integration, functional). Coverage 78.4% (gate 78%, only moves up). Ruff clean.
+- Frontend: 9 unit tests (vitest), typecheck clean, production build OK, Kannada coverage 278/278 strings.
 - Live walkthrough (`make demo`) against the running API: all checks pass.
 - Docker: image builds; compose brings up db → migrate+seed → api + worker; `/api/health` OK.
 
@@ -29,9 +29,10 @@ NGO verification, email verification, MCP server. Real vendors are listed as Pla
 
 ## Known gaps
 
-The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2 (admin MFA, PWA and offline check-in, shared lane lifecycle, dead-letter review, Manager suggestions, data export and
-deletion, invitation linking, waitlist promotion, browser tests, Kannada review). M1 requirements without a test:
-`docs/requirements/untested-m1.txt` (32 of 65 today); `docs/requirements/TRACEABILITY.md` is the full matrix.
+The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2 (admin MFA, PWA and
+offline check-in, shared lane lifecycle, dead-letter review, Manager suggestions, data export and
+deletion, invitation linking, browser tests, Kannada review). M1 requirements without a test:
+`docs/requirements/untested-m1.txt` (18 of 65 today); `docs/requirements/TRACEABILITY.md` is the full matrix.
 
 ## Next task
 
