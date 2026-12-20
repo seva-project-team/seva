@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 
 from ..clock import now
 from ..domain import placement as P
-from ..engine import booking, deadletter, lifecycle, offline
+from ..engine import booking, deadletter, goal, lifecycle, offline
 from ..engine import decisions as D
 from ..engine.manager import start_run_for_shift
 from ..models import (
@@ -94,6 +94,18 @@ class OpportunityIn(BaseModel):
     offer_policy: str = Field("auto", pattern="^(auto|manual)$")
     shifts: list[ShiftIn] = []
     publish: bool = False
+
+
+class GoalIn(BaseModel):
+    text: str = Field(min_length=3, max_length=1000)
+
+
+@router.post("/goals/parse")
+def parse_goal(body: GoalIn, db=Depends(staff_db)):
+    """Goal composer (REQ-UIX-005): deterministic rules turn the goal into a draft the coordinator edits.
+    Nothing is created here; the edited draft goes to POST /opportunities."""
+    ctx, s = db
+    return goal.parse(body.text, now(s))
 
 
 @router.get("/opportunities")
