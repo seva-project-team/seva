@@ -337,6 +337,18 @@ def run() -> None:
         arjun = s.execute(select(User).where(User.email == "arjun@seva.demo")).scalar_one()
         _member(s, asha, c, ["volunteer"], p_asha)
         _member(s, meena, c, ["volunteer"], s.get(VolunteerProfile, meena.id))
+        # activities outside Shivamogga town, so the marketplace map shows more than one place (REQ-MKT-007)
+        sun = sat + timedelta(days=8)
+        _opportunity(s, c, "Riverbank tree planting", description="Plant and water saplings along the Tunga.",
+                     cause="environment", skills=["gardening"], languages=["kn"], mode="onsite", area="Thirthahalli",
+                     venue_private="Tunga ghat, near the bus stand (fictional)", visibility="public",
+                     status="published", published_at=now(s), offer_policy="manual",
+                     shifts=[(sun.replace(hour=7), sun.replace(hour=10), 12)])
+        _opportunity(s, b, "Smartphone help desk", description="Help seniors with UPI, WhatsApp and video calls.",
+                     cause="digital literacy", skills=["computers"], languages=["kn"], mode="onsite",
+                     area="Bhadravathi", venue_private="Old town library, Bhadravathi (fictional)",
+                     visibility="public", status="published", published_at=now(s), offer_policy="manual",
+                     shifts=[(sun.replace(hour=15), sun.replace(hour=17), 5)])
         _history(s, a, "Exam revision: Class 10 maths", "education", ["maths", "teaching"], lakshmi,
                  [(70, 9, 2), (56, 9, 2), (42, 9, 2), (28, 9, 3)], [(asha, None), (ravi, None), (meena, None)])
         _history(s, a, "Library reading circle", "education", ["teaching"], lakshmi,
