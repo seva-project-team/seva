@@ -12,4 +12,4 @@ description: Prepare and open a Seva pull request that meets AGENTS.md §5. Use 
 4. Update `docs/STATUS.md` (what works, gaps, next task). Update README.md if anything user-facing changed. Update arc42 §11.2 if a gap closed.
 5. Commit messages end with the attribution lines from the session instructions.
 6. PR body follows `.github/pull_request_template.md`: Summary, Why, Changes, Requirements, Tests (unit, integration, functional), Verification checklist, Risks.
-7. Push with `git -c push.negotiate=true push -u origin <branch>`, open the PR with `gh api repos/vivekbasappa/seva/pulls`, then watch CI.
+7. Push with `git -c push.negotiate=true push -u origin <branch>`, open the PR with `gh api repos/seva-project-team/seva/pulls`, then watch CI.

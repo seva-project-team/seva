@@ -22,7 +22,7 @@ It costs nothing, and these are its limits:
 
 1. Sign up at https://render.com with your GitHub account. The free plan needs no card.
 2. In Render, choose **New** → **Blueprint**.
-3. Connect GitHub when asked, and give Render access to the `vivekbasappa/seva` repository.
+3. Connect GitHub when asked, and give Render access to the `seva-project-team/seva` repository.
 4. Pick the repository. Render reads `render.yaml` and shows one service, **seva-demo**. Choose **Apply**.
 5. Wait for the first build (5 to 10 minutes). When the service shows **Live**, its address is at the top,
    for example `https://seva-demo.onrender.com`.

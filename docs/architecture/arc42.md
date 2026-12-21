@@ -126,7 +126,7 @@ A constraint is something we must accept rather than choose. Seva has three kind
 | Second-year student team, one academic year | Keep the number of running services small: one web app, one API, one worker, one database |
 | M1 and M2 are committed; M3 to M5 are stretch | Real provider adapters and live connectors are designed for but not built first |
 | Priority after M1: the volunteer passport and simple Insights charts | Both are built. Social sharing, the discovery agent, the NGO network and the marketplace map come next (ADR-031), with simulated or fictional data |
-| Code lives in a private GitHub repository, vivekbasappa/seva | CI and reviews run there |
+| Code lives in a public GitHub repository, seva-project-team/seva (All rights reserved licence) | CI and reviews run there |
 | Each increment ends with a student-friendly explanation and a hands-on exercise | The design favours clear modules over clever ones |
 
 ### 2.3 Legal and ethical constraints
@@ -1059,4 +1059,4 @@ The list of M1 requirements without a test, `docs/requirements/untested-m1.txt`,
 - [How NGOs run volunteer work today, and where Seva’s agents fit](https://claude.ai/artifact/4H1ejFEEUdKa5F3wkz1UUr): research doc.
 - [How Seva works end to end, and how admins run it](https://claude.ai/artifact/NB5UCyfSqWxxANbfffybD9): workflow doc.
 - [Seva navigation mock](https://claude.ai/artifact/DZyUpAiryE4aNajV3KdaJM): approved UI navigation.
-- The code in the [vivekbasappa/seva](https://github.com/vivekbasappa/seva) repository (V2 model).
+- The code in the [seva-project-team/seva](https://github.com/seva-project-team/seva) repository (V2 model).
