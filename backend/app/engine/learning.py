@@ -30,6 +30,9 @@ from .timeline import audit, log
 
 ACTOR = "agent:learning"
 REVERTIBLE = ("adopted", "accepted")
+# Settings Seva's agents read today. The others are learned and versioned but wait for the feature that uses
+# them (reminders, reliability in matching), so the screen says so instead of implying an effect.
+LIVE_SETTINGS = ("offer_expiry_hours",)
 
 
 class LearningError(Exception):
@@ -270,7 +273,8 @@ def overview(s: Session, agency_id: uuid.UUID) -> dict:
     pop = L.population(slug)
     return {"simulated": True, "paused": st.paused, "paused_by": st.paused_by, "cycle": st.cycle,
             "config": active_config(s, agency_id), "config_version": st.config_version,
-            "defaults": L.DEFAULT_CONFIG, "loop_settings": {**L.DEFAULT_LOOP, **(st.loop_settings or {})},
+            "defaults": L.DEFAULT_CONFIG, "live_settings": list(LIVE_SETTINGS),
+            "loop_settings": {**L.DEFAULT_LOOP, **(st.loop_settings or {})},
             "loop_bounds": {k: list(v) for k, v in learning_limits.LOOP_BOUNDS.items() if k in L.DEFAULT_LOOP},
             "kinds": kinds, "tally": tally, "impact": _impact(slug, st.config),
             "population": {"kannada_share": pop.kannada_share, "peak_hour": round(pop.peak_mean)},

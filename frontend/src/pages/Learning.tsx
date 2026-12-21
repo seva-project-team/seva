@@ -16,7 +16,7 @@ export type Proposal = {
 type Rates = { reply_rate: number; attendance_rate: number | null; no_show_rate: number | null };
 export type Overview = {
   simulated: boolean; paused: boolean; paused_by: string; cycle: number; config: Record<string, any>; config_version: number;
-  defaults: Record<string, any>; loop_settings: Record<string, number>; loop_bounds: Record<string, [number, number]>;
+  defaults: Record<string, any>; live_settings?: string[]; loop_settings: Record<string, number>; loop_bounds: Record<string, [number, number]>;
   kinds: { kind: string; score: number; tried: number }[]; tally: Record<string, number>;
   impact: { start: Rates; now: Rates }; population: { kannada_share: number; peak_hour: number }; proposals: Proposal[];
 };
@@ -200,7 +200,10 @@ export function Learning() {
                   {Object.keys(SETTING_LABEL).map((k) => (
                     <div key={k}>
                       <dt>{t(SETTING_LABEL[k])}</dt>
-                      <dd>{value(k, data.config[k])} {data.config[k] !== data.defaults[k] && <span className="badge info">{t("learned")}</span>}</dd>
+                      <dd>
+                        {value(k, data.config[k])} {data.config[k] !== data.defaults[k] && <span className="badge info">{t("learned")}</span>}
+                        {!(data.live_settings ?? []).includes(k) && <span className="small muted"> {t("(not used by agents yet)")}</span>}
+                      </dd>
                     </div>
                   ))}
                 </dl>
