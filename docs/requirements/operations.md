@@ -68,3 +68,16 @@ The team shall never publish, incur costs, contact real people or connect live a
 
 - Given a live connector, when no authorization is recorded, then it cannot be activated.
 
+
+## REQ-OPS-007: Hosted review demo
+
+- **Priority:** M1
+- **Source:** Project lead, 2026-12-21 ("host the app somewhere I can ask people to review it"); ADR-032
+
+The system shall offer a hosted review demo that anyone with the link can open over HTTPS without installing anything, running the same code as `main` with only fictional data and simulated services, using the non-owner database role, and returning to the original demo state on every restart.
+
+**Acceptance criteria**
+
+- Given the demo image, when it starts with 512 MB of memory, then the health check, the web page and a demo sign-in work.
+- Given a reviewer has changed the demo (for example moved the demo clock), when the container restarts, then the original demo state is back.
+- Given the demo image, when it is built, then its base images are the same pinned digests as the main image.
