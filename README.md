@@ -16,7 +16,7 @@ Seva helps NGOs organise volunteers. It is a student project (VTU, Shivamogga).
 
 **Contents:** [Quick start](#quick-start) · [What Seva does](#what-seva-does) · [A 20-minute demo](#a-20-minute-demo)
 · [Feature guide](#feature-guide) · [Develop without Docker](#develop-without-docker) · [Test](#test) ·
-[Project layout](#project-layout) · [Contributing](#contributing)
+[Project layout](#project-layout) · [Contributing](#contributing) · [License](#license)
 
 ## Quick start
 
@@ -431,3 +431,8 @@ Dockerfile.demo     the hosted review demo image; render.yaml deploys it (docs/h
 Read [AGENTS.md](AGENTS.md) first. In short: every change goes through a pull request, comes with tests,
 names the requirements it covers, and updates this README if anything here changes. If you use an AI coding
 agent, `.claude/` holds hooks that run the fast checks before each commit and skills for common tasks.
+
+## License
+
+Proprietary. Copyright (c) 2026 Siri Sanicum, all rights reserved. The code is private for now: no use, copying or
+distribution without written consent. See [LICENSE](LICENSE).
