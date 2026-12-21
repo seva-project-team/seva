@@ -27,7 +27,7 @@ from ..engine import stats
 
 # The values Seva's agents use for one NGO. Every key belongs to an allowlisted, data-only artefact.
 DEFAULT_CONFIG: dict = {"reminder_hour": 10, "reminder_lead_hours": 24, "language_first": "en",
-                        "reliability_weight": 0.2, "offer_expiry_hours": 24}
+                        "reliability_weight": 0.2, "offer_expiry_hours": 48}  # 48 h = placement.DEFAULT_OFFER_HOURS
 DEFAULT_LOOP: dict = {"min_sample": 30, "alpha": 0.05, "prob_threshold": 0.95, "slice_fraction": 0.10,
                       "guard_max_rise": 0.03}
 
@@ -110,7 +110,7 @@ def p_reply(cfg: dict, v: SimVolunteer) -> float:
     p = 0.28 + 0.30 * fit
     p += 0.12 if cfg["language_first"] == v.language else 0.0
     p += 0.07 if cfg["reminder_lead_hours"] <= 6 else 0.0  # short notice feels urgent...
-    p += 0.06 if cfg["offer_expiry_hours"] <= 12 else 0.0
+    p += 0.06 if cfg["offer_expiry_hours"] <= 24 else 0.0
     return min(0.95, p)
 
 
@@ -204,7 +204,7 @@ def candidate(kind: str, cfg: dict, pop: Population, tried: list[dict]) -> dict 
         return {"new": new, "evidence": {"note": "no_shows_cluster"}, "expected": "fewer no-shows"} \
             if fresh(new) else None
     if kind == "offer_expiry":
-        new = {"offer_expiry_hours": 12}
+        new = {"offer_expiry_hours": 24}
         return {"new": new, "evidence": {"note": "late_replies"}, "expected": "faster replies"} \
             if fresh(new) else None
     if kind == "audience_widen":
