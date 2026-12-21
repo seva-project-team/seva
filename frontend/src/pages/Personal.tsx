@@ -6,8 +6,9 @@ import { TwoStepCard } from "../components/TwoStep";
 import { ShareLinks } from "../components/PassportSharing";
 import { Link, useSearchParams } from "react-router-dom";
 import { OpportunityShare } from "../components/ShareCard";
+import { MarketMapView } from "../components/MarketMap";
 import { SharePreview } from "../components/SharePreview";
-import { Action, Badge, csv, Field, State, Tabs, useApi } from "../components/ui";
+import { Action, Badge, csv, Field, Pill, State, Tabs, useApi } from "../components/ui";
 
 const SHARE_FIELDS = ["display_name", "skills", "languages", "causes"];
 
@@ -41,6 +42,7 @@ export function Discover() {
   const { data, error, loading, reload } = useApi<any[]>(`/api/me/discover?${params}`);
   const [open, setOpen] = useState<string | null>(null);
   const [share, setShare] = useState(["display_name", "skills", "languages"]);
+  const [view, setView] = useState<"list" | "map">("list");
   return (
     <>
       <h1>{t("nav.discover")}</h1>
@@ -54,6 +56,11 @@ export function Discover() {
         </Field>
         <Field label={t("Date")}><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
       </div>
+      <div className="row" role="group" aria-label={t("View")}>
+        <Pill pressed={view === "list"} onClick={() => setView("list")}>{t("List")}</Pill>
+        <Pill pressed={view === "map"} onClick={() => setView("map")}>{t("Map")}</Pill>
+      </div>
+      {view === "map" ? <MarketMapView /> : (
       <State loading={loading} error={error} empty={data?.length === 0}>
         <div className="grid">
           {data?.map((s) => (
@@ -84,6 +91,7 @@ export function Discover() {
           ))}
         </div>
       </State>
+      )}
     </>
   );
 }
