@@ -23,16 +23,16 @@ const proposals = [
     replay: { code: "passed", target: "reply_rate", comparison: cmp(0.31, 0.38) },
     slice: { code: "rolled_back", target: "reply_rate", slice_fraction: 0.2, comparison: cmp(0.3, 0.41), guard: { breached: true, rate_a: 0.07, rate_b: 0.28, max_rise: 0.03 } } },
   { ...base, id: "p3", kind: "audience_widen", old: {}, new: { audience: "marketplace" }, status: "rejected", reason_code: "limits", replay: {}, slice: {} },
-  { ...base, id: "p4", kind: "offer_expiry", old: { offer_expiry_hours: 24 }, new: { offer_expiry_hours: 12 }, status: "needs_owner", reason_code: "owner",
+  { ...base, id: "p4", kind: "offer_expiry", old: { offer_expiry_hours: 48 }, new: { offer_expiry_hours: 48 }, status: "needs_owner", reason_code: "owner",
     replay: { code: "passed", target: "reply_rate", comparison: cmp(0.6, 0.64) }, slice: {} },
   { ...base, id: "p5", kind: "loop_settings", old: { slice_fraction: 0.1 }, new: { slice_fraction: 0.15 }, status: "adopted", reason_code: "slices_too_small",
     evidence: { bounds: { slice_fraction: [0.05, 0.25] } }, replay: {}, slice: {} },
 ];
 const overview = (paused = false) => ({
   simulated: true, paused, paused_by: paused ? "Lakshmi" : "", cycle: 2, config_version: 2,
-  config: { reminder_hour: 19, reminder_lead_hours: 24, language_first: "en", reliability_weight: 0.2, offer_expiry_hours: 24 },
-  defaults: { reminder_hour: 10, reminder_lead_hours: 24, language_first: "en", reliability_weight: 0.2, offer_expiry_hours: 24 },
-  loop_settings: { slice_fraction: 0.15, guard_max_rise: 0.03, min_sample: 30, alpha: 0.05, prob_threshold: 0.95 },
+  config: { reminder_hour: 19, reminder_lead_hours: 24, language_first: "en", reliability_weight: 0.2, offer_expiry_hours: 48 },
+  defaults: { reminder_hour: 10, reminder_lead_hours: 24, language_first: "en", reliability_weight: 0.2, offer_expiry_hours: 48 },
+  live_settings: ["offer_expiry_hours"], loop_settings: { slice_fraction: 0.15, guard_max_rise: 0.03, min_sample: 30, alpha: 0.05, prob_threshold: 0.95 },
   loop_bounds: { slice_fraction: [0.05, 0.25] }, kinds: [{ kind: "reminder_hour", score: 0.67, tried: 1 }, { kind: "audience_widen", score: 0.33, tried: 1 }],
   tally: { adopted: 1 }, impact: { start: { reply_rate: 0.3, attendance_rate: 0.94, no_show_rate: 0.06 }, now: { reply_rate: 0.6, attendance_rate: 0.95, no_show_rate: 0.05 } },
   population: { kannada_share: 0.8, peak_hour: 19 }, proposals,
@@ -50,6 +50,7 @@ describe("Learning screen", () => {
     expect(screen.getByText(/now tests changes on 15% of offers \(allowed range 5% to 25%\)/)).toBeTruthy();
     expect(screen.getByText(/24% of your volunteers are most active around 19:00/)).toBeTruthy();
     expect(screen.getByText(/Simulated volunteers/)).toBeTruthy();
+    expect(screen.getAllByText(/not used by agents yet/)).toHaveLength(4); // only offer expiry is live
     // coordinators read; they cannot run, pause, accept or revert
     expect(screen.queryByRole("button", { name: "Run a learning cycle" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();

@@ -1,4 +1,5 @@
 {
+  "(not used by agents yet)": "(ಏಜೆಂಟ್‌ಗಳು ಇನ್ನೂ ಬಳಸುತ್ತಿಲ್ಲ)",
   "A harmful change reached the slice, so it now stops a trial when no-shows rise by more than {new} (allowed range {lo} to {hi}).": "ಹಾನಿಕಾರಕ ಬದಲಾವಣೆಯೊಂದು ಪರೀಕ್ಷಾ ಭಾಗವನ್ನು ತಲುಪಿತು, ಆದ್ದರಿಂದ ಗೈರುಹಾಜರಿ {new} ಕ್ಕಿಂತ ಹೆಚ್ಚು ಏರಿದರೆ ಈಗ ಪರೀಕ್ಷೆಯನ್ನು ನಿಲ್ಲಿಸುತ್ತದೆ (ಅನುಮತಿಸಿದ ವ್ಯಾಪ್ತಿ {lo} ರಿಂದ {hi}).",
   "Accepted by {who}.": "{who} ಸ್ವೀಕರಿಸಿದರು.",
   "Adopted": "ಅಳವಡಿಸಲಾಗಿದೆ",
