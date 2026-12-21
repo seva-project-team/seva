@@ -21,6 +21,8 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
 
     await page.getByRole("link", { name: kn ? "ಪಾಸ್‌ಪೋರ್ಟ್‌ಗೆ ಹಿಂತಿರುಗಿ" : "Back to Passport" }).click();
     const box = page.getByTestId("share-links");
+    const recipient = `Certificate check ${label} ${lang}`;
+    await box.getByRole("textbox").fill(recipient);
     await box.getByLabel(/Sahyadri Green Collective/).check();
     await box.getByRole("button", { name: kn ? "ಲಿಂಕ್ ರಚಿಸಿ" : "Create link" }).click();
     const url = (await box.getByTestId("share-url").textContent())!.trim();
@@ -43,7 +45,10 @@ for (const [label, size, lang] of [["desktop", DESKTOP, "en"], ["phone", PHONE, 
     await noSeriousA11yIssues(other);
     await shot(other, `verify-${label}-${lang}`);
 
-    await box.getByTestId("share-list").getByRole("button", { name: kn ? "ಆಫ್ ಮಾಡಿ" : "Switch off" }).first().click();
+    const link = box.getByTestId("share-list").getByRole("row").filter({ hasText: recipient });
+    await link.getByRole("button", { name: kn ? "ಆಫ್ ಮಾಡಿ" : "Switch off" }).click();
+    // The button changes to “Working…” before the server commits the revocation.
+    await expect(link.getByText(kn ? "ಆಫ್ ಮಾಡಲಾಗಿದೆ" : "switched off", { exact: true })).toBeVisible();
     await expect(box.getByTestId("share-list").getByRole("button", { name: kn ? "ಆಫ್ ಮಾಡಿ" : "Switch off" })).toHaveCount(0);
     await other.reload();
     await expect(other.getByTestId("verify-closed")).toBeVisible();
