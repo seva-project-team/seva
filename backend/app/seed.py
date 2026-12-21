@@ -29,6 +29,7 @@ from .domain.placement import Actor, share_preview, verify_attendance
 from .engine import learning, outcomes, steward
 from .models import (
     Agency,
+    AgencyConnection,
     AgencyTransition,
     AiAccount,
     AiSettingsVersion,
@@ -337,6 +338,11 @@ def run() -> None:
         arjun = s.execute(select(User).where(User.email == "arjun@seva.demo")).scalar_one()
         _member(s, asha, c, ["volunteer"], p_asha)
         _member(s, meena, c, ["volunteer"], s.get(VolunteerProfile, meena.id))
+        # the NGO network (REQ-NGO-009): Sahyadri Green has asked to connect with Malnad; Lakshmi can answer
+        if not s.execute(select(AgencyConnection).where(AgencyConnection.requester_id == c.id)).first():
+            from .engine.network import default_message
+            s.add(AgencyConnection(requester_id=c.id, target_id=a.id, status="pending",
+                                   message=default_message(c, a), requested_by="user:Sunita Kamath"))
         # activities outside Shivamogga town, so the marketplace map shows more than one place (REQ-MKT-007)
         sun = sat + timedelta(days=8)
         _opportunity(s, c, "Riverbank tree planting", description="Plant and water saplings along the Tunga.",

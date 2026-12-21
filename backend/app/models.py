@@ -942,6 +942,40 @@ class DoNotContact(Base):
     created_at: Mapped[datetime] = created()
 
 
+class AgencyConnection(Base):
+    """Two NGOs that agreed to work together (REQ-NGO-009, ADR-031). status: pending | connected | declined | ended.
+    A connection shares only what is already public (profile, published activities); never volunteers or records."""
+
+    __tablename__ = "agency_connections"
+    id: Mapped[uuid.UUID] = uid()
+    requester_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("agencies.id"), index=True)
+    target_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("agencies.id"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    message: Mapped[str] = mapped_column(Text, default="")
+    requested_by: Mapped[str] = mapped_column(String(200), default="")
+    decided_by: Mapped[str] = mapped_column(String(200), default="")
+    decided_at: Mapped[datetime | None] = ts()
+    created_at: Mapped[datetime] = created()
+
+
+class CohostInvite(Base):
+    """An invitation to co-host one published activity with a connected NGO (REQ-NGO-009).
+    status: pending | accepted | declined | withdrawn | ended."""
+
+    __tablename__ = "cohost_invites"
+    id: Mapped[uuid.UUID] = uid()
+    connection_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("agency_connections.id"),
+                                                     index=True)
+    opportunity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("opportunities.id"), index=True)
+    host_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("agencies.id"), index=True)
+    partner_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("agencies.id"), index=True)
+    status: Mapped[str] = mapped_column(String(20), default="pending")
+    created_by: Mapped[str] = mapped_column(String(200), default="")
+    decided_by: Mapped[str] = mapped_column(String(200), default="")
+    decided_at: Mapped[datetime | None] = ts()
+    created_at: Mapped[datetime] = created()
+
+
 # Which RLS policy each table gets (see migration):
 AGENCY_TABLES = [  # agency_id = app.agency_id
     "agency_transitions", "connector_accounts", "policy_versions", "ai_settings_versions", "opportunities",
@@ -962,6 +996,7 @@ LATER_AGENCY_TABLES += ["checkin_codes"]  # 0010
 LATER_DUAL_TABLES = ["checkins"]  # 0010
 LATER_AGENCY_TABLES += ["learning_states", "learning_proposals"]  # 0011
 PLATFORM_ONLY_TABLES = ["ngo_prospects", "do_not_contact"]  # 0012: read and written by platform code only
+TWO_AGENCY_TABLES = ["agency_connections", "cohost_invites"]  # 0013: visible to both NGOs in the row
 MIXED_SCOPE_TABLES = [  # rows are either agency-scoped or personal-scoped
     "lane_tasks", "activity_log", "ai_calls", "audit_events",
 ]

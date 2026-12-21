@@ -17,6 +17,7 @@ from sqlalchemy import func, select
 from ..clock import IST, now
 from ..db import session_scope
 from ..domain import social
+from ..engine import network
 from ..models import Agency, Commitment, Opportunity, ServiceRecord, Shift
 from .deps import require_csrf, staff_db
 
@@ -31,7 +32,8 @@ def public_card(oid: uuid.UUID) -> dict:
         rows = s.execute(select(Shift, func.count(Commitment.id)).outerjoin(
             Commitment, (Commitment.shift_id == Shift.id) & (Commitment.status == "confirmed"))
             .where(Shift.opportunity_id == oid).group_by(Shift.id)).all() if opp else []
-        return social.opportunity_card(opp, agency, [(sh, n) for sh, n in rows], now(s))
+        card = social.opportunity_card(opp, agency, [(sh, n) for sh, n in rows], now(s))
+        return {**card, "cohosts": network.cohost_names(s, opp.id)}  # NGOs co-hosting it (REQ-NGO-009)
 
 
 def preview_html(oid: str, index_html: str, base_url: str) -> str | None:
