@@ -32,6 +32,9 @@ function ShareChooser({ value, onChange }: { value: string[]; onChange: (v: stri
   );
 }
 
+/** A volunteer can apply when they have no application for the shift, or only a withdrawn one (issue #59). */
+export const canApply = (myStatus?: string | null) => !myStatus || myStatus === "withdrawn";
+
 export function Discover() {
   const { t } = useT();
   const [params0] = useSearchParams();
@@ -77,7 +80,7 @@ export function Discover() {
               </div>
               {s.why?.length > 0 && <div className="small">{t("Why you")}: {s.why.join("; ")}</div>}
               {s.visibility === "public" && <div><OpportunityShare id={s.opportunity_id} /></div>}
-              {!s.my_status && (open === s.shift_id ? (
+              {canApply(s.my_status) && (open === s.shift_id ? (
                 <div className="stack">
                   <ShareChooser value={share} onChange={setShare} />
                   <Action onRun={async () => { await api.post(`/api/shifts/${s.shift_id}/apply`, { share_fields: share }); setOpen(null); reload(); }}>
@@ -129,7 +132,7 @@ export function Applications() {
               <Badge status={a.status} />
             </div>
             {a.source === "invitation" && <div className="small muted">Invited: {a.match_reason}</div>}
-            {a.offer?.status === "offered" && (
+            {a.offer?.status === "open" && ( /* offers wait for an answer as "open" (domain/placement.py), issue #58 */
               <div className="stack">
                 <div className="notice ok">
                   {t("The organization offered you a place")}{a.offer.expires_at ? ` (until ${when(a.offer.expires_at)})` : ""}.
