@@ -55,8 +55,8 @@ dependencies come from lock files.
 
 | For | What they get |
 |---|---|
-| Volunteers | Discover activities, apply, accept offers; one calendar across NGOs that refuses double bookings privately; a Passport of verified hours with printable certificates, expiring share links and QR; self check-in at the venue; a plain-words view of what each NGO receives; download, correct or delete their data. |
-| NGO coordinators | Turn a sentence ("need 5 maths volunteers Saturday 10 to 12") into an activity; a staffing board per shift; ranked suggested volunteers with reasons; offers, waitlist, attendance (also offline); a check-in QR code; Insights with real numbers and drill-down. |
+| Volunteers | Discover activities, apply, accept offers; one calendar across NGOs that refuses double bookings privately; a Passport of verified hours with printable certificates, expiring share links and QR, and share cards for social media; self check-in at the venue; a plain-words view of what each NGO receives; download, correct or delete their data. |
+| NGO coordinators | Turn a sentence ("need 5 maths volunteers Saturday 10 to 12") into an activity; a staffing board per shift; ranked suggested volunteers with reasons; offers, waitlist, attendance (also offline); a check-in QR code; Insights with real numbers and drill-down; a Share button that posts an activity or the month's impact to WhatsApp and other apps. |
 | NGO admins | Members and invitations, certificates issued (and withdrawn), connectors and AI accounts, message skills in their own wording, agent permissions, Manager suggestions to accept or dismiss, and the Learning page. |
 | The platform | A five-step registration wizard for new NGOs and a reviewer who approves them. |
 | Agents | A Manager that plans, lanes that act (matching, invitations, scheduling, communications), a Steward that checks every action against the NGO's policy, a dead-letter queue for what keeps failing, and a bounded self-learning loop. |
@@ -119,7 +119,8 @@ real ones. **Decisions → Manager suggestions** holds changes the Manager propo
 
 **Also try:** Ravi switching between his two workspaces; Nikhil choosing **Register an organization** and
 Priya approving it; signing in with a mobile number and a one-time code (the demo shows the code on screen;
-Asha's number is `90000 00001`); installing Seva on a phone and recording attendance in airplane mode.
+Asha's number is `90000 00001`); installing Seva on a phone and recording attendance in airplane mode; **Share** on a
+Discover card, then opening that link in a private window.
 
 ## Feature guide
 
@@ -143,6 +144,24 @@ code. Open the link in a private window: it shows her name, the activities, date
 phone number or email. **Switch off** stops the link at once. As Lakshmi, **Members → Certificates issued** lists
 the NGO's certificates; an administrator can withdraw one with a reason, which takes its hours off Asha's Passport
 and off every link she shared. Another NGO can't see or withdraw them.
+
+### Social share cards
+
+Seva never posts anywhere itself: **Share** opens the phone's own share sheet (WhatsApp, Instagram, mail) with a
+card picture and a link, and on a computer it copies the link. **Save picture** keeps the square card as a PNG.
+Three cards, each showing only what is already public or yours:
+
+- **An activity.** On Discover (and on an NGO's public, published activities) **Share** makes a card with the title,
+  NGO, area, next date and places left. Its link, `/o/<id>`, opens without an account and gives chat apps a
+  proper preview; the venue, meeting link and who signed up are never on it, and a members-only or draft activity
+  has no public link.
+- **Your hours.** After Asha creates a share link on the Passport, **Make a share card** turns that link into a card
+  with her name, hours and latest activity. The card links to the share link, so **Switch off** stops it too.
+- **An NGO's month.** **Insights → Share this month's impact** shows verified hours, activities and volunteers for a
+  month. Fewer than 10 volunteers is shown as "fewer than 10", so nobody can be singled out.
+
+Set `SEVA_PUBLIC_BASE_URL` (for example `https://seva.example.org`) so link previews carry the public address;
+without it Seva uses the address the request came in on.
 
 ### QR check-in
 

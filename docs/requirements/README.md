@@ -45,10 +45,10 @@ These files are the source of truth for what Seva must do. They replace SEVA_MAS
 | [reliability.md](reliability.md) | Reliability | 6 (REQ-REL-001 to REQ-REL-006) |
 | [passport.md](passport.md) | Hours, passport and certificates | 6 (REQ-PAS-001 to REQ-PAS-006) |
 | [ui.md](ui.md) | User interface, languages and accessibility | 7 (REQ-UIX-001 to REQ-UIX-007) |
-| [insights.md](insights.md) | Insights and metrics | 3 (REQ-INS-001 to REQ-INS-003) |
+| [insights.md](insights.md) | Insights and metrics | 4 (REQ-INS-001 to REQ-INS-004) |
 | [operations.md](operations.md) | Deployment, operations and documentation | 6 (REQ-OPS-001 to REQ-OPS-006) |
 | [verification.md](verification.md) | Verification, demos and field evaluation | 5 (REQ-QA-001 to REQ-QA-005) |
 | [skills-hooks.md](skills-hooks.md) | Agent skills and hooks | 11 (REQ-SKL-001 to REQ-SKL-011) |
 | [learning.md](learning.md) | Self-learning loop | 12 (REQ-LRN-001 to REQ-LRN-012) |
 
-Total: 120 requirements.
+Total: 121 requirements.

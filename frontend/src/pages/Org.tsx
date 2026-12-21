@@ -12,6 +12,7 @@ import { ManagerSuggestions } from "../components/ManagerSuggestions";
 import { OrgCertificates } from "../components/PassportSharing";
 import { CheckinQr } from "../components/QrCheckin";
 import { useMe } from "../App";
+import { OpportunityShare } from "../components/ShareCard";
 
 export function Home() {
   const { t } = useT();
@@ -151,6 +152,7 @@ export function Opportunities() {
                 {o.status === "published" && <Action className="secondary" confirm={t("Close this opportunity to new applications?")} onRun={async () => { await api.post(`/api/agency/opportunities/${o.id}/close`); reload(); }}>{t("Close")}</Action>}
               </div>
             </div>
+            {o.visibility === "public" && ["published", "full"].includes(o.status) && <div className="stack"><OpportunityShare id={o.id} /></div>}
             <div className="table-wrap">
               <table>
                 <tbody>
