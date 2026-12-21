@@ -1,6 +1,6 @@
 # ADR-025: Park the NGO discovery agent; require human-approved first contact
 
-- Status: Accepted
+- Status: Superseded by ADR-031 (timing only: the agent is now planned; the human-approved first contact rule stays)
 - Date: 2026-12-20
 - Requirements: REQ-NGO-006
 

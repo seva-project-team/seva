@@ -72,3 +72,16 @@ The system shall model opportunity states draft, published, full or waitlisted, 
 
 - Given an opportunity becomes full, when another person applies, then they are waitlisted.
 
+
+## REQ-MKT-007: Marketplace map
+
+- **Priority:** Next (planned 2026-12-20)
+- **Source:** Siri Sanicum, 2026-12-20; ADR-031
+
+The system shall show published opportunities on a map placed at the venue's area (taluk), never at a precise private address, aggregate any volunteer count by taluk with fewer than 10 shown as "fewer than 10", load no visitor-tracking map service, and offer the same results as a list.
+
+**Acceptance criteria**
+
+- Given a published opportunity, when the map is shown, then its marker sits at its taluk and opens the same card as the list.
+- Given a taluk with 6 volunteers, when counts are shown, then it reads "fewer than 10".
+- Given the map tiles cannot load, when a visitor opens the marketplace, then the list view still works.
