@@ -2,6 +2,8 @@
 
 _Last updated 2026-12-21. Governing spec: `docs/requirements/` and `docs/architecture/`. Design frozen; priorities in `BACKLOG.md`._
 
+The Passport browser test now waits for the selected link’s revoked status before reloading the signed-out view. CI checks this flow in English and Kannada.
+
 ## Milestone 1: done (all six V2 acceptance areas pass)
 
 | V2 M1 requirement | Where | Proof |
