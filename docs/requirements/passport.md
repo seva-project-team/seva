@@ -66,3 +66,16 @@ The system shall support correction requests, private contextual feedback and mo
 
 - Given a correction is approved, when the ledger is viewed, then the old and new values are both in the lineage.
 
+
+## REQ-PAS-006: Share impact on social media
+
+- **Priority:** Next (planned 2026-12-20)
+- **Source:** Siri Sanicum, 2026-12-20; ADR-018, ADR-031
+
+The system shall let a volunteer turn one of their own share links into a share card (name, organization, activity, date, hours) and post it through the device's share sheet (Web Share API) or by copying the link, showing nothing a share link does not show and loading no social network SDK or tracker.
+
+**Acceptance criteria**
+
+- Given a share link, when the volunteer taps Share, then the share sheet opens with the card text and the link, or the link is copied where the share sheet is missing.
+- Given the volunteer switched the link off, when someone opens the shared post's link, then it shows the link as switched off.
+- Given any share card, when it is inspected, then it contains no phone number, email or private constraint.
