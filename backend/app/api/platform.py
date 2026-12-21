@@ -18,7 +18,8 @@ from sqlalchemy import func, select
 from ..clock import now
 from ..config import get_settings
 from ..db import session_scope
-from ..engine import steward, wizard
+from ..domain.discovery import DiscoveryError
+from ..engine import discovery, steward, wizard
 from ..models import Agency, AgencyTransition, LaneTask, Membership, Outbox
 from .deps import Ctx, current, require_csrf, reviewer
 
@@ -73,6 +74,7 @@ def register(body: RegisterIn, ctx: Ctx = Depends(current)):
 
 class WizardStep(BaseModel):
     data: dict = {}
+    invite: str = ""  # an NGO discovery invitation token: registration starts pre-filled (REQ-NGO-006)
 
 
 class WizardGoto(BaseModel):
@@ -86,6 +88,11 @@ def wizard_start(body: WizardStep, ctx: Ctx = Depends(current)):
             a = wizard.start(s, ctx.user, body.data)
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
+        if body.invite:
+            try:
+                discovery.link_registration(s, body.invite, a, ctx.actor)
+            except DiscoveryError as e:
+                raise HTTPException(e.status, str(e)) from e
         return wizard.view(a)
 
 
