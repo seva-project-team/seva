@@ -35,7 +35,10 @@ You can run it again at any time, for example after `git pull`: it keeps your da
 Open http://localhost:8000 and pick a demo person from the list. The password for everyone is `seva-demo`.
 Then follow [A 20-minute demo](#a-20-minute-demo).
 
-**Want others to try it without installing anything?** Put it online for free in about 10 minutes:
+**Try it online:** https://seva-demo-444z.onrender.com (free hosting: the first visit after a quiet spell takes
+about a minute, and the demo resets itself).
+
+**Want your own copy online?** Put it online for free in about 10 minutes:
 [docs/hosting.md](docs/hosting.md). The hosted demo uses the same fictional data and resets itself.
 
 You can also sign in the way real volunteers will: with a mobile number and a one-time code. SMS is

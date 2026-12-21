@@ -28,7 +28,10 @@ It costs nothing, and these are its limits:
    for example `https://seva-demo.onrender.com`.
 6. Optional check from a terminal: `infra/demo/smoke.sh https://seva-demo.onrender.com` prints four `ok` lines.
 
-From then on, every merge to `main` redeploys it automatically.
+From then on, every merge to `main` redeploys it automatically once CI passes on that commit (Render's
+"After CI Checks Pass" auto-deploy). A red `main` is never deployed.
+
+The project's demo is live at **https://seva-demo-444z.onrender.com**.
 
 ## What to send reviewers
 
