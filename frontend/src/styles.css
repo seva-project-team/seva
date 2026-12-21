@@ -402,3 +402,11 @@ tr.muted td { color: var(--n-600); }
   .lrn-kinds li { grid-template-columns: minmax(0, 1fr) 3rem; }
   .lrn-kinds li .lrn-track { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Social share cards (REQ-INS-004): the on-screen preview mirrors the saved picture */
+.share-card { max-width: 32rem; }
+.share-preview { margin: 0; padding: var(--s-4); border-radius: var(--r-3, 12px); background: var(--brand-50); border: 8px solid var(--brand-800); display: grid; gap: var(--s-2); color: var(--brand-900); }
+.share-heading { color: var(--brand-600); font-weight: 600; }
+.share-title { font-size: var(--fs-h2, 1.25rem); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.share-preview .kpi { color: var(--brand-700); }
+.share-card p { overflow-wrap: anywhere; }

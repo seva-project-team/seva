@@ -4,7 +4,8 @@ import { useT } from "../i18n";
 import { HoursChart } from "../components/ImpactCharts";
 import { TwoStepCard } from "../components/TwoStep";
 import { ShareLinks } from "../components/PassportSharing";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { OpportunityShare } from "../components/ShareCard";
 import { SharePreview } from "../components/SharePreview";
 import { Action, Badge, csv, Field, State, Tabs, useApi } from "../components/ui";
 
@@ -32,7 +33,8 @@ function ShareChooser({ value, onChange }: { value: string[]; onChange: (v: stri
 
 export function Discover() {
   const { t } = useT();
-  const [q, setQ] = useState("");
+  const [params0] = useSearchParams();
+  const [q, setQ] = useState(params0.get("q") ?? "");
   const [mode, setMode] = useState("");
   const [date, setDate] = useState("");
   const params = new URLSearchParams({ q, mode, date }).toString();
@@ -67,6 +69,7 @@ export function Discover() {
                 {s.fits_calendar ? <Badge status="ok" label={t("Fits your calendar")} /> : <Badge status="needs_attention" label={t("Overlaps your calendar")} />}
               </div>
               {s.why?.length > 0 && <div className="small">{t("Why you")}: {s.why.join("; ")}</div>}
+              {s.visibility === "public" && <div><OpportunityShare id={s.opportunity_id} /></div>}
               {!s.my_status && (open === s.shift_id ? (
                 <div className="stack">
                   <ShareChooser value={share} onChange={setShare} />
