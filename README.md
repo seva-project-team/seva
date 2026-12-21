@@ -131,7 +131,10 @@ the hard limits) or **Needs your decision** (default settings are never changed 
 also learns how to improve: kinds of idea that keep failing sink in its ranking, and it widens its test slice or
 tightens its guard on its own, only inside fixed bounds. An admin can **Run a learning cycle**, **Pause
 learning**, accept or dismiss a sensitive proposal and **Revert** any adopted change in one step; all of it is
-audited. In the demo, Lakshmi's Malnad Learning Trust already has five cycles of history showing every outcome.
+audited. In the demo, Lakshmi's Malnad Learning Trust already has five cycles of history showing every outcome. What is learned takes effect where Seva already has the feature: if the admin accepts **Keep offers open 24
+hours**, every new offer from that NGO (manual, agent or waitlist) expires after 24 hours instead of 48, and
+**Revert** puts 48 back. Reminder time, language and the reliability weight are learned and versioned, and the
+screen marks them "not used by agents yet" until reminders and reliability-aware matching ship.
 
 When something keeps failing (a provider is down for every retry, or an agent step keeps erroring), Seva stops
 retrying and puts it in **Agent activity → Needs review**. Staff can see the queue; an admin can **Replay** it

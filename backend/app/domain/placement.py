@@ -39,6 +39,7 @@ from ..models import (
     Attendance,
     BrokerEvent,
     Commitment,
+    LearningState,
     Membership,
     Offer,
     Opportunity,
@@ -64,6 +65,7 @@ class Actor:
     user_id: uuid.UUID | None = None
 
 
+DEFAULT_OFFER_HOURS = 48  # an offer stays open this long unless the NGO adopted a shorter time
 SHAREABLE_FIELDS = ("display_name", "skills", "languages", "locality")
 
 
@@ -230,7 +232,15 @@ def withdraw(s: Session, user_id: uuid.UUID, application_id: uuid.UUID) -> Appli
     return app
 
 
-def make_offer(s: Session, application_id: uuid.UUID, actor: Actor, hours: int = 48) -> Offer:
+def offer_hours(s: Session, agency_id: uuid.UUID) -> int:
+    """How long an offer stays open for this NGO: the default, or what its admin accepted from the learning loop
+    (ADR-030, REQ-LRN-006). Read from the NGO's versioned learning state; never above the default's bounds."""
+    st = s.get(LearningState, agency_id)
+    hours = (st.config or {}).get("offer_expiry_hours") if st else None
+    return int(hours) if isinstance(hours, int) and 1 <= hours <= DEFAULT_OFFER_HOURS else DEFAULT_OFFER_HOURS
+
+
+def make_offer(s: Session, application_id: uuid.UUID, actor: Actor, hours: int | None = None) -> Offer:
     app = s.execute(select(Application).where(Application.id == application_id).with_for_update()).scalar_one_or_none()
     if not app:
         raise DomainError("not_found", "Application not found.", 404)
@@ -239,6 +249,7 @@ def make_offer(s: Session, application_id: uuid.UUID, actor: Actor, hours: int =
     shift = s.get(Shift, app.shift_id)
     if shift.status not in ("open",):
         raise DomainError("shift_full", "This shift has no open seats.", 409)
+    hours = hours or offer_hours(s, app.agency_id)
     offer = Offer(agency_id=app.agency_id, application_id=app.id, shift_id=app.shift_id, user_id=app.user_id,
                   status="open", expires_at=min(now(s) + timedelta(hours=hours), shift.starts_at))
     s.add(offer)
