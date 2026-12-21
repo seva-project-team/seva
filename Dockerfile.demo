@@ -1,0 +1,38 @@
+# The hosted review demo (ADR-032): the whole app in ONE container, so a free web host can run it.
+# PostgreSQL, the API and the worker run side by side; every start reseeds the fictional demo data.
+# For local runs and the pilot use the main Dockerfile and docker-compose.yml instead.
+# Base images are the same pinned digests as the main Dockerfile and docker-compose.yml (a unit test checks).
+
+# Stage 1: build the React frontend into static files (same as the main Dockerfile).
+FROM node:22.24.0-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+# Stage 2: the same Python and uv as the main image.
+FROM python:3.13.18-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS py
+RUN pip install --no-cache-dir uv==0.11.32
+
+# Stage 3: the same PostgreSQL the app runs on everywhere, with that Python copied in. Both images are built
+# on the same Debian release, so Python's libraries are already there (a CI step imports them to check).
+FROM postgres:16.16@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea
+COPY --from=py /usr/local/ /usr/local/
+ENV UV_NO_CACHE=1
+RUN ldconfig && python3 -c "import ssl, ctypes, sqlite3, hashlib, zlib, lzma, bz2, decimal"
+WORKDIR /app
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+COPY backend/ ./
+COPY --from=web /web/dist /app/static
+COPY infra/db-init.sql infra/demo/start.sh /app/demo/
+# PGDATA is NOT the image's /var/lib/postgresql/data: that path is a VOLUME, and anything written to a
+# volume path during the build is thrown away. The schema is built into the image below, so a start only seeds.
+ENV SEVA_ENV=demo SEVA_STATIC_DIR=/app/static PATH="/app/.venv/bin:$PATH" PGDATA=/var/lib/postgresql/seva-demo
+RUN chmod 0755 /app/demo/start.sh && chown -R postgres:postgres /app
+USER postgres
+RUN /app/demo/start.sh prepare
+EXPOSE 10000
+ENTRYPOINT []
+CMD ["/app/demo/start.sh"]

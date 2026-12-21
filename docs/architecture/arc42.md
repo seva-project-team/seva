@@ -76,7 +76,7 @@ The main functional requirements, by milestone:
 | F13 | Real AI and connector adapters, MCP discovery | M3 (stretch) |
 | F14 | Social share cards, NGO discovery agent, NGO-to-NGO network, marketplace map | Next: planned 2026-12-20, one PR each (ADR-031) |
 
-This table is the headline view. The full, testable list is in the repository under [`docs/requirements/`](../requirements/README.md): 121 requirements in 16 area files (identity, NGO workspace, marketplace, scheduling, agents, AI providers, connectors, privacy, reliability, passport, UI, Insights, operations, verification, skills and hooks, self-learning). Each has a stable ID such as `REQ-SCH-003`, one “shall” statement, a priority and Given/When/Then acceptance criteria. These files replace the V2 master prompt as the source of truth, and every ADR in section 9 names the requirements it serves.
+This table is the headline view. The full, testable list is in the repository under [`docs/requirements/`](../requirements/README.md): 122 requirements in 16 area files (identity, NGO workspace, marketplace, scheduling, agents, AI providers, connectors, privacy, reliability, passport, UI, Insights, operations, verification, skills and hooks, self-learning). Each has a stable ID such as `REQ-SCH-003`, one “shall” statement, a priority and Given/When/Then acceptance criteria. These files replace the V2 master prompt as the source of truth, and every ADR in section 9 names the requirements it serves.
 
 ### 1.3 Quality goals
 
@@ -723,9 +723,12 @@ In both environments the API and the worker never call each other; each talks on
 | Environment | Used for | Data | External services | Milestone |
 | --- | --- | --- | --- | --- |
 | Local (Docker Compose) | Development, tests, the VTU demo | Repeatable fictional seed | All simulated; no credentials needed | M1, M2 |
+| Review demo (Render, ADR-032) | A link reviewers open without installing anything | Fictional seed, reset on every restart | All simulated; no credentials | Now |
 | CI (GitHub Actions) | Formatting, type checks, migrations, unit, integration and browser smoke tests, image build | Created fresh per run | Simulated; optional paid model evaluations run separately | M1 onwards |
 | Staging | Rehearsing the pilot, restore tests | Fictional | Sandbox test accounts only, with the project lead’s authorization | M3 to M5 (stretch) |
 | Pilot (hosted) | One consenting NGO, 20 to 50 adults | Real, after the privacy review in section 8 | Live accounts only with owner authorization | M5 (stretch) |
+
+**The review demo** (ADR-032) is the exception to “two roles next to PostgreSQL”: `Dockerfile.demo` puts PostgreSQL, the API and the worker in one container so a free web host can run it. It still uses the non-owner role, so row-level security applies, and it starts from the fictional seed every time.
 
 **Rules for every environment.** Demo identities and the role switcher exist only when `SEVA_ENV` is demo, development or test, never in production. The API connects to PostgreSQL as a non-owner role so row-level security applies; migrations run as the owner role. Live and simulated credentials, data and execution paths are kept apart. Nothing is published, paid for or sent to a real person without the owner’s authorization.
 
@@ -867,7 +870,7 @@ Unit, database, adapter contract, integration and browser tests cover both allow
 
 ## 9. Architecture decisions
 
-Seva has 26 architecture decision records (ADRs) from the design freeze on 20 December 2026, plus five added since: ADR-027 (Indian-language and custom AI providers), ADR-028 (UI design tokens and headless components), ADR-029 (skills and hooks), ADR-030 (self-learning) and ADR-031 (planning the growth features, which supersedes ADR-025’s timing). An ADR is a short note that records one important choice: the situation (context), what we chose (decision), what else we considered (alternatives), and what it costs us (consequences). Each one starts with an “in plain words” summary. To change a decision later, the team writes a new ADR that supersedes the old one, so the history of reasoning is never lost. The repository copies live in `docs/architecture/adr/`, one file per ADR.
+Seva has 26 architecture decision records (ADRs) from the design freeze on 20 December 2026, plus six added since: ADR-027 (Indian-language and custom AI providers), ADR-028 (UI design tokens and headless components), ADR-029 (skills and hooks), ADR-030 (self-learning) ADR-031 (planning the growth features, which supersedes ADR-025’s timing) and ADR-032 (the hosted review demo). An ADR is a short note that records one important choice: the situation (context), what we chose (decision), what else we considered (alternatives), and what it costs us (consequences). Each one starts with an “in plain words” summary. To change a decision later, the team writes a new ADR that supersedes the old one, so the history of reasoning is never lost. The repository copies live in `docs/architecture/adr/`, one file per ADR.
 
 | ADR | Decision |
 | --- | --- |
@@ -902,6 +905,7 @@ Seva has 26 architecture decision records (ADRs) from the design freeze on 20 De
 | ADR-029 | Use versioned skills for agent tasks and deterministic hooks around every action |
 | ADR-030 | Improve Seva through a bounded, recursive self-learning loop |
 | ADR-031 | Plan the growth features now: social sharing, NGO discovery, NGO network and the marketplace map |
+| ADR-032 | Host a review demo as one container on a free web host |
 
 Full records, one file each:
 
