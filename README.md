@@ -120,7 +120,7 @@ real ones. **Decisions → Manager suggestions** holds changes the Manager propo
 **Also try:** Ravi switching between his two workspaces; Nikhil choosing **Register an organization** and
 Priya approving it; signing in with a mobile number and a one-time code (the demo shows the code on screen;
 Asha's number is `90000 00001`); installing Seva on a phone and recording attendance in airplane mode; **Share** on a
-Discover card, then opening that link in a private window.
+Discover card, then opening that link in a private window; **Discover → Map**.
 
 ## Feature guide
 
@@ -144,6 +144,16 @@ code. Open the link in a private window: it shows her name, the activities, date
 phone number or email. **Switch off** stops the link at once. As Lakshmi, **Members → Certificates issued** lists
 the NGO's certificates; an administrator can withdraw one with a reason, which takes its hours off Asha's Passport
 and off every link she shared. Another NGO can't see or withdraw them.
+
+### Marketplace map
+
+On **Discover**, switch from **List** to **Map**. Each circle is a taluk with public activities, placed at the
+taluk's centre and never at a venue. The number is how many activities it has; tap one to see them and open or
+share each. Seva draws the map itself from a short list of taluk centres (`backend/app/data/taluks.json`), so no
+map tiles or outside map service load, and **Same results as a list** below the map holds everything, including
+online activities. On **Insights**, **Where volunteers and activities are** adds how many discoverable volunteers live
+in each taluk; fewer than 10 is shown only as "fewer than 10". The seed has activities in Shivamogga, Bhadravathi
+and Thirthahalli.
 
 ### Social share cards
 

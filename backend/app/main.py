@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
-from .api import agency, auth, demo, insights, learning, personal, platform, settings, social
+from .api import agency, auth, demo, geo, insights, learning, personal, platform, settings, social
 from .config import get_settings
 from .db import session_scope
 from .domain.placement import DomainError
@@ -47,7 +47,7 @@ def health():
 
 
 for r in (auth.router, personal.router, personal.public, agency.router, settings.router, platform.router,
-          insights.router, learning.router, social.router):
+          insights.router, learning.router, social.router, geo.router):
     app.include_router(r)
 if get_settings().demo_enabled:
     app.include_router(demo.router)

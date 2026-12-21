@@ -1,0 +1,21 @@
+{
+  "_about": "Approximate centre points of some Karnataka taluks, for the marketplace map (REQ-MKT-007). Public geography only; markers sit at these centres, never at a venue. Coordinates are rounded to two decimals.",
+  "taluks": [
+    {"taluk": "Shivamogga", "district": "Shivamogga", "lat": 13.93, "lng": 75.57, "aliases": ["shimoga"]},
+    {"taluk": "Bhadravathi", "district": "Shivamogga", "lat": 13.84, "lng": 75.70, "aliases": ["bhadravati"]},
+    {"taluk": "Sagara", "district": "Shivamogga", "lat": 14.17, "lng": 75.03, "aliases": ["sagar"]},
+    {"taluk": "Shikaripura", "district": "Shivamogga", "lat": 14.27, "lng": 75.35, "aliases": ["shikaripur"]},
+    {"taluk": "Soraba", "district": "Shivamogga", "lat": 14.38, "lng": 75.09, "aliases": ["sorab"]},
+    {"taluk": "Thirthahalli", "district": "Shivamogga", "lat": 13.69, "lng": 75.24, "aliases": ["tirthahalli"]},
+    {"taluk": "Hosanagara", "district": "Shivamogga", "lat": 13.92, "lng": 75.06, "aliases": ["hosanagar"]},
+    {"taluk": "Chikkamagaluru", "district": "Chikkamagaluru", "lat": 13.32, "lng": 75.77, "aliases": ["chikmagalur"]},
+    {"taluk": "Kadur", "district": "Chikkamagaluru", "lat": 13.55, "lng": 76.01, "aliases": []},
+    {"taluk": "Davanagere", "district": "Davanagere", "lat": 14.46, "lng": 75.92, "aliases": ["davangere"]},
+    {"taluk": "Channagiri", "district": "Davanagere", "lat": 14.02, "lng": 75.93, "aliases": []},
+    {"taluk": "Harihara", "district": "Davanagere", "lat": 14.51, "lng": 75.80, "aliases": ["harihar"]},
+    {"taluk": "Udupi", "district": "Udupi", "lat": 13.34, "lng": 74.75, "aliases": []},
+    {"taluk": "Kundapura", "district": "Udupi", "lat": 13.62, "lng": 74.69, "aliases": ["kundapur"]},
+    {"taluk": "Hassan", "district": "Hassan", "lat": 13.00, "lng": 76.10, "aliases": []},
+    {"taluk": "Mangaluru", "district": "Dakshina Kannada", "lat": 12.91, "lng": 74.86, "aliases": ["mangalore"]}
+  ]
+}
