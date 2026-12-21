@@ -8,10 +8,10 @@ import inspect
 
 from fastapi.routing import APIRoute
 
-from app.api import agency, auth, demo, insights, learning, personal, platform, settings
+from app.api import agency, auth, demo, insights, learning, personal, platform, settings, social
 
 ROUTERS = (auth.router, personal.router, personal.public, agency.router, settings.router, platform.router,
-           insights.router, demo.router, learning.router)
+           insights.router, demo.router, learning.router, social.router)
 
 
 def _generator_deps(dependant, path=()):
