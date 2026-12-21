@@ -27,7 +27,7 @@ they put it to sleep when nobody visits.
 - `SEVA_ENV=demo`: demo sign-in and simulation controls are on, and the banner says nothing is real. No real
   credentials are configured, and all AI providers and connectors stay simulated.
 - `render.yaml` is a Render Blueprint: free plan, Singapore region (closest to Karnataka), health check on
-  `/api/health`, a secret key generated and kept by Render, and a redeploy on every merge to `main`.
+  `/api/health`, a secret key generated and kept by Render, and a redeploy on every merge to `main` once its CI checks pass.
 - Data is thrown away on every restart, redeploy or wake-up. That is a feature: each reviewer starts from the
   known demo state, and nothing a reviewer types is kept.
 - CI builds the image, starts it with a 512 MB memory limit, runs `infra/demo/smoke.sh` and checks that a
