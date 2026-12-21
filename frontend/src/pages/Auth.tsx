@@ -134,14 +134,14 @@ export function Login() {
           <h2 style={{ marginTop: 0 }}>{t("Demo identities")}</h2>
           <p className="small muted">{t("Local demo only. These fictional people never exist in production. Password for all: seva-demo")}</p>
           <div className="table-wrap">
-            <table>
+            <table className="identities-table" data-testid="demo-identities">
               <thead><tr><th scope="col">{t("Person")}</th><th scope="col">{t("Roles")}</th><th /></tr></thead>
               <tbody>
                 {demo.data.map((d) => (
                   <tr key={d.email}>
-                    <td>{d.name}<div className="small muted">{d.email}</div></td>
-                    <td className="small">{d.summary}</td>
-                    <td>
+                    <td className="id-person">{d.name}<div className="small muted">{d.email}</div></td>
+                    <td className="small id-roles">{d.summary}</td>
+                    <td className="id-use">
                       <Action className="secondary" onRun={async () => { await api.post("/api/demo/login", { email: d.email }); await refresh(); }}>
                         {t("Use")}
                       </Action>

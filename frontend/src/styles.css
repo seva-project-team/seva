@@ -309,6 +309,14 @@ tr.muted td { color: var(--n-600); }
   .records-table .rec-time { grid-column: 2; grid-row: 1; text-align: right; font-weight: 600; }
   .records-table .rec-org, .records-table .rec-date { grid-column: 1 / -1; font-size: var(--fs-body-sm); color: var(--n-600); }
   .records-table .rec-status { grid-column: 1 / -1; }
+  /* Demo identities on the sign-in page: name and Use button on one line, roles below, no sideways scrolling */
+  .identities-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .identities-table, .identities-table tbody { display: block; }
+  .identities-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s-2); padding: var(--s-3) 0; border-bottom: 1px solid var(--n-100); }
+  .identities-table td { display: block; padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
+  .identities-table .id-person { grid-column: 1; grid-row: 1; font-weight: 600; }
+  .identities-table .id-use { grid-column: 2; grid-row: 1; align-self: center; }
+  .identities-table .id-roles { grid-column: 1 / -1; color: var(--n-600); }
 }
 /* Staffing board (REQ-NGO-008): seats bar, stage funnel and roster by stage */
 .board-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); }
