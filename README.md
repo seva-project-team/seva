@@ -35,6 +35,9 @@ You can run it again at any time, for example after `git pull`: it keeps your da
 Open http://localhost:8000 and pick a demo person from the list. The password for everyone is `seva-demo`.
 Then follow [A 20-minute demo](#a-20-minute-demo).
 
+**Want others to try it without installing anything?** Put it online for free in about 10 minutes:
+[docs/hosting.md](docs/hosting.md). The hosted demo uses the same fictional data and resets itself.
+
 You can also sign in the way real volunteers will: with a mobile number and a one-time code. SMS is
 simulated, so the demo shows the code on screen. Try a new number (for example `98765 43210`) to create
 an account with no NGO, or Asha's fictional number `90000 00001` to sign in as her.
@@ -416,7 +419,8 @@ docs/
   design-system.md  how Seva looks: tokens, components, accessibility rules
   STATUS.md         what works now and what is next
   BACKLOG.md        priority order
-infra/              database setup
+infra/              database setup; demo/ starts the one-container hosted demo
+Dockerfile.demo     the hosted review demo image; render.yaml deploys it (docs/hosting.md)
 ```
 
 ## Contributing

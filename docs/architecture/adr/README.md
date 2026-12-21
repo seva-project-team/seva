@@ -35,3 +35,4 @@ Each file records one decision: its context, the decision, the alternatives we r
 | [ADR-029](0029-skills-and-hooks.md) | Use versioned skills for agent tasks and deterministic hooks around every action | Accepted |
 | [ADR-030](0030-bounded-self-learning.md) | Improve Seva through a bounded, recursive self-learning loop | Accepted |
 | [ADR-031](0031-plan-growth-features.md) | Plan the growth features now: social sharing, NGO discovery, NGO network and the marketplace map | Accepted |
+| [ADR-032](0032-hosted-review-demo.md) | Host a review demo as one container on a free web host | Accepted |
