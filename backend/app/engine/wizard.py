@@ -169,7 +169,7 @@ def view(a: Agency) -> dict:
     done = list(w.get("done") or [])
     return {"id": str(a.id), "name": a.name, "state": a.state, "step": w.get("step") or next_step(done),
             "done": done, "missing": missing(w), "data": {k: w.get(k) for k in SCHEMAS if w.get(k) is not None},
-            "test": w.get("test"), "steps": list(STEPS)}
+            "test": w.get("test"), "steps": list(STEPS), "prefill": w.get("prefill") or {}}
 
 
 def _save(a: Agency, step: str, data: dict, goto: str) -> None:
