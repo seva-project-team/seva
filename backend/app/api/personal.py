@@ -155,8 +155,9 @@ def discover(q: str = "", cause: str = "", skill: str = "", mode: str = "", lang
     ctx, s = db
     rows = s.execute(text("select * from discover_shifts()")).mappings().all()
     prof = s.get(VolunteerProfile, ctx.user.id)
+    # oldest first, so a new application after a withdrawn one wins (issue #59)
     applied = {a.shift_id: a.status for a in s.execute(select(Application).where(
-        Application.user_id == ctx.user.id)).scalars()}
+        Application.user_id == ctx.user.id).order_by(Application.created_at)).scalars()}
     out = []
     for r in rows:
         if r["starts_at"] <= now(s):
