@@ -142,6 +142,31 @@ jobs:
         if: always()
         run: pkill -f "uvicorn app.main:app" || true
 
+  # The hosted review demo (ADR-032, REQ-OPS-007): one container, as Render's free plan runs it.
+  demo-image:
+    runs-on: ubuntu-24.04
+    needs: [backend, frontend, traceability]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the one-container demo image
+        run: docker build -f Dockerfile.demo -t seva:demo .
+      - name: Start it with the free plan's memory
+        run: |
+          docker run -d --name seva-demo --memory 512m -e PORT=10000 -p 10000:10000 seva:demo
+          for i in $(seq 1 120); do curl -sf localhost:10000/api/health && break; sleep 1; done
+      - name: Smoke test, then move the demo clock a week ahead
+        run: infra/demo/smoke.sh http://localhost:10000 --advance-week | tee /tmp/before.txt
+      - name: A restart brings back the original demo
+        run: |
+          docker restart seva-demo
+          for i in $(seq 1 120); do curl -sf localhost:10000/api/health && break; sleep 1; done
+          infra/demo/smoke.sh http://localhost:10000 | tee /tmp/after.txt
+          test "$(tail -1 /tmp/after.txt)" = "$(date -u +%F)" || test "$(tail -1 /tmp/after.txt)" = "$(TZ=Asia/Kolkata date +%F)"
+          test "$(tail -1 /tmp/before.txt)" != "$(tail -1 /tmp/after.txt)"
+      - name: Logs on failure
+        if: failure()
+        run: docker logs seva-demo
+
   image:
     runs-on: ubuntu-24.04
     needs: [backend, frontend, traceability, ui]

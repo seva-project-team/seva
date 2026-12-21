@@ -1,0 +1,18 @@
+# Render Blueprint for the hosted review demo (ADR-032, REQ-OPS-007). Fictional data only, demo mode.
+# Deploy: Render dashboard -> New -> Blueprint -> pick this repository. Steps: docs/hosting.md.
+services:
+  - type: web
+    name: seva-demo
+    runtime: docker
+    plan: free                      # sleeps after 15 idle minutes; "starter" stays awake (paid)
+    region: singapore               # closest Render region to Karnataka
+    dockerfilePath: ./Dockerfile.demo
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true                # every merge to main redeploys, so reviewers always see main
+    branch: main
+    envVars:
+      - key: SEVA_ENV
+        value: demo                 # demo sign-in and simulation controls; never production data
+      - key: SEVA_SECRET_KEY
+        generateValue: true         # random, kept by Render, never in the repository
