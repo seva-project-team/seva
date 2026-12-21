@@ -1,15 +1,19 @@
 import { useState } from "react";
 import { api } from "../api";
 import { useT } from "../i18n";
-import { Action, Badge, State, useApi } from "../components/ui";
+import { Action, Badge, State, Tabs, useApi } from "../components/ui";
+import { DiscoveryPanel } from "../components/NgoDiscovery";
 
 export function PlatformPage() {
   const { t } = useT();
   const { data, error, loading, reload } = useApi<any[]>("/api/platform/agencies");
   const [reason, setReason] = useState<Record<string, string>>({});
+  const [tab, setTab] = useState("organizations");
   return (
     <>
       <h1>{t("nav.platform")}</h1>
+      <Tabs tabs={[["organizations", "Organizations"], ["discovery", "Find NGOs"]]} value={tab} onChange={setTab}>
+      {tab === "discovery" ? <DiscoveryPanel /> : <>
       <div className="notice warn">{t("Verification here is a SIMULATED manual review. It is never valid for a real organization.")}</div>
       <p className="muted">{t("You see counts only, never volunteer records.")}</p>
       <State loading={loading} error={error} empty={data?.length === 0}>
@@ -37,6 +41,8 @@ export function PlatformPage() {
           </div>
         ))}
       </State>
+      </>}
+      </Tabs>
     </>
   );
 }

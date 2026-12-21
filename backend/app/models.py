@@ -896,6 +896,52 @@ class LearningProposal(Base):
     created_at: Mapped[datetime] = ts(False)
 
 
+class NgoProspect(Base):
+    """An NGO the discovery agent found in a (fictional) public registry (REQ-NGO-006, ADR-025, ADR-031).
+    status: proposed | sent | registering | declined | skipped. Nothing is sent until a platform reviewer approves
+    the draft; the contact address is kept for that send only and never put in the message text."""
+
+    __tablename__ = "ngo_prospects"
+    id: Mapped[uuid.UUID] = uid()
+    registry_id: Mapped[str] = mapped_column(String(40), unique=True)
+    name: Mapped[str] = mapped_column(String(200))
+    agency_type: Mapped[str] = mapped_column(String(30), default="ngo")
+    district: Mapped[str] = mapped_column(String(120), default="")
+    causes: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    language: Mapped[str] = mapped_column(String(5), default="kn")
+    contact: Mapped[str] = mapped_column(String(200), default="")
+    source: Mapped[str] = mapped_column(String(120), default="")
+    score: Mapped[float] = mapped_column(Float, default=0)
+    reasons: Mapped[list] = mapped_column(JSONB, default=list)
+    status: Mapped[str] = mapped_column(String(20), default="proposed")
+    draft: Mapped[str] = mapped_column(Text, default="")
+    draft_edited_by: Mapped[str] = mapped_column(String(200), default="")
+    decided_by: Mapped[str] = mapped_column(String(200), default="")
+    decided_reason: Mapped[str] = mapped_column(String(500), default="")
+    token_hash: Mapped[str] = mapped_column(String(64), default="", index=True)
+    token_expires_at: Mapped[datetime | None] = ts()
+    sent_at: Mapped[datetime | None] = ts()
+    sent_message: Mapped[str] = mapped_column(Text, default="")  # the SIMULATED mailbox copy
+    agency_id: Mapped[uuid.UUID | None] = agency_fk(nullable=True)  # set when they start registering
+    run: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = created()
+    updated_at: Mapped[datetime | None] = ts()
+
+
+class DoNotContact(Base):
+    """Organizations the discovery agent must never contact again (REQ-NGO-006)."""
+
+    __tablename__ = "do_not_contact"
+    id: Mapped[uuid.UUID] = uid()
+    registry_id: Mapped[str] = mapped_column(String(40), default="", index=True)
+    contact_hash: Mapped[str] = mapped_column(String(64), default="", index=True)
+    name: Mapped[str] = mapped_column(String(200), default="")
+    source: Mapped[str] = mapped_column(String(30))  # declined_link | reviewer
+    reason: Mapped[str] = mapped_column(String(500), default="")
+    added_by: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = created()
+
+
 # Which RLS policy each table gets (see migration):
 AGENCY_TABLES = [  # agency_id = app.agency_id
     "agency_transitions", "connector_accounts", "policy_versions", "ai_settings_versions", "opportunities",
@@ -915,6 +961,7 @@ LATER_PERSONAL_TABLES = ["share_links"]  # 0009
 LATER_AGENCY_TABLES += ["checkin_codes"]  # 0010
 LATER_DUAL_TABLES = ["checkins"]  # 0010
 LATER_AGENCY_TABLES += ["learning_states", "learning_proposals"]  # 0011
+PLATFORM_ONLY_TABLES = ["ngo_prospects", "do_not_contact"]  # 0012: read and written by platform code only
 MIXED_SCOPE_TABLES = [  # rows are either agency-scoped or personal-scoped
     "lane_tasks", "activity_log", "ai_calls", "audit_events",
 ]
