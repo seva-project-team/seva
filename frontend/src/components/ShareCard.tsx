@@ -25,6 +25,7 @@ export type PublicCard = {
   id: string; title: string; organization: string; verification: string; cause: string; description: string;
   skills: string[]; languages: string[]; mode: string; area: string; url: string;
   next: { starts_at: string; ends_at: string; places_left: number }[];
+  cohosts?: string[]; // partner NGOs co-hosting it (REQ-NGO-009)
 };
 
 export type ImpactCard = {
@@ -206,6 +207,7 @@ export function PublicOpportunity({ standalone = false }: { standalone?: boolean
         <article className="card stack" data-testid="public-activity">
           <div className="small">{data.organization} {data.verification !== "none" && <Badge status="verified" label={t("Verified organization")} />}</div>
           <h1>{data.title}</h1>
+          {(data.cohosts ?? []).length > 0 && <div className="small" data-testid="cohosts">{t("Together with {names}", { names: data.cohosts!.join(", ") })}</div>}
           <p>{data.description}</p>
           <div className="small">{data.mode === "remote" ? t("Online") : data.area} · {data.cause}</div>
           {data.skills.length > 0 && <div className="small muted">{t("Skills")}: {data.skills.join(", ")}</div>}
