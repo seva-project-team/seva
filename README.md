@@ -2,15 +2,21 @@
 
 Seva helps NGOs organise volunteers. It is a student project (VTU, Shivamogga).
 
-- **One volunteer, one account, many NGOs.** A volunteer signs up once and can help several NGOs, with one
-  personal calendar across all of them.
+- **One volunteer, one account, many NGOs.** A volunteer signs up once, helps several NGOs, and keeps one
+  calendar and one Passport of verified hours across all of them.
 - **Each NGO is private.** An NGO sees only its own people and shifts, never what a volunteer does elsewhere.
-- **Agents do the routine work.** Background agents fill shifts and send invitations within the NGO's rules,
-  and ask a person when something falls outside them.
-- **English and Kannada,** phone-first.
+- **Agents do the routine work.** Background agents staff shifts, write invitations and book calendars within
+  the NGO's rules, and ask a person when something falls outside them.
+- **It learns, within limits.** Seva measures how its work turns out, tests small improvements and keeps only
+  what helps. Hard limits in code stop it from ever widening its own powers.
+- **English and Kannada,** phone-first, installable, and it works without signal at the venue.
 
 > Everything here is a demo: fictional people and NGOs, simulated AI models and simulated email, calendar
 > and SMS. Nothing real is sent, booked or charged.
+
+**Contents:** [Quick start](#quick-start) · [What Seva does](#what-seva-does) · [A 20-minute demo](#a-20-minute-demo)
+· [Feature guide](#feature-guide) · [Develop without Docker](#develop-without-docker) · [Test](#test) ·
+[Project layout](#project-layout) · [Contributing](#contributing)
 
 ## Quick start
 
@@ -27,6 +33,7 @@ You can run it again at any time, for example after `git pull`: it keeps your da
 `docker compose up --build`.
 
 Open http://localhost:8000 and pick a demo person from the list. The password for everyone is `seva-demo`.
+Then follow [A 20-minute demo](#a-20-minute-demo).
 
 You can also sign in the way real volunteers will: with a mobile number and a one-time code. SMS is
 simulated, so the demo shows the code on screen. Try a new number (for example `98765 43210`) to create
@@ -44,26 +51,92 @@ an account with no NGO, or Asha's fictional number `90000 00001` to sign in as h
 `make` on its own lists every command. Builds are repeatable: base images are pinned by digest and all
 dependencies come from lock files.
 
-## Try the demo
+## What Seva does
 
-| Sign in as | Role | Try this |
-|---|---|---|
-| Asha | Volunteer | Join *Tunga Digital Seva*, apply to both Saturday shifts and accept the first offer. The second one is refused, and only Asha sees why. Then check *My calendar* and *Passport*. |
-| Lakshmi | Coordinator, Malnad Learning Trust | Open *Sunday story reading for children* to see the **staffing board**: seats filled, who is at each stage (applied, invited, confirmed, waitlist), the coordinator, and a next step for each gap. Open any open shift to see **Suggested volunteers**, ranked with the reasons for each. Offer places, ask the agent to staff a shift, record attendance. |
-| Farah | Admin, Tunga Digital Seva | Her roster shows only her NGO's records. |
-| Ravi | Volunteer at one NGO, coordinator at the other | Switch between the two with the workspace menu. |
-| Nikhil | New volunteer, no NGO yet | Discover opportunities and join an NGO, or **Register an organization**. |
-| Priya | Platform reviewer | Approve a newly registered NGO (simulated check). |
-| Sunita | Admin, Sahyadri Green Collective (a third NGO, past events only) | Its roster holds verified hours for Asha and Meena. |
+| For | What they get |
+|---|---|
+| Volunteers | Discover activities, apply, accept offers; one calendar across NGOs that refuses double bookings privately; a Passport of verified hours with printable certificates, expiring share links and QR; self check-in at the venue; a plain-words view of what each NGO receives; download, correct or delete their data. |
+| NGO coordinators | Turn a sentence ("need 5 maths volunteers Saturday 10 to 12") into an activity; a staffing board per shift; ranked suggested volunteers with reasons; offers, waitlist, attendance (also offline); a check-in QR code; Insights with real numbers and drill-down. |
+| NGO admins | Members and invitations, certificates issued (and withdrawn), connectors and AI accounts, message skills in their own wording, agent permissions, Manager suggestions to accept or dismiss, and the Learning page. |
+| The platform | A five-step registration wizard for new NGOs and a reviewer who approves them. |
+| Agents | A Manager that plans, lanes that act (matching, invitations, scheduling, communications), a Steward that checks every action against the NGO's policy, a dead-letter queue for what keeps failing, and a bounded self-learning loop. |
 
-**Passport history.** The seed adds about ten weeks of past, coordinator-verified service, so the Passport has
+## A 20-minute demo
+
+Open http://localhost:8000 and pick a person from the list (password `seva-demo`). The yellow bar at the top
+exists only in the demo: use it to move the clock forward or to run the agents now.
+
+| Sign in as | Who they are |
+|---|---|
+| Asha | Volunteer at Malnad and Sahyadri, about to join Tunga; verified phone number |
+| Lakshmi | Admin and coordinator, Malnad Learning Trust |
+| Farah | Admin, Tunga Digital Seva Foundation |
+| Ravi | Volunteer at Malnad, coordinator at Tunga |
+| Nikhil | New volunteer, no NGO yet |
+| Sunita | Admin, Sahyadri Green Collective (past events only) |
+| Priya | Platform reviewer |
+
+**1. One volunteer, two NGOs (Asha, 4 minutes).**
+Join *Tunga Digital Seva*, apply to both Saturday shifts and accept the first offer. The second one is refused
+because it overlaps, and only Asha sees why. Open **My calendar** to see all her NGOs in one place.
+
+**2. The Passport (Asha, 3 minutes).**
+Open **Passport**: about ten weeks of verified hours at two NGOs, by cause, skill and month (tap a month to list
+its records), and one record an NGO corrected, shown next to the version it replaced. Open **View certificate**
+on any record. Under **Share your verified hours**, make a 7-day link, open it in a private window (name,
+activities, hours and status, never a phone number or email), then **Switch off** and reload it. Finally open
+**Privacy**: **What an organization sees** lists, in plain words, exactly what an NGO receives and what it never
+does.
+
+**3. Staffing a shift (Lakshmi, 5 minutes).**
+On **Opportunities → Describe a goal**, type "ಶನಿವಾರ ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ 12 ಶಿವಮೊಗ್ಗದಲ್ಲಿ ಗಣಿತ ಪಾಠಕ್ಕೆ 5 ಸ್ವಯಂಸೇವಕರು ಬೇಕು"
+(or the English version). Seva reads the details with fixed rules, you check them, and **Create and start the
+agent** publishes it. Open *Sunday story reading for children* to see the **staffing board** (seats filled, who
+is at each stage, a next step for every gap) and **Suggested volunteers** ranked with reasons. Open **Agent
+activity** to follow a run step by step.
+
+**4. At the venue (Lakshmi, 3 minutes).**
+From 30 minutes before a shift with a confirmed volunteer, its page shows **Check-in QR code**: the volunteer
+scans it with their own phone and taps **I'm here: check in**, and the roster shows when they arrived. (To try it
+now, describe a goal that starts within half an hour, offer a place and accept it as the volunteer.) On *Sunday
+story reading*, Meena is confirmed: press **+1 day** in the yellow bar until the shift is over and record her
+attendance. Only that adds hours to her Passport. Under **Members → Certificates issued**, withdraw a certificate
+with a reason and it leaves the volunteer's Passport and every link they shared.
+
+**5. How Seva improves (Lakshmi, 3 minutes).**
+**Insights** shows seats filled, show-up, hours by month and the learning metrics, every number tappable down to
+the records it counted. **Learning** shows the self-learning loop: five cycles of history on simulated
+volunteers, where the reply rate went from about 30% to 60%. Read why each proposal was adopted, kept unproven,
+rejected in replay, rolled back by the no-show guard or blocked by the hard limits. Accept or dismiss the one that
+needs your decision, **Revert** an adopted change, **Run a learning cycle**, or **Pause learning**.
+
+**6. Running an NGO (Farah, 2 minutes).**
+**Members → Invite someone** with Asha's number `9000000001`, then open the link as Asha (it works) and as Nikhil
+(it doesn't). **Settings → Connectors** shows each account, who added it and what it may do; connect a second
+mail account and route invitations through it. **Settings → AI** lists the simulated providers and the planned
+real ones. **Decisions → Manager suggestions** holds changes the Manager proposes from Tunga's own results (see
+[Manager suggestions](#manager-suggestions) for how to give it demo data first).
+
+**Also try:** Ravi switching between his two workspaces; Nikhil choosing **Register an organization** and
+Priya approving it; signing in with a mobile number and a one-time code (the demo shows the code on screen;
+Asha's number is `90000 00001`); installing Seva on a phone and recording attendance in airplane mode.
+
+## Feature guide
+
+Each feature in a few lines, with where to find it.
+
+### Passport history
+
+The seed adds about ten weeks of past, coordinator-verified service, so the Passport has
 something to show: Asha has hours at Malnad Learning Trust and Sahyadri Green Collective (with one record the
 NGO corrected, shown next to the version it replaced), and Ravi, Meena and Arjun have hours too. Nikhil has
 none. The Passport shows totals per NGO, where the time went by cause and by skill, and hours by month; tap a
 month to list only its records. All of it is fictional and goes through the same verification path as a real
 shift.
 
-**Certificates and share links.** On the Passport, each verified record has **View certificate**, a printable
+### Certificates and share links
+
+On the Passport, each verified record has **View certificate**, a printable
 certificate with the issuing NGO's name and a certificate number. Under **Share your verified hours**, Asha picks
 which NGOs' records to share and for how long (7 to 365 days), then copies the link, shares it, or shows the QR
 code. Open the link in a private window: it shows her name, the activities, dates, hours and status, and never a
@@ -71,19 +144,15 @@ phone number or email. **Switch off** stops the link at once. As Lakshmi, **Memb
 the NGO's certificates; an administrator can withdraw one with a reason, which takes its hours off Asha's Passport
 and off every link she shared. Another NGO can't see or withdraw them.
 
-**QR check-in.** From 30 minutes before a shift until it ends, its page shows **Check-in QR code** (once someone
+### QR check-in
+
+From 30 minutes before a shift until it ends, its page shows **Check-in QR code** (once someone
 is confirmed). The code changes every five minutes, so a photo of it stops working. A confirmed volunteer scans it
 and taps **I'm here: check in**; the roster then shows when they arrived. Arriving is not hours: the coordinator
 still confirms attendance, and only that adds hours to the Passport. The optional location check keeps only
 "near the venue" or "not near", never where anyone was.
 
-The yellow bar at the top only exists in the demo. Use it to move the clock forward (for example, to record
-attendance after a shift) or to run the agents immediately.
-
-AI models are simulated too. As Farah, open **Settings → AI** to see the provider catalogue: the two
-simulated providers work, and real ones (OpenRouter, Indian providers such as Sarvam AI and Krutrim, and
-self-hosted AI4Bharat IndicTrans2) are listed as *Planned* with their facts. You can also describe a custom
-OpenAI-compatible provider; Seva checks its address but never calls it until a reviewed adapter exists.
+### Goals in plain language
 
 Coordinators can start from a sentence. On **Opportunities → Describe a goal**, type what you need in
 English or Kannada (for example "ಶನಿವಾರ ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ 12 ಶಿವಮೊಗ್ಗದಲ್ಲಿ ಗಣಿತ ಪಾಠಕ್ಕೆ 5 ಸ್ವಯಂಸೇವಕರು ಬೇಕು").
@@ -91,12 +160,23 @@ Seva reads the date, time, number of volunteers, place and skills with fixed rul
 you to edit; anything it couldn't find is marked. Nothing is created until you press **Create and start
 the agent**, which publishes the activity and starts staffing it.
 
+### AI providers
+
+AI models are simulated too. As Farah, open **Settings → AI** to see the provider catalogue: the two
+simulated providers work, and real ones (OpenRouter, Indian providers such as Sarvam AI and Krutrim, and
+self-hosted AI4Bharat IndicTrans2) are listed as *Planned* with their facts. You can also describe a custom
+OpenAI-compatible provider; Seva checks its address but never calls it until a reviewed adapter exists.
+
+### Connectors and routing
+
 An organization can connect **several accounts of the same kind**, for example two mail accounts. Under
 **Settings → Connectors**, each account shows who added it, what it can do, when its access expires and what
 would happen if you disconnected it. **Use this account for** sends one kind of agent work through that
 account (for example volunteer invitations from one inbox and notes to coordinators from another). Anything
 not routed uses the default account. Routing picks the account; agent permissions still decide whether the
 action is allowed.
+
+### Message skills and checks
 
 Agents write every message with a tested **skill** and pass every action through fixed **checks**. As
 Lakshmi, open **Settings → Message skills** to see the seven skills (invitation, reminder, thank-you,
@@ -111,6 +191,8 @@ variant before saving (required details present, no contact details, links or pr
 language) and it applies only to your organization. **Roll back** returns to the previous version.
 Suggested changes from the agents wait in the same place until you accept, edit or dismiss them.
 
+### Insights
+
 **Insights** starts with **Activity and impact**: seats filled (overall and per activity, last and next
 30 days), how many people showed up, verified hours by month and decisions waiting. Tap any number or bar
 to see exactly the records it counted; the count always matches. Below that, the learning metrics, measured from stored records and never by AI: the
@@ -118,7 +200,9 @@ volunteer funnel (invited → replied → accepted → attended → verified), r
 no-show and cancellation rates with 95% ranges, time to fill, Steward refusals, duplicate effects (always
 0) and model cost per filled place. Rates based on fewer than 30 people say "not enough data". You can
 compare two versions of a skill: Seva reports whether B is better, worse or not clearly different, with the
-p-value and the chance B is better. This is the evidence the self-learning loop will use later.
+p-value and the chance B is better. This is the evidence the self-learning loop uses (see Learning).
+
+### Learning
 
 **Learning** (admins and coordinators of an NGO) shows Seva's self-learning loop at work. Until real people
 use Seva it learns from a **seeded simulation of fictional volunteers**, so the same NGO always gives the same
@@ -136,29 +220,7 @@ hours**, every new offer from that NGO (manual, agent or waitlist) expires after
 **Revert** puts 48 back. Reminder time, language and the reliability weight are learned and versioned, and the
 screen marks them "not used by agents yet" until reminders and reliability-aware matching ship.
 
-When something keeps failing (a provider is down for every retry, or an agent step keeps erroring), Seva stops
-retrying and puts it in **Agent activity → Needs review**. Staff can see the queue; an admin can **Replay** it
-(Seva first asks the provider whether it already happened, so nothing is sent twice; at most three replays) or
-**Discard** it. Both are written to the audit log. The Overview counts what is waiting.
-
-Every agent lane follows the same seven steps: **observe, plan, authorize, execute, validate, reconcile,
-report**. Open any run under **Agent activity** to see, for each lane, which step it is on, the steps it
-has walked, its retries, when it will wake up next, what it is waiting for and the evidence it recorded. A
-lane that does something must check it against the real records (offers, outbox) before it finishes;
-if it doesn't, Seva undoes that pass and retries it.
-
-NGOs can invite people they already know. As Farah, open **Members → Invite someone**, enter a mobile
-number or email and a role, and Seva gives you a one-time link to send (sending is simulated). Seva keeps
-only a masked hint of the contact. The link adds the person to your organization only if their account has
-verified that same number or email; anyone else who opens it gets nothing. Try it: invite 9000000001, then
-open the link signed in as Asha (her number is verified) and as Nikhil (it is not).
-
-Admins can protect their accounts with two-step sign-in. Open **Privacy → Two-step sign-in** (or, in an NGO,
-**Settings → Two-step sign-in**), add the key to any authenticator app, and enter its 6-digit code. You get eight
-recovery codes, shown once. From then on, every new sign-in also asks for a code. The demo has a simulated
-authenticator: a "Show the current code" link. Five wrong codes end that sign-in. In production
-(`SEVA_ENV=production`), admin tools stay closed until the admin turns it on; set `SEVA_ADMIN_MFA_REQUIRED` to
-change that.
+### Manager suggestions
 
 The Manager suggests improvements from your NGO's own results, and you stay in charge. As Farah, open
 **Decisions → Manager suggestions** and press **Ask the Manager now**. A fresh demo has no reply history yet, so
@@ -169,17 +231,35 @@ accepted changes become a new version the lane uses from its next run, and **Rol
 screens every suggestion first, so one that would widen permissions, budgets or audiences is logged and never shown.
 The accept rate per lane is shown under the list.
 
-**Install it on a phone.** Seva is an installable web app: open it in Chrome on Android and choose *Install
-app* (on iPhone, Safari → Share → *Add to Home Screen*). It opens without signal. At a venue with no
-connection a coordinator can still tap **Present** or **No-show**: the check-in is kept on the phone (only
-which placement, the answer, the minutes and the time; never names or sign-in tokens) and sent automatically
-when the connection returns. If someone else recorded that person meanwhile, their record is kept and the
-phone says so. Seva's data from the server is never stored by the browser.
+### Agent runs and Needs review
+
+Every agent lane follows the same seven steps: **observe, plan, authorize, execute, validate, reconcile,
+report**. Open any run under **Agent activity** to see, for each lane, which step it is on, the steps it
+has walked, its retries, when it will wake up next, what it is waiting for and the evidence it recorded. A
+lane that does something must check it against the real records (offers, outbox) before it finishes;
+if it doesn't, Seva undoes that pass and retries it.
+
+When something keeps failing (a provider is down for every retry, or an agent step keeps erroring), Seva stops
+retrying and puts it in **Agent activity → Needs review**. Staff can see the queue; an admin can **Replay** it
+(Seva first asks the provider whether it already happened, so nothing is sent twice; at most three replays) or
+**Discard** it. Both are written to the audit log. The Overview counts what is waiting.
+
+### Calendar booking
 
 When the agent staffs a shift, the **scheduling** lane also books it on the organization's (simulated)
 calendar. The shift page and the Home table show **Proposed time** until the calendar sends back a receipt,
 and only then **Booked**, with the receipt number. If the calendar keeps failing, the booking shows
 **Booking failed** and waits in Needs review; it is never shown as booked without that receipt.
+
+### Invitations
+
+NGOs can invite people they already know. As Farah, open **Members → Invite someone**, enter a mobile
+number or email and a role, and Seva gives you a one-time link to send (sending is simulated). Seva keeps
+only a masked hint of the contact. The link adds the person to your organization only if their account has
+verified that same number or email; anyone else who opens it gets nothing. Try it: invite 9000000001, then
+open the link signed in as Asha (her number is verified) and as Nikhil (it is not).
+
+### Registering an organization
 
 Registering an organization is a five-step wizard: **organization** (name, type, region, language, time
 zone), **administrator and evidence** (who is responsible, registration number, what the reviewer can
@@ -190,6 +270,26 @@ volunteers: it sends nothing and calls no AI model, and payments, spending or re
 person's OK always fail it. Only then can you submit to the platform reviewer. If the reviewer asks for a
 correction, the same wizard opens again.
 
+### Two-step sign-in
+
+Admins can protect their accounts with two-step sign-in. Open **Privacy → Two-step sign-in** (or, in an NGO,
+**Settings → Two-step sign-in**), add the key to any authenticator app, and enter its 6-digit code. You get eight
+recovery codes, shown once. From then on, every new sign-in also asks for a code. The demo has a simulated
+authenticator: a "Show the current code" link. Five wrong codes end that sign-in. In production
+(`SEVA_ENV=production`), admin tools stay closed until the admin turns it on; set `SEVA_ADMIN_MFA_REQUIRED` to
+change that.
+
+### Offline and installable
+
+Seva is an installable web app: open it in Chrome on Android and choose *Install
+app* (on iPhone, Safari → Share → *Add to Home Screen*). It opens without signal. At a venue with no
+connection a coordinator can still tap **Present** or **No-show**: the check-in is kept on the phone (only
+which placement, the answer, the minutes and the time; never names or sign-in tokens) and sent automatically
+when the connection returns. If someone else recorded that person meanwhile, their record is kept and the
+phone says so. Seva's data from the server is never stored by the browser.
+
+### Privacy and your data
+
 Privacy by default: API answers are never cached by the browser, so switching from one NGO's workspace to
 another (or signing out) leaves none of the first NGO's data behind.
 
@@ -198,6 +298,12 @@ about you as one file, correct your name, or delete your account. Deletion hides
 gives you 30 days to change your mind; then the worker erases your personal details, cancels future
 commitments (the NGO only learns a place opened) and keeps the hours NGOs verified in their totals without
 your name.
+
+**What an organization sees.** **Privacy → What an organization sees** shows, in plain words and in your
+language, the fields an NGO receives when you join or apply (your name, skills, languages and causes, as you set
+them on your Profile) and lists what it never receives: your email, phone number, locality, the other NGOs you
+belong to, your calendar and other commitments, and your assistant settings. Accounts made only for NGO staff have no volunteer profile, so their personal pages say
+that nothing is shared rather than showing an error.
 
 ## Develop without Docker
 
