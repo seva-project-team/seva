@@ -420,3 +420,6 @@ tr.muted td { color: var(--n-600); }
 .map-label { position: absolute; transform: translate(14px, -50%); font-size: 12px; font-weight: 600; color: var(--n-900); pointer-events: none; white-space: nowrap; text-shadow: 0 0 3px var(--brand-50), 0 0 3px var(--brand-50); }
 .map-list { list-style: none; padding: 0; margin: 0; }
 .map-activity { display: grid; gap: 4px; padding-bottom: var(--s-2); border-bottom: 1px solid var(--n-100); }
+
+/* NGO discovery (REQ-NGO-006): the simulated mailbox copy of a first message */
+.sim-mail { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: var(--fs-small, 13px); background: var(--n-25); border: 1px solid var(--n-200); border-radius: 8px; padding: var(--s-3); margin: 0; }

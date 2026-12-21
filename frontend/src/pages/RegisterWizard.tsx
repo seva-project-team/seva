@@ -1,4 +1,5 @@
 // Resumable agency registration wizard (REQ-NGO-001). Every step is saved on the server as it is finished,
+import { useLocation } from "react-router-dom";
 // so closing the page halfway and coming back resumes at the same step.
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api";
@@ -15,7 +16,7 @@ const MODES = ["execute", "ask", "draft", "disabled"];
 
 export type Draft = {
   id: string; name: string; state: string; step: Step; done: string[]; missing: string[];
-  data: Record<string, any>; test?: { passed: boolean; checks: { id: string; ok: boolean; action?: string; mode?: string; text: string }[] };
+  data: Record<string, any>; prefill?: { registration_number?: string }; test?: { passed: boolean; checks: { id: string; ok: boolean; action?: string; mode?: string; text: string }[] };
 };
 
 export function WizardSteps({ step, done, onGo }: { step: string; done: string[]; onGo: (s: Step) => void }) {
@@ -36,9 +37,9 @@ export function WizardSteps({ step, done, onGo }: { step: string; done: string[]
   );
 }
 
-function Identity({ draft, onSave }: { draft?: Draft; onSave: (d: any) => Promise<void> }) {
+function Identity({ draft, onSave, prefill }: { draft?: Draft; onSave: (d: any) => Promise<void>; prefill?: any }) {
   const { t } = useT();
-  const d = draft?.data.identity ?? {};
+  const d = draft?.data.identity ?? prefill ?? {};
   const [f, setF] = useState({ name: d.name ?? "", agency_type: d.agency_type ?? "ngo", region: d.region ?? "Shivamogga", language: d.language ?? "kn", timezone: d.timezone ?? "Asia/Kolkata", causes: (d.causes ?? []).join(", ") });
   return (
     <div className="card stack">
@@ -65,7 +66,7 @@ function Admin({ draft, onSave }: { draft: Draft; onSave: (d: any) => Promise<vo
   const { t } = useT();
   const { me } = useMe();
   const d = draft.data.admin ?? {};
-  const [f, setF] = useState({ responsible_admin: d.responsible_admin ?? me?.user?.name ?? "", admin_role: d.admin_role ?? "", registration_number: d.registration_number ?? "", evidence_note: d.evidence_note ?? "" });
+  const [f, setF] = useState({ responsible_admin: d.responsible_admin ?? me?.user?.name ?? "", admin_role: d.admin_role ?? "", registration_number: d.registration_number ?? draft.prefill?.registration_number ?? "", evidence_note: d.evidence_note ?? "" });
   return (
     <div className="card stack">
       <div className="row">
@@ -157,13 +158,19 @@ export function RegisterAgency() {
   const [draft, setDraft] = useState<Draft | null | undefined>(undefined); // undefined = loading, null = new
   const [error, setError] = useState<ApiError | null>(null);
   const [submitted, setSubmitted] = useState<string | null>(null);
+  // an NGO discovery invitation (REQ-NGO-006): start from what the public registry says
+  const invite = new URLSearchParams(useLocation().search).get("invite") ?? "";
+  const [prefill, setPrefill] = useState<any>(null);
+  useEffect(() => {
+    if (invite) api.get<any>(`/api/ngo-invites/${invite}`).then((v) => v.status === "open" && setPrefill({ name: v.name, region: v.district, causes: v.causes, agency_type: v.agency_type, language: v.language })).catch(() => {});
+  }, [invite]);
 
   useEffect(() => {
     api.get<Draft[]>("/api/agencies/wizard").then((ds) => setDraft(ds[0] ?? null)).catch((e) => setError(e as ApiError));
   }, []);
 
   const save = async (step: Step, data: any) => {
-    const next = draft ? await api.put<Draft>(`/api/agencies/${draft.id}/wizard/${step}`, { data }) : await api.post<Draft>("/api/agencies/wizard", { data });
+    const next = draft ? await api.put<Draft>(`/api/agencies/${draft.id}/wizard/${step}`, { data }) : await api.post<Draft>("/api/agencies/wizard", { data, invite: prefill ? invite : "" });
     setDraft(next);
     if (!draft) await refresh(); // the new draft workspace shows up in the switcher
   };
@@ -179,7 +186,8 @@ export function RegisterAgency() {
           {draft && <p className="small muted" role="status">{t("Saved after every step. You can close this page and continue later.")} {draft.state === "needs_correction" && t("The reviewer asked for a correction.")}</p>}
           <WizardSteps step={step} done={draft?.done ?? []} onGo={go} />
           <h2>{t(`wiz.step.${step}`)}</h2>
-          {step === "identity" && <Identity key={draft?.id ?? "new"} draft={draft ?? undefined} onSave={(d) => save("identity", d)} />}
+          {!draft && prefill && <p className="notice info" role="status" data-testid="invite-prefill">{t("Filled in from the public list where Seva found your organization. Check and correct anything.")}</p>}
+          {step === "identity" && <Identity key={draft?.id ?? (prefill ? "invited" : "new")} draft={draft ?? undefined} prefill={prefill} onSave={(d) => save("identity", d)} />}
           {draft && step === "admin" && <Admin draft={draft} onSave={(d) => save("admin", d)} />}
           {draft && step === "policies" && <Policies draft={draft} onSave={(d) => save("policies", d)} />}
           {draft && step === "integrations" && <Integrations draft={draft} onSave={(d) => save("integrations", d)} />}
