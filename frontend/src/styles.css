@@ -410,3 +410,6 @@ tr.muted td { color: var(--n-600); }
 .share-title { font-size: var(--fs-h2, 1.25rem); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .share-preview .kpi { color: var(--brand-700); }
 .share-card p { overflow-wrap: anywhere; }
+
+/* NGO discovery (REQ-NGO-006): the simulated mailbox copy of a first message */
+.sim-mail { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: var(--fs-small, 13px); background: var(--n-25); border: 1px solid var(--n-200); border-radius: 8px; padding: var(--s-3); margin: 0; }
