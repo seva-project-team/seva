@@ -58,7 +58,7 @@ dependencies come from lock files.
 | Volunteers | Discover activities, apply, accept offers; one calendar across NGOs that refuses double bookings privately; a Passport of verified hours with printable certificates, expiring share links and QR, and share cards for social media; self check-in at the venue; a plain-words view of what each NGO receives; download, correct or delete their data. |
 | NGO coordinators | Turn a sentence ("need 5 maths volunteers Saturday 10 to 12") into an activity; a staffing board per shift; ranked suggested volunteers with reasons; offers, waitlist, attendance (also offline); a check-in QR code; Insights with real numbers and drill-down; a Share button that posts an activity or the month's impact to WhatsApp and other apps. |
 | NGO admins | Members and invitations, certificates issued (and withdrawn), connectors and AI accounts, message skills in their own wording, agent permissions, Manager suggestions to accept or dismiss, and the Learning page. |
-| The platform | A five-step registration wizard for new NGOs and a reviewer who approves them. |
+| The platform | A five-step registration wizard for new NGOs and a reviewer who approves them; a discovery agent that finds NGOs Seva is missing and drafts invitations that the reviewer approves one by one (simulated). |
 | Agents | A Manager that plans, lanes that act (matching, invitations, scheduling, communications), a Steward that checks every action against the NGO's policy, a dead-letter queue for what keeps failing, and a bounded self-learning loop. |
 
 ## A 20-minute demo
@@ -118,7 +118,7 @@ real ones. **Decisions → Manager suggestions** holds changes the Manager propo
 [Manager suggestions](#manager-suggestions) for how to give it demo data first).
 
 **Also try:** Ravi switching between his two workspaces; Nikhil choosing **Register an organization** and
-Priya approving it; signing in with a mobile number and a one-time code (the demo shows the code on screen;
+Priya approving it; Priya's **Agency review → Find NGOs** (the discovery agent); signing in with a mobile number and a one-time code (the demo shows the code on screen;
 Asha's number is `90000 00001`); installing Seva on a phone and recording attendance in airplane mode; **Share** on a
 Discover card, then opening that link in a private window; **Discover → Map**.
 
@@ -287,6 +287,22 @@ number or email and a role, and Seva gives you a one-time link to send (sending 
 only a masked hint of the contact. The link adds the person to your organization only if their account has
 verified that same number or email; anyone else who opens it gets nothing. Try it: invite 9000000001, then
 open the link signed in as Asha (her number is verified) and as Nikhil (it is not).
+
+### Finding new NGOs (discovery agent)
+
+As Priya, open **Agency review → Find NGOs** and press **Find organizations**. The agent reads a *fictional*
+public registry (`backend/app/data/fictional_ngo_registry.json`) and suggests organizations whose cause volunteers
+on Seva are asking for and that Seva doesn't cover yet. Each suggestion says why, for example "fewer than 10
+volunteers on Seva are interested in education; only 1 NGO on Seva offers it". The list of organizations it did
+not suggest says why too: already on Seva, asked not to be contacted, stale entry, or nobody asking for that cause.
+
+Each suggestion comes with a first message in Kannada and English. Priya can edit it, then **Approve and send
+(simulated)**, **Skip**, or **Never contact**. Nothing goes out without that approval, at most 5 first messages
+a day, and in this demo nothing leaves Seva at all: the **Simulated mailbox copy** shows what would have been
+sent. **Open the invitation as the organization would** shows the organization's page. It can **Register with these
+details**, which pre-fills the wizard and still goes through Priya's review, or say **No thanks, don't contact us
+again**. That puts it on the do-not-contact list for good. A real registry (for example NGO Darpan) and real
+outreach need the project lead's go-ahead.
 
 ### Registering an organization
 
