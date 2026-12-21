@@ -23,7 +23,7 @@ Seva helps NGOs organise volunteers. It is a student project (VTU, Shivamogga).
 You need Docker (running), git and make.
 
 ```bash
-git clone https://github.com/vivekbasappa/seva.git
+git clone https://github.com/seva-project-team/seva.git
 cd seva
 make up
 ```
