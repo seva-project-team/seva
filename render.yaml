@@ -9,7 +9,7 @@ services:
     dockerfilePath: ./Dockerfile.demo
     dockerContext: .
     healthCheckPath: /api/health
-    autoDeploy: true                # every merge to main redeploys, so reviewers always see main
+    autoDeployTrigger: checksPass   # redeploy after a merge to main, only once its CI checks pass
     branch: main
     envVars:
       - key: SEVA_ENV
