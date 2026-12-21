@@ -304,6 +304,19 @@ details**, which pre-fills the wizard and still goes through Priya's review, or 
 again**. That puts it on the do-not-contact list for good. A real registry (for example NGO Darpan) and real
 outreach need the project lead's go-ahead.
 
+### NGO network and co-hosting
+
+As Lakshmi (admin, Malnad), open **Network**. Sahyadri Green has asked to connect; read its note and press
+**Accept** or **Decline**. Once connected, each NGO sees the other's *public* activities, the same cards anyone can
+open from a share link. Volunteer names, contacts and hours are never shared, and row-level security limits each
+connection to the two NGOs in it. **Ask to connect** sends a request to another verified NGO, with an optional
+note (no phone numbers or email addresses; empty sends a short standard note).
+
+A connected admin can **Send co-host invitation** for one of their own published public activities. When the
+partner presses **Co-host it**, the public activity page says "Together with ...". **End connection** (two
+steps) works from either side and ends any co-hosting with it. Coordinators such as Ravi can see the page but
+not act. Code: `backend/app/engine/network.py`, `frontend/src/components/NgoNetwork.tsx` (REQ-NGO-009).
+
 ### Registering an organization
 
 Registering an organization is a five-step wizard: **organization** (name, type, region, language, time
