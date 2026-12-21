@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     # Admin actions need two-step sign-in turned on (REQ-IDN-004). Unset: required in production only.
     admin_mfa_required: bool | None = None
     static_dir: str = ""  # built frontend, served by the API when set
+    # Absolute address used in link previews of shared pages; empty means the address the request came in on.
+    public_base_url: str = ""
     worker_poll_seconds: float = 1.0
     lease_seconds: int = 30
     # Hosts a custom AI provider may point at (exact host or any subdomain). The platform reviewer adds to it;

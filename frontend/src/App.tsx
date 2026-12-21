@@ -12,6 +12,7 @@ import { Learning } from "./pages/Learning";
 import { Join } from "./pages/Join";
 import { CertificatePage, VerifyPage } from "./components/PassportSharing";
 import { CheckinPage } from "./components/QrCheckin";
+import { PublicOpportunity } from "./components/ShareCard";
 import { PlatformPage, RegisterAgency } from "./pages/Platform";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
@@ -62,6 +63,7 @@ export default function App() {
             <Route path="/signup" element={<Signup />} />
             <Route path="/join/:token" element={<Join standalone />} />
             <Route path="/verify/:token" element={<VerifyPage standalone />} />
+            <Route path="/o/:id" element={<PublicOpportunity standalone />} />
             <Route path="*" element={<Login />} />
           </Routes>
         ) : (
@@ -99,6 +101,7 @@ export default function App() {
               <Route path="/join/:token" element={<Join />} />
               <Route path="/verify/:token" element={<VerifyPage />} />
               <Route path="/check-in/:token" element={<CheckinPage />} />
+              <Route path="/o/:id" element={<PublicOpportunity />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Shell>
