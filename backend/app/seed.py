@@ -26,7 +26,7 @@ from .clock import IST, now, real_now
 from .config import get_settings
 from .db import session_scope
 from .domain.placement import Actor, share_preview, verify_attendance
-from .engine import outcomes, steward
+from .engine import learning, outcomes, steward
 from .models import (
     Agency,
     AgencyTransition,
@@ -37,6 +37,7 @@ from .models import (
     Commitment,
     ConnectorAccount,
     ConsentGrant,
+    LearningState,
     Membership,
     Offer,
     Opportunity,
@@ -357,6 +358,12 @@ def run() -> None:
             verify_attendance(s, corrected.id, True, Actor(f"user:{lakshmi.id}", lakshmi.id), 90)
             _set_clock(s, None)
         _staffing_demo(s, a, sat, lakshmi)
+        # Self-learning history on simulated volunteers (ADR-030): Malnad shows every fate a proposal can meet
+        # (adopted, unproven, rejected in replay, rolled back, refused by the hard limits, waiting for the admin).
+        for agency, cycles in ((a, 5), (b, 2)):
+            if s.get(LearningState, agency.id) is None:
+                for _ in range(cycles):
+                    learning.run_cycle(s, agency.id)
         print(f"Seeded. Demo Saturday: {sat.date()} (IST). Password for demo identities: {PASSWORD}")
 
 
