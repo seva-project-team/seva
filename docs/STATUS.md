@@ -1,6 +1,6 @@
 # Status
 
-_Last updated 2026-12-20. Governing spec: `docs/requirements/` and `docs/architecture/`. Design frozen; priorities in `BACKLOG.md`._
+_Last updated 2026-12-21. Governing spec: `docs/requirements/` and `docs/architecture/`. Design frozen; priorities in `BACKLOG.md`._
 
 ## Milestone 1: done (all six V2 acceptance areas pass)
 
@@ -35,23 +35,17 @@ Krutrim and AI4Bharat IndicTrans2 (ADR-027); custom providers are address-checke
 
 ## Known gaps
 
-The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2
-(Manager suggestions, passport certificates, the self-learning loop, automatic skill suggestions, Kannada review). M1 requirements without a test:
-`docs/requirements/untested-m1.txt` (only shrinks; trimmed in cleanup PRs). Full matrix: `make trace` or the CI artifact.
+The gaps between the code and the accepted ADRs are listed in `docs/architecture/arc42.md` §11.2 (checked
+2026-12-21 through PR 49): agents reading the learned settings, learning from real outcomes, demo scenarios A–C,
+Kannada review. M1 requirements without a test: `docs/requirements/untested-m1.txt` (empty). Full matrix:
+`make trace` or the CI artifact.
 
 ## Next task
 
-Design approved 2026-12-20; closing the §11.2 gaps one PR at a time. Done: phone + one-time code sign-in,
-AI provider catalogue (OpenRouter, Indian providers, custom provider), modern UI, conflict-proof generated files,
-agent skills and hooks (ADR-029), NGO skill wording and suggested skill changes, the measurement layer for
-self-learning (outcome store, metrics, statistics, hard limits, Insights), dead-letter review (REQ-REL-002), shared lane
-lifecycle (ADR-009), data export, correction and deletion with the 30-day purge (REQ-PRV-007), repository-rule and
-M1 scenario tests, migration round trip and dependency audits in CI, resumable NGO registration (REQ-NGO-001),
-scheduling lane with calendar holds (REQ-AGT-011), connector accounts and routing (REQ-CON-002), goal composer
-(REQ-UIX-005), installable PWA with offline check-in (REQ-UIX-001), activity and impact charts (REQ-INS-001/002),
-verified invitation links (REQ-IDN-003), admin two-step sign-in (REQ-IDN-004), named tests for every
-REQ-QA-001 failure case and scenario D (REQ-QA-003). **M1: all 65 requirements have tests.** Next, M2: Manager suggestions (ADR-021),
-passport certificates and share links (REQ-PAS-001), skill suggestions from observed reply rates.
+M1 is done and the M2 work through PR 49 is merged: Manager suggestions, passport history, certificates and share
+links, QR check-in, staffing board, smart matching, readable privacy preview, per-feature locale files and the
+self-learning loop. Next: make lanes and matching read `learning.active_config()`, then the growth features in
+ADR-031 order (social sharing, NGO discovery agent, NGO network, marketplace map), one PR each.
 
 ## Blockers
 
