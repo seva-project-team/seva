@@ -35,3 +35,16 @@ The system shall add coverage and need maps, the volunteer funnel and the NGO pi
 
 - Given an area with 6 volunteers, when the coverage map is built, then it shows 'fewer than 10'.
 
+
+## REQ-INS-004: Share an activity or an NGO's month
+
+- **Priority:** Next (planned 2026-12-21)
+- **Source:** Siri Sanicum, 2026-12-20 (social-media sharing, NGO-volunteer connection); ADR-031
+
+The system shall let anyone share a public, published activity as a link that opens without signing in and shows only its title, NGO, coarse area, cause and next dates with places left (never the venue, meeting link or roster), with link-preview tags for chat apps; and shall let NGO staff make a monthly impact card from verified hours only, with fewer than 10 volunteers shown as 'fewer than 10'. Sharing uses the device's share sheet, a copied link or a saved picture; Seva never posts by itself and loads no social network SDK.
+
+**Acceptance criteria**
+
+- Given a public published activity, when its link is opened signed out, then the title, NGO and places left show and the private venue does not.
+- Given a members-only or draft activity, when its public link is requested, then the answer is 404.
+- Given an NGO whose month had 6 volunteers, when its impact card is made, then it shows 'fewer than 10 volunteers'.

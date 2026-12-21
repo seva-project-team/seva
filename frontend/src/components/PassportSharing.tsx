@@ -4,6 +4,7 @@ import { Copy, Link2, Printer, Share2 } from "lucide-react";
 import { api, hm, IST } from "../api";
 import { useT } from "../i18n";
 import { Action, Badge, State, useApi } from "./ui";
+import { ShareLinkCard } from "./ShareCard";
 
 /** Certificates and share links (ADR-018, REQ-PAS-002, REQ-PAS-003). */
 
@@ -81,6 +82,7 @@ export function ShareLinks() {
               )}
             </div>
             <img className="qr" src={qrSrc(made.qr_svg)} width={164} height={164} alt={t("QR code for this link")} />
+            <ShareLinkCard url={url} organizations={made.organizations} />
           </div>
         )}
         {data && data.links.length > 0 && (
