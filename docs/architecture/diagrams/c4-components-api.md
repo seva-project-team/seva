@@ -15,6 +15,10 @@ C4Component
     Component(com, "Commitments", "Domain service", "Apply, offer, accept, cancel; atomic seat and offer checks")
     Component(sch, "Scheduling service", "Restricted service", "The only cross-NGO view; answers free or busy, never why")
     Component(enq, "Job enqueuer", "Module", "Writes Run and LaneTask rows for the worker")
+    Component(pas, "Passport and sharing", "Module", "Verified totals, certificates, share links with QR")
+    Component(chk, "QR check-in", "Module", "Short-lived codes per shift; one check-in per place")
+    Component(stf, "Staffing board and matching", "Module", "Stages per shift, next steps, ranked suggestions")
+    Component(ins, "Insights and Learning", "Module", "Charts from records; learning loop controls")
   }
   ContainerDb(db, "Database", "PostgreSQL")
   Rel(web, auth, "Every request")
@@ -29,4 +33,12 @@ C4Component
   Rel(com, db, "Locks and saves")
   Rel(sch, db, "Reads commitments")
   Rel(enq, db, "Job rows")
+  Rel(auth, pas, "Routes")
+  Rel(auth, chk, "Routes")
+  Rel(auth, stf, "Routes")
+  Rel(auth, ins, "Routes")
+  Rel(stf, sch, "Free or busy?")
+  Rel(chk, db, "Codes, check-ins")
+  Rel(pas, db, "Records, link hashes")
+  Rel(ins, db, "Outcomes, proposals")
 ```

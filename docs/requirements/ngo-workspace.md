@@ -58,12 +58,12 @@ The system shall support invitations, removal, role changes, verified ownership 
 
 - Given one admin remains, when they try to remove themselves, then it is refused.
 
-## REQ-NGO-006: NGO discovery agent (parked)
+## REQ-NGO-006: NGO discovery agent
 
-- **Priority:** After pilot
-- **Source:** Project decision 2026-12-20; ADR-025
+- **Priority:** Next (planned 2026-12-20, simulated)
+- **Source:** Project decision 2026-12-20; ADR-025, ADR-031
 
-The system shall, when built, find NGOs from public sources, draft personal invites that a platform admin approves before first contact, keep a do-not-contact list, and pre-fill onboarding on acceptance.
+The system shall find NGOs from public sources, draft personal invites that a platform admin approves before first contact, keep a do-not-contact list, and pre-fill onboarding on acceptance.
 
 **Acceptance criteria**
 
@@ -94,3 +94,16 @@ The system shall show NGO staff, for each shift, the coordinator, the people at 
 - Given a shift with 4 seats, 1 confirmed, 1 invited, 1 applied and 1 on the waitlist, when a coordinator opens it, then the board shows each count, 3 open seats, and next steps to offer the applicant and the waitlisted person.
 - Given a volunteer's acceptance was refused because of a clash at another NGO, when this NGO opens the board, then that volunteer shows only as invited, with no reason.
 - Given the shift has started, when confirmed people have no attendance yet, then the next step is to record attendance.
+
+## REQ-NGO-009: NGO-to-NGO network
+
+- **Priority:** Next (planned 2026-12-20)
+- **Source:** Siri Sanicum, 2026-12-20; ADR-031
+
+The system shall let two verified agencies connect by mutual consent to see each other's public profile and published opportunities and to co-host an activity, without sharing volunteers, rosters or any private record, and shall let either side disconnect at any time.
+
+**Acceptance criteria**
+
+- Given NGO A requests a connection with NGO B, when B has not accepted, then neither sees anything beyond the public marketplace.
+- Given A and B are connected, when A's coordinator opens B's profile, then no B volunteer, roster or record is visible.
+- Given either NGO disconnects, when the other reloads, then the connection and any pending co-hosting invite are gone.

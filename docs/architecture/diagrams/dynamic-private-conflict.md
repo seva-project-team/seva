@@ -17,7 +17,7 @@ sequenceDiagram
   P->>C: accept B, Sat 10-12
   C->>S: free 10-12?
   S-->>C: busy (no reason)
-  C-->>P: clash; try 2-4 pm
+  C-->>P: clash, try 2-4 pm
   C-->>B: application withdrawn, no reason
   P->>C: accept B, 2-4 pm
   C->>S: free 2-4 pm?
