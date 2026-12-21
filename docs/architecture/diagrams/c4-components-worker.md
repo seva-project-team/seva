@@ -16,6 +16,8 @@ C4Component
     Component(pad, "Provider adapters", "Adapters", "Lantern and Banyan simulators, then real providers")
     Component(out, "Outbox dispatcher", "Service", "Sends once per key; reconciles webhooks")
     Component(con, "Connectors and MCP", "Adapters", "Manifests, adapters, allowlisted MCP tools")
+    Component(skh, "Skills and hooks", "Library + pipeline", "Versioned message playbooks; before, after and event hooks")
+    Component(lrn, "Learning lane", "Agent", "Bounded self-learning against the outcome simulator")
   }
   System_Ext(ext, "External systems", "Simulated in demo")
   Rel(job, mgr, "Wakes due tasks")
@@ -31,4 +33,7 @@ C4Component
   Rel(out, con, "Dispatch")
   Rel(pad, ext, "HTTPS")
   Rel(con, ext, "HTTPS, MCP")
+  Rel(lanes, skh, "Skill, then hooks")
+  Rel(skh, stw, "First before-hook")
+  Rel(lrn, skh, "Proposes new versions")
 ```

@@ -71,12 +71,12 @@ The main functional requirements, by milestone:
 | F8 | Public discovery, membership and guest rules, personal agent (recommend-only), broker | M2 |
 | F9 | Manager suggestions: the Manager proposes a change to a lane, the lane owner accepts, edits or dismisses it, the Steward checks it | M2 |
 | F10 | Demo scenarios A to C (cleanup, online workshop, mentoring appointment) on simulators | M2 |
-| F11 | Volunteer passport: verified ledger, certificates, expiring share links | First after M1 (from M4) |
-| F12 | Simple Insights charts for coordinators and NGO admins | First after M1 |
+| F11 | Volunteer passport: verified ledger, certificates, expiring share links, QR check-in | First after M1 (built) |
+| F12 | Simple Insights charts for coordinators and NGO admins | First after M1 (built) |
 | F13 | Real AI and connector adapters, MCP discovery | M3 (stretch) |
-| F14 | Marketplace map, NGO-to-NGO network, social share cards, NGO discovery agent | Parked until after a pilot |
+| F14 | Social share cards, NGO discovery agent, NGO-to-NGO network, marketplace map | Next: planned 2026-12-20, one PR each (ADR-031) |
 
-This table is the headline view. The full, testable list is in the repository under [`docs/requirements/`](../requirements/README.md): 117 requirements in 16 area files (identity, NGO workspace, marketplace, scheduling, agents, AI providers, connectors, privacy, reliability, passport, UI, Insights, operations, verification, skills and hooks, self-learning). Each has a stable ID such as `REQ-SCH-003`, one “shall” statement, a priority and Given/When/Then acceptance criteria. These files replace the V2 master prompt as the source of truth, and every ADR in section 9 names the requirements it serves.
+This table is the headline view. The full, testable list is in the repository under [`docs/requirements/`](../requirements/README.md): 120 requirements in 16 area files (identity, NGO workspace, marketplace, scheduling, agents, AI providers, connectors, privacy, reliability, passport, UI, Insights, operations, verification, skills and hooks, self-learning). Each has a stable ID such as `REQ-SCH-003`, one “shall” statement, a priority and Given/When/Then acceptance criteria. These files replace the V2 master prompt as the source of truth, and every ADR in section 9 names the requirements it serves.
 
 ### 1.3 Quality goals
 
@@ -125,7 +125,7 @@ A constraint is something we must accept rather than choose. Seva has three kind
 | --- | --- |
 | Second-year student team, one academic year | Keep the number of running services small: one web app, one API, one worker, one database |
 | M1 and M2 are committed; M3 to M5 are stretch | Real provider adapters and live connectors are designed for but not built first |
-| Priority after M1: the volunteer passport and simple Insights charts | These come before the map, network, social sharing and the discovery agent, which wait until after a pilot |
+| Priority after M1: the volunteer passport and simple Insights charts | Both are built. Social sharing, the discovery agent, the NGO network and the marketplace map come next (ADR-031), with simulated or fictional data |
 | Code lives in a private GitHub repository, vivekbasappa/seva | CI and reviews run there |
 | Each increment ends with a student-friendly explanation and a hands-on exercise | The design favours clear modules over clever ones |
 
@@ -293,6 +293,10 @@ C4Component
     Component(com, "Commitments", "Domain service", "Apply, offer, accept, cancel; atomic seat and offer checks")
     Component(sch, "Scheduling service", "Restricted service", "The only cross-NGO view; answers free or busy, never why")
     Component(enq, "Job enqueuer", "Module", "Writes Run and LaneTask rows for the worker")
+    Component(pas, "Passport and sharing", "Module", "Verified totals, certificates, share links with QR")
+    Component(chk, "QR check-in", "Module", "Short-lived codes per shift; one check-in per place")
+    Component(stf, "Staffing board and matching", "Module", "Stages per shift, next steps, ranked suggestions")
+    Component(ins, "Insights and Learning", "Module", "Charts from records; learning loop controls")
   }
   ContainerDb(db, "Database", "PostgreSQL")
   Rel(web, auth, "Every request")
@@ -307,6 +311,14 @@ C4Component
   Rel(com, db, "Locks and saves")
   Rel(sch, db, "Reads commitments")
   Rel(enq, db, "Job rows")
+  Rel(auth, pas, "Routes")
+  Rel(auth, chk, "Routes")
+  Rel(auth, stf, "Routes")
+  Rel(auth, ins, "Routes")
+  Rel(stf, sch, "Free or busy?")
+  Rel(chk, db, "Codes, check-ins")
+  Rel(pas, db, "Records, link hashes")
+  Rel(ins, db, "Outcomes, proposals")
 ```
 
 Source: [diagrams/c4-components-api.md](diagrams/c4-components-api.md)
@@ -316,13 +328,17 @@ The green Scheduling service is the only code allowed to look across a volunteer
 | Component | Responsibility | Code today |
 | --- | --- | --- |
 | Auth and tenant context | Session cookie, phone OTP sign-in (email optional), admin MFA, demo role switcher only outside production; sets user and agency for row-level security | `app/security.py`, `app/db.py` |
-| Personal space | Volunteer profile, availability, combined calendar, consent grants, passport, share links; readable only by the owner | `app/api/personal.py`, `VolunteerProfile`, `ConsentGrant`, `ScheduleBlock` (share links to build) |
+| Personal space | Volunteer profile, availability, combined calendar, consent grants, passport, share links; readable only by the owner | `app/api/personal.py`, `VolunteerProfile`, `ConsentGrant`, `ScheduleBlock`; Privacy page with a readable “what an organization sees” preview |
 | Marketplace | Public search over allowlisted opportunity fields from active, verified NGOs | `GET /personal/discover` in `app/api/personal.py` |
-| Agency workspace | Activities, people, Decisions inbox, Insights, Settings (AI, connectors, permissions), audit log | `app/api/agency.py`, `app/engine/decisions.py` (Insights to build) |
+| Agency workspace | Activities, people, Decisions inbox, Insights, Settings (AI, connectors, permissions), audit log | `app/api/agency.py`, `app/engine/decisions.py`, `app/api/insights.py` |
 | Platform admin | NGO verification queue, suspension, service health, limits; no default access to volunteer records | `Agency`, `AgencyTransition` models |
 | Commitments | Application, offer, acceptance, cancellation; atomic capacity check and single use of each offer | `app/domain/placement.py` |
 | Scheduling service | Restricted overlap check across agencies with half-open time intervals and travel buffers | SECURITY DEFINER functions over `schedule_blocks` (`migrations/security.py`) |
-| Job enqueuer | Turns a goal or command into Run and LaneTask rows for the worker | `app/engine/manager.py` |
+| Job enqueuer | Turns a goal or command into Run and LaneTask rows for the worker | `app/engine/manager.py`, `app/engine/goal.py` |
+| Passport and sharing | Verified totals by NGO, cause, skill and month; printable certificates (a verified record is the issuing NGO's certificate); share links with expiry and QR; NGO withdraws only its own certificates | `app/domain/passport.py`, `app/domain/sharing.py`, `app/engine/sharing.py` |
+| QR check-in | Short-lived code per shift shown by the coordinator; one check-in per confirmed place; optional near/not-near check; never certifies hours | `app/domain/checkin.py`, `app/engine/checkin.py` |
+| Staffing board and matching | Per-shift stages (applied, invited, waitlist, confirmed, checked in, verified), open seats and next steps; ranked suggested volunteers with plain-language factors | `app/domain/staffing.py`, `app/domain/matching.py`, `app/engine/broker.py` |
+| Insights and Learning | Activity, impact and learning charts from records; learning loop overview, run, pause, decide and revert | `app/api/insights.py`, `app/api/learning.py` |
 
 ### 5.3 Level 3: components of the worker
 
@@ -342,6 +358,8 @@ C4Component
     Component(pad, "Provider adapters", "Adapters", "Lantern and Banyan simulators, then real providers")
     Component(out, "Outbox dispatcher", "Service", "Sends once per key; reconciles webhooks")
     Component(con, "Connectors and MCP", "Adapters", "Manifests, adapters, allowlisted MCP tools")
+    Component(skh, "Skills and hooks", "Library + pipeline", "Versioned message playbooks; before, after and event hooks")
+    Component(lrn, "Learning lane", "Agent", "Bounded self-learning against the outcome simulator")
   }
   System_Ext(ext, "External systems", "Simulated in demo")
   Rel(job, mgr, "Wakes due tasks")
@@ -357,6 +375,9 @@ C4Component
   Rel(out, con, "Dispatch")
   Rel(pad, ext, "HTTPS")
   Rel(con, ext, "HTTPS, MCP")
+  Rel(lanes, skh, "Skill, then hooks")
+  Rel(skh, stw, "First before-hook")
+  Rel(lrn, skh, "Proposes new versions")
 ```
 
 Source: [diagrams/c4-components-worker.md](diagrams/c4-components-worker.md)
@@ -368,13 +389,15 @@ The Manager and the lanes work for one NGO at a time; personal agents work for o
 | Job runner | Claims due LaneTask rows with a lease (a time-limited lock), retries with bounded backoff, sends repeated failures to dead-letter review | Worker loop, `Task` model |
 | Manager | Stores the desired state (for example 50 confirmed, 5 leads), compares it with stored results, builds a dependency graph of lane tasks, detects stalls, enforces time, step, retry and cost limits, proposes Manager suggestions | `lane_oversee` in `app/engine/lanes.py` |
 | Lanes | Recruitment, Messages (communications), Scheduling, Meetings (online activities), Attendance, Impact (feedback and reports), Resources; each follows the same seven-step lifecycle | `app/engine/lanes.py` |
-| Personal agents | One logical assistant per volunteer with its own memory, budget and permissions; recommend-only by default | To build (M2) |
-| Matching broker | Filters published opportunities against eligibility, availability and preferences; ranks with explainable factors; routes typed events | To build (M2) |
+| Personal agents | One logical assistant per volunteer with its own memory, budget and permissions; recommend-only by default | `lane_assist` in `app/engine/lanes.py`, `/api/me/assistant` |
+| Matching broker | Filters people with hard rules (reasons kept for the audit, never shown), ranks the rest with explainable factors (skills, already a member, cause, language, nearby, fairness) under versioned weights `match-v1`, caps offers at 5 a week per person; routes typed events | `app/domain/matching.py`, `app/engine/broker.py` |
 | Steward | Deterministic policy engine; returns allow, deny or ask with a reason and rule version; binds human decisions to exact scope | `app/engine/steward.py` |
 | AI gateway | Resolves provider, model and effort per scope and lane; enforces budgets and allowed fallbacks; records sanitized traces | `app/engine/ai_gateway.py`, `ai_config.py` |
 | Provider adapters | One adapter per AI vendor behind a common interface; two simulators in the demo | `app/providers/` |
 | Outbox dispatcher | Sends each outbox row once per idempotency key; reconciles by provider reference after a timeout; handles webhooks | `app/engine/actions.py`, `Outbox` model |
 | Connectors and MCP | Registry of JSON manifests, adapters and an MCP client with an endpoint allowlist | `app/connectors/` |
+| Skills and hooks | Versioned message skills with NGO wording and rollback; before, after and event hooks around every action | `app/engine/skills.py`, `app/engine/hooks.py` |
+| Learning lane | One bounded self-learning cycle per NGO against the deterministic outcome simulator (section 6.8) | `app/engine/learning.py`, `app/domain/learning.py`, `app/engine/learning_limits.py` |
 
 ### 5.4 Level 4: the data model, by owner
 
@@ -384,13 +407,19 @@ We do not draw level 4 as a diagram. Instead, this table lists every main table,
 | --- | --- | --- | --- |
 | User | Volunteer | The user; platform for sign-in only | The user |
 | VolunteerProfile | Volunteer | The user; an NGO sees only the fields the user shared with it | The user |
-| Availability, ConsentGrant, ShareGrant | Volunteer | The user (share link viewers see the shared record only) | The user |
+| Availability (ScheduleBlock), ConsentGrant, ShareLink | Volunteer | The user (anyone with a share link sees only its fixed fields; Seva stores only the token’s hash) | The user |
 | Agency | NGO | Its members; public sees allowlisted fields once verified | NGO admin; platform reviewer for verification state |
 | Membership | NGO and volunteer | That NGO’s staff and the volunteer | NGO admin (invite, remove), volunteer (request, leave) |
 | Opportunity, Shift | NGO | That NGO; public sees allowlisted fields when published | Coordinator |
 | Application, Offer, Commitment | NGO and volunteer | That NGO and the volunteer | Commitments service only, under a lock |
 | Attendance, ServiceRecord | NGO | That NGO; the volunteer sees their own | Coordinator verifies; the volunteer may request a correction |
-| Credential (certificate) | Issuing NGO | Issuer and holder | Issuing NGO issues and revokes |
+| Certificate (a verified ServiceRecord) | Issuing NGO | Issuer and holder | Issuing NGO verifies and withdraws |
+| CheckinCode, Checkin | NGO | That NGO; the volunteer sees their own check-in | NGO makes codes; a volunteer with a confirmed place checks in once |
+| AgencyInvitation | NGO | That NGO’s admins; the invited person through the link | NGO admin creates and revokes |
+| SkillVersion | NGO (or platform default) | Scope admins | Scope admins; the Learning lane proposes |
+| OutcomeSignal | NGO | Scope admins, in Insights | System appends only |
+| ManagerSuggestion | NGO (or volunteer) | The lane owner | Manager proposes; owner accepts, edits or dismisses |
+| LearningState, LearningProposal | NGO | NGO admins | Learning lane writes; admin pauses, decides, reverts |
 | WorkflowRun, LaneTask, Decision | NGO (or volunteer for personal agents) | Scope members with the right role | Worker; Decisions answered by authorized people |
 | ActionReceipt, Outbox | Scope of the action | Scope admins | Worker only |
 | ModelProfile, ConnectorAccount | Platform, NGO or volunteer | Scope admins (secrets are write-only) | Scope admins |
@@ -406,7 +435,7 @@ Three more worker components, added on 20 December 2026 (ADR-029 and ADR-030), s
 | --- | --- | --- |
 | Skill library | Versioned playbooks per task (invitation, reminder, thank-you, NGO partnership note, certificate message, coordinator digest, Decision explanation), each adapted to an audience (student volunteer, first-time helper, coordinator, NSS officer), language and channel, with a model-free template fallback. NGOs can customise wording as their own version. | REQ-SKL-001 to 005 |
 | Hook pipeline | Plain-code checkpoints in a fixed order: before an action (Steward, consent and quiet hours, frequency, redaction, both languages), after an action (output matches skill, evidence, activity log) and on events (start the right lane). Models cannot skip them. | REQ-SKL-006 to 009 |
-| Learning lane and outcome store | Records outcomes per agency, proposes new versions of data-only artefacts, replays them against evaluations, stages winners on a slice, and learns which kinds of proposal work | REQ-LRN-001 to 010 |
+| Learning lane and outcome store | Records outcomes per agency, proposes new versions of data-only artefacts, replays them against simulated runs, trials winners on a slice, and learns which kinds of proposal work. Built (PR 49) against a deterministic outcome simulator; the agents do not yet read the adopted settings | REQ-LRN-001 to 012 |
 
 The Steward stays the authority on permission: the first before-hook calls it, and the other hooks add checks around it. The development team uses the same idea for building Seva: Claude Code hooks and project skills in the repository’s `.claude/` folder (REQ-SKL-010, REQ-SKL-011).
 
@@ -433,7 +462,7 @@ sequenceDiagram
   P->>C: accept B, Sat 10-12
   C->>S: free 10-12?
   S-->>C: busy (no reason)
-  C-->>P: clash; try 2-4 pm
+  C-->>P: clash, try 2-4 pm
   C-->>B: application withdrawn, no reason
   P->>C: accept B, 2-4 pm
   C->>S: free 2-4 pm?
@@ -524,12 +553,42 @@ The Steward checks a suggestion before the owner sees it, so nobody is ever offe
 
 ### 6.5 Hours, certificates and share links
 
-1. At the venue, the volunteer scans an expiring event QR code, or the coordinator marks attendance by hand. A scan alone does not certify hours.
-2. The coordinator verifies attendance. This creates a ServiceRecord with verified minutes, the issuing NGO and an attendance reference.
-3. The volunteer’s passport adds those minutes to their total across NGOs. Disputed or revoked records are not counted, and corrections keep their history.
-4. The NGO may issue a certificate (a Credential). Only the issuing NGO can revoke it.
-5. The volunteer creates a share link for one record or a set of records, with an expiry date. The link shows name, NGO, hours, date and status, and an optional QR code; never phone or email.
-6. The volunteer can revoke the link at any time. If the NGO later revokes the certificate or leaves Seva, the link shows the true status rather than disappearing silently.
+At the venue the coordinator shows a check-in code and the volunteer scans it. Only the coordinator’s verification turns attendance into hours. The verified record is the NGO’s certificate, and the volunteer decides who sees it through a share link.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant K as Coordinator (NGO A)
+  participant A as API
+  participant DB as Database
+  participant V as Volunteer
+  participant X as Someone with the link
+  K->>A: show check-in code for shift
+  A->>DB: checkin_code (hash only, 10 min, NGO A RLS)
+  A-->>K: link + QR, refreshed every 5 min
+  V->>A: scan code (optional: one location reading)
+  A->>DB: find code by hash, V holds a confirmed place on this shift?
+  A->>DB: one checkin per place, near / not near only
+  A-->>V: checked in (hours not yet certified)
+  K->>A: verify attendance
+  A->>DB: service_record verified (this is NGO A's certificate)
+  V->>A: create share link (7, 30, 90 or 365 days)
+  A->>DB: share_link (token hash only)
+  A-->>V: link + QR, shown once
+  X->>A: open link
+  A->>DB: match hash, fixed fields only
+  A-->>X: name, NGO, activity, date, hours, status
+  Note over K,X: NGO A withdraws the certificate or V switches the link off: the link shows the true status at once
+```
+
+Source: [diagrams/dynamic-checkin-to-share.md](diagrams/dynamic-checkin-to-share.md)
+
+1. **Check in.** The coordinator opens a code for one shift (from 30 minutes before it starts until it ends). Each code lasts 10 minutes, and the screen shows a fresh one every 5. A volunteer with a confirmed place scans it once; a second scan says “already checked in”. A code for one activity can never check anyone into another. An optional proximity check compares one phone reading with where the code was made and keeps only “near” or “not near” (300 m). The coordinator can still mark attendance by hand, and check-ins made offline sync later.
+2. **Verify.** The coordinator verifies attendance. This creates a ServiceRecord with verified minutes, the issuing NGO and an attendance reference. A check-in alone never certifies hours.
+3. **Passport.** The volunteer’s passport adds those minutes to totals by NGO, cause, skill and month. Corrected, disputed and withdrawn records stay in the history but never count.
+4. **Certificate.** A verified record is the issuing NGO’s certificate, printable with a short certificate number. Only that NGO can withdraw it, and its hours then leave every total and every share link at once.
+5. **Share link.** The volunteer picks which NGOs’ records to show and for how long (7, 30, 90 or 365 days). The link and its QR code are shown once, and Seva keeps only a hash. It shows name, organization, activity, date, hours and status, never phone, email or anything told to another NGO.
+6. **Switch off.** The volunteer can switch a link off at any time, with an optional reason. If the NGO withdraws a certificate or leaves Seva, the link shows the true status rather than disappearing silently. Social share cards built on these links come next (ADR-031).
 
 ### 6.6 How exceptions climb
 
@@ -583,7 +642,51 @@ flowchart LR
 
 Source: [diagrams/dynamic-self-learning.md](diagrams/dynamic-self-learning.md)
 
-An example: in NGO A, Kannada-first reminders sent at 6 pm get more replies. The loop proposes a new reminder-timing version, replays it against the evaluation cases with zero violations, tries it on a slice of NGO A’s next activity, and adopts it if replies rise without more no-shows. If the proposal had touched an audience or a budget, it would have gone to the coordinator as a Manager suggestion instead.
+An example: in NGO A, Kannada-first reminders sent at 6 pm get more replies. The loop proposes a new reminder-timing version, replays it against the evaluation cases with zero violations, tries it on a slice of NGO A’s next activity, and adopts it if replies rise without more no-shows. If the proposal had touched an audience or a budget, the hard limits would have rejected it. A change to a default setting goes to the NGO admin instead.
+
+**How it is built (PR 49).** Seva has no real volunteers yet, so the loop learns against a deterministic outcome simulator. That is a seeded population of fictional volunteers per NGO, whose replies, confirmations and no-shows depend on the reminder hour, which language comes first, how early reminders go out, and how much matching weighs reliability. The same NGO and cycle always give the same numbers, so tests and demos repeat exactly, and everything it produces is labelled simulated. One cycle:
+
+1. Rank proposal kinds (reminder hour, language first, reminder lead time, reliability weight, offer expiry) by how earlier proposals of each kind fared. A kind rejected again and again sinks. This is the recursive step.
+2. Turn evidence into at most two typed proposals.
+3. Check each against the hard limits in code (`learning_limits.py`). An attempt to widen the audience is rejected here.
+4. Replay old against new on 1,500 held-out simulated offers, with the safety checks (quiet hours and others).
+5. Stop a sensitive change (a default setting) and ask the NGO admin to accept or dismiss it.
+6. Trial everything else on a slice of the next window with a no-show guard: adopt, keep unproven, lose or roll back.
+7. Record each fate, then let the loop tune its own slice size, thresholds and guard, but only inside `LOOP_BOUNDS` (for example, a slice of 5 to 25 percent).
+
+Every adoption bumps the NGO’s config version, is audited and can be reverted in one step. On the Learning page, in English and Kannada, admins can run a cycle, pause the loop for their NGO, and see each proposal with its evidence.
+
+### 6.9 A coordinator fills a shift
+
+The staffing board shows where every person on a shift stands and what to do next. Smart matching suggests who to invite and says why, without ever revealing a clash at another NGO.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant K as Coordinator (NGO A)
+  participant A as API
+  participant B as Matching broker
+  participant S as Scheduling service
+  participant DB as Database
+  K->>A: open staffing board for shift
+  A->>DB: NGO A roster (RLS)
+  A-->>K: applied, invited, waitlist, confirmed, checked in, verified, 3 seats open
+  A-->>K: next steps: offer 1 applicant, offer 1 waitlisted, invite suggested people
+  K->>A: show suggested volunteers
+  A->>B: match(shift)
+  B->>S: free or busy for each candidate?
+  S-->>B: free / busy only, never where
+  B->>B: hard rules out, score skills, member, cause, language, nearby, fairness
+  B-->>A: ranked people with plain factors (weights match-v1)
+  A-->>K: "has maths 40%, speaks Kannada 20%..."
+  K->>A: offer to the top two
+  A->>DB: offers, through Steward and outbox
+  Note over K,DB: someone refused because of a clash at NGO B stays "invited" on A's board, with no reason
+```
+
+Source: [diagrams/dynamic-staffing-matching.md](diagrams/dynamic-staffing-matching.md)
+
+The board’s next steps are plain suggestions (offer applicants, offer the waitlist, invite suggested people, widen the search, wait for replies, record attendance), and nothing on it acts by itself. Matching first applies hard rules: discoverable, not staff-only, not already involved, skill, language, remote, availability, free in the restricted scheduling check, at most 5 offers a week, and clean data. Those reasons stay in the audit and tests only. It then scores eligible people with factors a coordinator may see, each with its share of the score. The same facts and weights always give the same order. The weights are a versioned, data-only setting the Learning lane may propose to change.
 
 ## 7. Deployment view
 
@@ -661,7 +764,7 @@ The same scoping applies to caches, exports, queues, files, model context, tool 
 ### 8.4 Privacy, consent and retention
 
 - **Private by default.** A volunteer controls each sharing grant: purpose, audience (which NGO), channel, expiry, quiet hours and revocation.
-- **Show before share.** Before applying, the volunteer sees exactly which fields the NGO will receive.
+- **Show before share.** Before applying, the volunteer sees exactly which fields the NGO will receive, and the Privacy page shows a readable “what an organization sees about you” preview.
 - **Minimum data.** No identity documents, health records or location history. Location is optional and at area level. Models receive opaque IDs, not phone numbers or coordinates.
 - **Discovery is opt-in.** A volunteer can apply to an opportunity without being discoverable by the broker.
 - **Retention.** A deleted account is purged after 30 days. Verified hours stay in NGO totals only in anonymised form. Offboarding NGOs export their records, then eligible data is purged on schedule.
@@ -730,13 +833,13 @@ All times are stored in UTC and shown in Asia/Kolkata by default. Shifts are hal
 
 - An installable web app: home-screen icon, works on slow connections, offline check-in that syncs later.
 - A calm green and neutral palette, the Inter typeface, visible focus, text beside every status icon, touch targets of at least 44 px.
-- English and Kannada translation files for every string; untranslated or unreviewed Kannada strings are flagged for a native speaker.
+- English and Kannada translation files for every string, one file per feature (`frontend/src/locales/<lang>/<feature>.json`) so parallel pull requests do not collide; untranslated or unreviewed Kannada strings are flagged for a native speaker, and CI checks Kannada coverage.
 - Every screen has loading, empty, error, denied, disconnected and offline states. A control that cannot work is never shown as available.
-- Navigation follows the approved [navigation mock](https://claude.ai/artifact/DZyUpAiryE4aNajV3KdaJM): a menu per role. Volunteer: Discover, My applications, My NGOs, My calendar, My assistant, Passport, Privacy. NGO staff: Home (goal composer), Activities, Decisions, People, Insights, Settings. Platform reviewer: Verification queue, Agencies, Service health.
+- Navigation follows the approved [navigation mock](https://claude.ai/artifact/DZyUpAiryE4aNajV3KdaJM): a menu per role. Volunteer: Discover, My applications, My NGOs, My calendar, My assistant, Passport, Privacy. NGO staff: Home (goal composer), Activities, Decisions, People, Insights, Settings. Platform reviewer: Verification queue, Agencies, Service health. NGO staff also have a staffing board per shift and a Learning page.
 
 ### 8.13 Insights and metrics
 
-Every number on a chart is computed by code from stored records, never by a model, and tapping it opens the records behind it. The first Insights after M1 are fill rate, show-up rate, verified hours by month and pending Decisions. Maps and the platform funnel are parked until after a pilot.
+Every number on a chart is computed by code from stored records, never by a model, and tapping it opens the records behind it. Insights now shows activity and impact charts (fill rate, show-up rate, verified hours by month, pending Decisions) with drill-down, outcome and comparison charts from the append-only outcome store, learning metrics, and a platform roll-up. Maps and the funnel come with the marketplace map (ADR-031); any volunteer count on a map is aggregated by taluk, with fewer than 10 shown as “fewer than 10”.
 
 ### 8.14 Audit and observability
 
@@ -764,7 +867,7 @@ Unit, database, adapter contract, integration and browser tests cover both allow
 
 ## 9. Architecture decisions
 
-Seva has 26 architecture decision records (ADRs) from the design freeze on 20 December 2026, plus later ADRs added the same day: ADR-027 (AI providers), ADR-028 (UI design tokens and headless components), ADR-029 (skills and hooks) and ADR-030 (self-learning). An ADR is a short note that records one important choice: the situation (context), what we chose (decision), what else we considered (alternatives), and what it costs us (consequences). Each one starts with an “in plain words” summary. To change a decision later, the team writes a new ADR that supersedes the old one, so the history of reasoning is never lost. The repository copies live in `docs/architecture/adr/`, one file per ADR.
+Seva has 26 architecture decision records (ADRs) from the design freeze on 20 December 2026, plus five added since: ADR-027 (Indian-language and custom AI providers), ADR-028 (UI design tokens and headless components), ADR-029 (skills and hooks), ADR-030 (self-learning) and ADR-031 (planning the growth features, which supersedes ADR-025’s timing). An ADR is a short note that records one important choice: the situation (context), what we chose (decision), what else we considered (alternatives), and what it costs us (consequences). Each one starts with an “in plain words” summary. To change a decision later, the team writes a new ADR that supersedes the old one, so the history of reasoning is never lost. The repository copies live in `docs/architecture/adr/`, one file per ADR.
 
 | ADR | Decision |
 | --- | --- |
@@ -792,12 +895,13 @@ Seva has 26 architecture decision records (ADRs) from the design freeze on 20 De
 | ADR-022 | Store times in UTC as half-open intervals |
 | ADR-023 | Sign in with phone OTP; demo identities only outside production |
 | ADR-024 | Compute Insights from stored records, never by a model |
-| ADR-025 | Park the NGO discovery agent; require human-approved first contact |
+| ADR-025 | Park the NGO discovery agent; require human-approved first contact (superseded by ADR-031 for timing) |
 | ADR-026 | Keep requirements, architecture and ADRs as markdown in the repository |
 | ADR-027 | List Indian-language and custom AI providers; guard custom addresses against SSRF |
 | ADR-028 | Build the UI from design tokens, Radix headless primitives and Lucide icons |
 | ADR-029 | Use versioned skills for agent tasks and deterministic hooks around every action |
 | ADR-030 | Improve Seva through a bounded, recursive self-learning loop |
+| ADR-031 | Plan the growth features now: social sharing, NGO discovery, NGO network and the marketplace map |
 
 Full records, one file each:
 
@@ -831,6 +935,7 @@ Full records, one file each:
 - [ADR-028: Build the UI from design tokens, Radix headless primitives and Lucide icons](adr/0028-design-system-and-headless-components.md)
 - [ADR-029: Use versioned skills for agent tasks and deterministic hooks around every action](adr/0029-skills-and-hooks.md)
 - [ADR-030: Improve Seva through a bounded, recursive self-learning loop](adr/0030-bounded-self-learning.md)
+- [ADR-031: Plan the growth features now: social sharing, NGO discovery, NGO network and the marketplace map](adr/0031-plan-growth-features.md)
 
 ## 10. Quality requirements
 
@@ -872,43 +977,38 @@ The detailed acceptance criteria for each requirement live in [`docs/requirement
 
 ## 11. Risks and technical debt
 
-The code already follows the V2 model; the remaining gaps (passport certificates, the Learning lane) are listed in 11.2. The largest risk is that NGO workflows are assumed from desk research, not field interviews.
+The code already follows the V2 model and M1 is complete; the remaining gaps (agents reading the learned settings, demo scenarios A to C, Kannada review, the four planned growth features) are listed in 11.2. The largest risk is that NGO workflows are assumed from desk research, not field interviews.
 
 ### 11.1 Risks
 
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
 | NGO and NSS workflows differ from our desk-research assumptions | High | High | Interview one coordinator and several volunteers before M2; keep assumptions listed; pilot with one NGO |
-| Scope is too large for one academic year | High | High | M1 and M2 only are committed; passport and Insights next; map, network, sharing and discovery parked |
+| Scope is too large for one academic year | High | High | M1 and M2 only are committed; passport, Insights and the learning loop are built; sharing, discovery, network and map follow one PR at a time (ADR-031) |
 | A privacy bug leaks data across NGOs | Medium | High | Three-layer isolation (ADR-005), cross-tenant tests in CI, restricted scheduling service |
 | Agents take an unexpected action | Medium | High | Deterministic Steward, recommend-only personal agents, 30+ evaluation cases, zero-tolerance release gate |
 | Simulators behave differently from real providers | Medium | Medium | Same adapter interfaces; contract tests before any live use in M3 |
 | Kannada translations are wrong or unnatural | Medium | Medium | Flag every unreviewed string; native-speaker review before the pilot |
 | Real messaging and SMS cost money | Medium | Low | Simulated in M1 and M2; budgets and spend tracking before live use |
 | Institutional credit rules (VTU, NSS) change or need signatures Seva cannot provide | Medium | Medium | Export evidence packs rather than integrating; keep the human sign-off in the institution |
-| Reuse terms for public NGO registry data are unclear | Medium | Low | Discovery agent parked; check terms before building it |
+| Reuse terms for public NGO registry data are unclear | Medium | Low | Discovery agent uses a fictional registry; check terms before any real registry is read; no real outreach without the project lead’s go-ahead |
 
 ### 11.2 Gaps between the code and these decisions
 
-_Checked against the code in the repository on 2026-12-20 (main plus the test-rules PR)._ The earlier note here
-described a V1 draft that has since been replaced. The code already follows the V2 model: one `User` with a
-`VolunteerProfile` and many `Membership`s (ADR-004); opportunities, shifts, applications, offers and commitments
-with atomic checks; the restricted scheduling functions (ADR-006); a personal workspace; broker events; the
-Steward, AI gateway, outbox and worker; a React frontend in English and Kannada; and 43 automated tests in three
-suites. What still differs from the accepted ADRs:
+_Checked against `main` on 2026-12-21 (through PR 49)._ The code follows the V2 model, and all 65 M1 requirements have tests. Built since the design freeze: phone sign-in with admin two-step sign-in, invitation links, the installable PWA with offline check-in, the shared lane lifecycle, dead-letter review, data export, correction and deletion with the 30-day purge, skills and hooks, Manager suggestions, activity, impact and learning Insights, passport history, certificates and share links, QR check-in, the staffing board, smart matching, the readable privacy preview and the self-learning loop. What still differs from the accepted ADRs:
 
 | Gap | ADR / requirement | What must change |
 | --- | --- | --- |
-| Phone + one-time code sign-in, rate limits and admin two-step sign-in (authenticator app, recovery codes) are built; SMS is simulated | ADR-023, REQ-IDN-004 | Connect a real SMS provider only with the owner's approval |
-| Manager suggestions are built for two kinds of lane change (skill wording from reply rates, a lane's model after repeated failures), with the Steward screen, accept/edit/dismiss, rollback and accept rates per lane; other lane settings come with the Learning lane | ADR-021, REQ-AGT-010 | Add more change kinds as lanes gain versioned settings |
-| Passport shows verified totals; no certificates or share links | ADR-018, REQ-PAS-001 | First after M1 |
-| Insights shows activity and impact charts with drill-down and learning metrics from the append-only outcome store; the learning loop itself (proposals, replay, staged rollout) is M3 | ADR-024, ADR-030, REQ-LRN-002 to 007 | Build the Learning lane on top of the outcome store, statistics and hard limits |
-| Every failure case REQ-QA-001 lists has a named test (mapped in tests/unit/test_qa_cases.py) and scenario D runs end to end over HTTP; scenarios A–C need M2 features (share links, certificates, injected-fault workshop) and the demo walkthrough is not yet a single browser test | REQ-QA-003 | Add scenarios A–C with the M2 features, then one Playwright walkthrough |
-| Skills and hooks are built, including NGO wording with rollback; the Manager suggests a better wording when reply rates show a clear difference (statistics module, minimum sample) | ADR-029, ADR-030, REQ-SKL-005 | The Learning lane (M3) proposes new wordings, not only a return to the standard one |
+| SMS sign-in codes are simulated | ADR-023, REQ-IDN-004 | Connect a real SMS provider only with the owner’s approval |
+| The learning loop adopts settings, but the lanes and matching do not yet read `learning.active_config()` | ADR-030, REQ-LRN-005 | Make reminders, language order and matching weights come from the NGO’s active config |
+| The loop learns from the outcome simulator, not real outcomes | ADR-030, REQ-LRN-001 | Switch evidence to the outcome store once a pilot produces enough real outcomes |
+| Manager suggestions cover two kinds of lane change | ADR-021, REQ-AGT-010 | Add more kinds as lanes gain versioned settings |
+| Scenario D runs end to end; scenarios A to C and one browser walkthrough of the whole demo are missing | REQ-QA-003 | Add scenarios A to C, then one Playwright walkthrough |
+| Social share cards, NGO discovery agent, NGO network and marketplace map are planned, not built | ADR-031, REQ-PAS-006, REQ-NGO-006, REQ-NGO-009, REQ-MKT-007 | One PR each, in that order |
+| Corrections, feedback and issuer offboarding in the passport | REQ-PAS-005 | M4 |
 | Kannada text is machine-drafted | REQ-UIX-002 | Native-speaker review |
 
-The full list of M1 requirements that have no test yet is `docs/requirements/untested-m1.txt`; CI keeps it from
-growing (REQ-QA-005).
+The list of M1 requirements without a test, `docs/requirements/untested-m1.txt`, is now empty; CI keeps it from growing (REQ-QA-005).
 
 ## 12. Glossary
 
@@ -943,6 +1043,9 @@ growing (REQ-QA-005).
 | ServiceRecord | A verified record of minutes served, with issuer and attendance reference. |
 | Share link | An expiring, revocable link a volunteer creates to show a verified record. |
 | Simulator | A deterministic stand-in for an outside service, used in the demo and tests and labelled as simulated. |
+| Staffing board | The per-shift view of who is at each stage (applied, invited, waitlist, confirmed, checked in, verified) with suggested next steps. |
+| Check-in code | A short-lived QR code a coordinator shows at the venue; scanning it records presence, never hours. |
+| Outcome simulator | A seeded population of fictional volunteers the learning loop experiments on until real outcomes exist. |
 | Steward | The deterministic policy engine that returns allow, deny or ask for every side effect. |
 | Tenant | One agency’s isolated slice of data. |
 

@@ -24,12 +24,12 @@ Every chart number shall be computed by code from stored records, with drill-dow
 
 - Given a chart value, when tapped, then the underlying records are listed and their count matches.
 
-## REQ-INS-003: Parked analytics
+## REQ-INS-003: Maps and pipeline analytics
 
-- **Priority:** After pilot
-- **Source:** Project decision 2026-12-20
+- **Priority:** Next (planned 2026-12-20; was parked until after a pilot)
+- **Source:** Project decision 2026-12-20; ADR-031
 
-Maps (opportunity, need, coverage), the volunteer funnel, NGO pipeline and social share cards shall wait until after a pilot; any map shows volunteers only aggregated by area, with fewer than 10 shown as 'fewer than 10'.
+The system shall add coverage and need maps, the volunteer funnel and the NGO pipeline to Insights after the marketplace map (REQ-MKT-007), and social share cards come with REQ-PAS-006; any map shows volunteers only aggregated by area, with fewer than 10 shown as 'fewer than 10'.
 
 **Acceptance criteria**
 

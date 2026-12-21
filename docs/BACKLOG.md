@@ -16,10 +16,14 @@ Priority agreed with Siri Sanicum: finish M1 fully, pilot with one NSS unit, the
 4. **Simple Insights charts** for coordinators: fill rate, no-shows, hours by month.
 5. **Manager suggestions** (approved 2026-12-20), see design below.
 
+## Next: growth features (un-parked 2026-12-20, ADR-031; one PR each, in this order)
+1. Social sharing of impact: share cards from share links via the Web Share API (REQ-PAS-006).
+2. NGO discovery and onboarding agent on a fictional registry; a person approves every first message;
+   **no real outreach without Siri Sanicum's go-ahead** (REQ-NGO-006).
+3. NGO-to-NGO network by mutual consent; no volunteers or rosters shared (REQ-NGO-009).
+4. Marketplace map at taluk level, counts under 10 shown as "fewer than 10" (REQ-MKT-007, REQ-INS-003).
+
 ## After the pilot (parked)
-- Marketplace map, NGO-to-NGO network, social sharing of impact.
-- NGO discovery and onboarding agent (public registries such as NGO Darpan; a person approves every first
-  message; **no real outreach without Siri Sanicum's go-ahead**).
 - Personal assistant auto-apply (behind explicit consent; never auto-accept).
 - Real providers and connectors (WhatsApp Business needs approval and per-message cost).
 - Guardian flow for volunteers under 18.
